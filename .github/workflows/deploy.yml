@@ -139,6 +139,7 @@ jobs:
           set -e
           podman load -i ${{ env.REMOTE_DIR }}/${{ env.PROC_NAME }}.tar
           podman run --memory 512m -d --name ${{ env.PROC_NAME }} \
+            --restart unless-stopped \
             --env-file ${{ env.REMOTE_DIR }}/${{ env.PROC_NAME }}.env \
             -p 127.0.0.1:${{ env.REMOTE_PORT }}:3000 ${{ env.PROC_NAME }}
           rm -f ${{ env.REMOTE_DIR }}/${{ env.PROC_NAME }}.env
