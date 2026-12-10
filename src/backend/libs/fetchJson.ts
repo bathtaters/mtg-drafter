@@ -1,6 +1,8 @@
 import type { FilterBaseOptions } from "stream-json/filters/filter-base.js";
 import { get } from "https";
+import { createGunzip } from "zlib";
 import { parser } from "stream-json";
+import { jsonlParser } from "stream-json/jsonl/parser.js";
 import { pick } from "stream-json/filters/pick.js";
 import { streamArray } from "stream-json/streamers/stream-array.js";
 import { streamObject } from "stream-json/streamers/stream-object.js";
@@ -20,6 +22,7 @@ export default function fetchJson<JSONEntry = any>(
   if (maxThreads < 0)
     throw new Error("maxThreads must be a non-negative integer");
 
+  const isJsonl = /\.jsonl(\.gz)?$/i.test(url);
   return new Promise((resolve, reject) => {
     get(url, (res) => {
       try {
@@ -27,22 +30,33 @@ export default function fetchJson<JSONEntry = any>(
         const contentType = res.headers["content-type"];
         if (res.statusCode !== 200)
           throw new Error(`Request Failed.\nStatus Code: ${res.statusCode}`);
-        if (!contentType || !/^application\/json/.test(contentType))
+        if (!contentType || !/^application\/(json|(x-)?gzip)/.test(contentType))
           throw new Error(
             `Invalid content-type.\nExpected JSON but received ${contentType || "[Content Type Missing]"}`,
           );
 
         // Setup pipe
-        res.setEncoding("utf8");
-        let jsonPipe = res.pipe(parser.asStream() as any);
-
-        // Apply JSONPath filter if provided
-        if (jsonPath) {
-          jsonPipe = jsonPipe.pipe(pick.asStream({ filter: jsonPath }));
+        let source: NodeJS.ReadableStream = res;
+        if (/^application\/(x-)?gzip/.test(contentType)) {
+          source = res.pipe(createGunzip()).on("error", (err) => reject(err));
         }
-        jsonPipe = isArray
-          ? jsonPipe.pipe(streamArray.asStream())
-          : jsonPipe.pipe(streamObject.asStream());
+        source.setEncoding("utf8");
+
+        let jsonPipe: any;
+        if (isJsonl) {
+          // One JSON value per line (emits the same { key, value } entries)
+          jsonPipe = source.pipe(jsonlParser.asStream() as any);
+        } else {
+          jsonPipe = source.pipe(parser.asStream() as any);
+
+          // Apply JSONPath filter if provided
+          if (jsonPath) {
+            jsonPipe = jsonPipe.pipe(pick.asStream({ filter: jsonPath }));
+          }
+          jsonPipe = isArray
+            ? jsonPipe.pipe(streamArray.asStream())
+            : jsonPipe.pipe(streamObject.asStream());
+        }
 
         // Consume entries
         let count = 0,

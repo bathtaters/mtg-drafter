@@ -32,4 +32,8 @@ export const adaptScryfallToImage = ({
 export const fetchBulkUrl = (apiUrl: string) =>
   fetch(apiUrl, { headers: scryfallHeaders })
     .then((res) => res.json() as Promise<BulkData>)
-    .then((data) => updateScryfall(data).then(() => data.download_uri));
+    .then((data) =>
+      updateScryfall(data).then(
+        () => data.jsonl_download_uri ?? data.download_uri,
+      ),
+    );

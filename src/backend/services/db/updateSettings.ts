@@ -17,13 +17,14 @@ export async function updateScryfall({
   id,
   type,
   download_uri,
+  jsonl_download_uri,
   updated_at,
 }: BulkData) {
   const name = scryfallNames[type] || "scryfall";
   await setSettings({
     [`meta.${name}.id`]: id,
     [`meta.${name}.date`]: new Date(updated_at),
-    [`meta.${name}.url`]: download_uri,
+    [`meta.${name}.url`]: jsonl_download_uri ?? download_uri,
     [`meta.${name}.timestamp`]: new Date(),
   });
 }

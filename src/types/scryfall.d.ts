@@ -434,7 +434,10 @@ export interface BulkData {
   name: string;
   description: string;
   compressed_size: number;
-  download_uri: string;
-  content_type: string;
-  content_encoding: string;
+  /** Legacy JSON download (no longer returned by Scryfall) */
+  download_uri?: string;
+  /** Gzipped JSON Lines download */
+  jsonl_download_uri?: string;
+  content_type?: string;
+  content_encoding?: string;
 }
