@@ -23,25 +23,25 @@ export default function useCardImage(
   card: CardFull,
   zoomClass: string,
   showImages = true,
-  onLoad?: () => Promise<void> | void
+  onLoad?: () => Promise<void> | void,
 ) {
   const cardFaces = useMemo(
     () => [
       card,
       ...card.otherFaces.map(({ card, backImg: img }) =>
-        img ? { ...card, img } : card
+        img ? { ...card, img } : card,
       ),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [card.uuid]
+    [card.uuid],
   );
   const frontRotate = useMemo(
     () =>
       Object.entries(typeDirection).find(([type]) =>
-        card.types.includes(type)
+        card.types.includes(type),
       )?.[1],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [card.uuid]
+    [card.uuid],
   );
   const sideCount = cardFaces.length;
 
@@ -66,13 +66,13 @@ export default function useCardImage(
               ? state
               : state === HoverAction.FirstClick
                 ? 1
-                : (idx) => getNextFace(idx, sideCount)
+                : (idx) => getNextFace(idx, sideCount),
           )
       : // 3+ Faced Card
         (state: HoverAction) =>
           state !== HoverAction.Leave &&
           setSideIdx((idx) => getNextFace(idx, sideCount)),
-    [sideCount]
+    [sideCount],
   );
   const handleFlip = useHoverClick(changeCardSide)();
 
@@ -83,31 +83,35 @@ export default function useCardImage(
           ? undefined
           : state === HoverAction.Enter || state === HoverAction.FirstClick
             ? frontRotate
-            : (dir) => (dir ? undefined : frontRotate)
+            : (dir) => (dir ? undefined : frontRotate),
       ),
-    [frontRotate]
+    [frontRotate],
   );
   const handleRotate = useHoverClick(rotateCard)();
 
   // Pre-load images
   useEffect(() => {
+    const faces = cardFaces.filter(
+      ({ img }, idx) => img && (!idx || img !== card.img),
+    );
+    // Force-load
+    if (!faces.length) onLoad?.();
+
     setImages(
-      cardFaces
-        .filter(({ img }, idx) => img && (!idx || img !== card.img))
-        .map(({ uuid, img, name, faceName }, idx) => (
-          <Image
-            key={uuid}
-            src={img as string}
-            alt=""
-            placeholder="empty"
-            title={faceName || name}
-            sizes={zoomLevelToWidth(zoomClass)}
-            fill
-            priority={!idx}
-            unoptimized={!serverSideImageOptimize}
-            onLoad={idx ? undefined : onLoad}
-          />
-        ))
+      faces.map(({ uuid, img, name, faceName }, idx) => (
+        <Image
+          key={uuid}
+          src={img as string}
+          alt=""
+          placeholder="empty"
+          title={faceName || name}
+          sizes={zoomLevelToWidth(zoomClass)}
+          fill
+          priority={!idx}
+          unoptimized={!serverSideImageOptimize}
+          onLoad={idx ? undefined : onLoad}
+        />
+      )),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardFaces]);
