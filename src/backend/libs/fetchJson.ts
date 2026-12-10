@@ -1,9 +1,9 @@
-import type { FilterOptions } from "stream-json/filters/FilterBase";
+import type { FilterBaseOptions } from "stream-json/filters/filter-base.js";
 import { get } from "https";
 import { parser } from "stream-json";
-import { pick } from "stream-json/filters/Pick";
-import { streamArray } from "stream-json/streamers/StreamArray";
-import { streamObject } from "stream-json/streamers/StreamObject";
+import { pick } from "stream-json/filters/pick.js";
+import { streamArray } from "stream-json/streamers/stream-array.js";
+import { streamObject } from "stream-json/streamers/stream-object.js";
 
 /**
  * Fetch a large JSON from a URL and parse it entry by entry.
@@ -34,15 +34,15 @@ export default function fetchJson<JSONEntry = any>(
 
         // Setup pipe
         res.setEncoding("utf8");
-        let jsonPipe = res.pipe(parser() as any);
+        let jsonPipe = res.pipe(parser.asStream() as any);
 
         // Apply JSONPath filter if provided
         if (jsonPath) {
-          jsonPipe = jsonPipe.pipe(pick({ filter: jsonPath }));
+          jsonPipe = jsonPipe.pipe(pick.asStream({ filter: jsonPath }));
         }
         jsonPipe = isArray
-          ? jsonPipe.pipe(streamArray())
-          : jsonPipe.pipe(streamObject());
+          ? jsonPipe.pipe(streamArray.asStream())
+          : jsonPipe.pipe(streamObject.asStream());
 
         // Consume entries
         let count = 0,
@@ -97,7 +97,7 @@ export default function fetchJson<JSONEntry = any>(
 interface FetchOptions {
   /** Path/Filter to select data. Can be string/regex to match to a dot-delimited JSONPath.
    *  See options.filter here for more: https://github.com/uhop/stream-json/wiki/FilterBase#constructoroptions */
-  jsonPath?: FilterOptions["filter"];
+  jsonPath?: FilterBaseOptions["filter"];
   /** Assumes that the top-level (or jsonPath) is an array and streams entries one-by-one (FetchCB.key: number).
    *  By default this will assume an Object and stream each top-level property as an entry (FetchCB.key: string). */
   isArray?: boolean;
