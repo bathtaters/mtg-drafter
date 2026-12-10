@@ -155,6 +155,7 @@ export const colorOrder = ["w", "u", "b", "r", "g"] as Array<keyof BoardLands>,
     "uncommonPartner5",
 
     "dfcCommonUncommon",
+    "commonUncommon",
 
     // Commons
     "midDfcCommon",
@@ -178,11 +179,13 @@ export const colorOrder = ["w", "u", "b", "r", "g"] as Array<keyof BoardLands>,
     "lesson",
     "commonOrBasic",
     "basicOrCommonLand",
+    "foilLand",
     "a30Basic",
     "a30RetroBasic",
     "sncBasic",
     "basicOrGainland",
     "basictype",
     "basic",
+    "nonFoilLand",
     "land",
   ];
