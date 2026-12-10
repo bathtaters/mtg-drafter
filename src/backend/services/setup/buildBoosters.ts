@@ -12,7 +12,7 @@ const landCards = Object.values(landNames);
 export default async function buildBoosterPacks(
   boosterCodes: string[],
   playerCount: number,
-  includeBasics = true
+  includeBasics = true,
 ): Promise<PackCard[][]> {
   let packs: PackCard[][] = [],
     setCache: Record<string, SetBooster> = {};
@@ -24,7 +24,7 @@ export default async function buildBoosterPacks(
         : await getFullSet(boosterCode);
     if (!boosterData)
       throw new Error(
-        `Invalid booster code '${boosterCode},' or database is outdated.`
+        `Invalid booster code '${boosterCode},' or database is outdated.`,
       );
     if (!(boosterCode in setCache)) setCache[boosterCode] = boosterData;
 
@@ -41,18 +41,18 @@ function buildBoosterPack(booster: SetBooster, includeBasics = true) {
       ? booster.data.boosters[0].contents
       : randomElemWeighted(
           booster.data.boosters,
-          booster.data.boostersTotalWeight
+          booster.data.boostersTotalWeight,
         )?.contents;
   if (!Object.keys(booster.cards).length)
     throw Error(
-      `Booster build for ${booster.setCode} failed due to missing card data.`
+      `Booster build for ${booster.setCode} failed due to missing card data.`,
     );
   if (!layout) return [];
 
   const sheetsNames = sortSheets(layout);
   logSheetNames &&
     console.log(
-      ` > Sheet names [${booster.setCode}]: ${sheetsNames.join(", ")}`
+      ` > Sheet names [${booster.setCode}]: ${sheetsNames.join(", ")}`,
     );
 
   let pack: PackCard[] = [];
@@ -62,21 +62,28 @@ function buildBoosterPack(booster: SetBooster, includeBasics = true) {
       throw new Error(`${sheetName} sheet not found in set ${booster.setCode}`);
     if ((layout[sheetName] ?? 0) < 1 || Object.keys(sheetData.cards).length < 1)
       throw new Error(
-        `Invalid sheet card count [${booster.setCode}]: ${sheetName}`
+        `Invalid sheet card count [${booster.setCode}]: ${sheetName}`,
       );
 
     let nextId: string,
       newCards: Card[] = [],
       count = layout[sheetName] ?? 0;
-    for (let i = 0; i < count; i++) {
-      do {
-        // select unique card
-        nextId = randomElemWeighted(sheetData.cards, sheetData.totalWeight);
-      } while (
-        !(nextId in booster.cards) ||
-        (!sheetData.allowDuplicates &&
-          newCards.some(({ uuid }) => nextId === uuid))
+
+    // only select cards that exist in the DB
+    const available = Object.fromEntries(
+      Object.entries(sheetData.cards).filter(([id]) => id in booster.cards),
+    );
+
+    // Confirm there are enough cards
+    const availableCount = Object.keys(available).length;
+    if (availableCount < (sheetData.allowDuplicates ? 1 : count))
+      throw new Error(
+        `Missing card data [${booster.setCode}]: ${sheetName} sheet has ${availableCount} of ${count} needed cards in the database.`,
       );
+
+    for (let i = 0; i < count; i++) {
+      nextId = randomElemWeighted(available);
+      if (!sheetData.allowDuplicates) delete available[nextId];
 
       if (includeBasics || !landCards.includes(booster.cards[nextId].name))
         newCards.push(booster.cards[nextId]);
@@ -88,7 +95,7 @@ function buildBoosterPack(booster: SetBooster, includeBasics = true) {
     }
 
     pack.push(
-      ...newCards.map(({ uuid }) => ({ cardId: uuid, foil: sheetData.foil }))
+      ...newCards.map(({ uuid }) => ({ cardId: uuid, foil: sheetData.foil })),
     );
   });
 
