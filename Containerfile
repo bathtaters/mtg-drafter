@@ -8,7 +8,6 @@
 ARG NODE_VERSION=22.22.3
 FROM node:${NODE_VERSION}-alpine AS base
 RUN apk add --no-cache openssl
-RUN npm install -g npm@latest
 
 ################################################################################
 # Install dependecies
