@@ -1,4 +1,4 @@
-import type { Player } from "@prisma/client";
+import type { DraftType, Player } from "@prisma/client";
 import type { BoosterOptions, CubeOptions, GenericOptions } from "types/setup";
 import prisma from "../../libs/db";
 import retry from "../../libs/retry";
@@ -18,7 +18,7 @@ export async function newCubeGame(
     options.playerCount * options.roundCount,
     packSize
   );
-  return newGame({ ...options, packs }, hostSessionId);
+  return newGame("cube", { ...options, packs }, hostSessionId);
 }
 
 export async function newBoosterGame(
@@ -27,6 +27,7 @@ export async function newBoosterGame(
 ) {
   const packs = await buildBoosterPacks(packList, options.playerCount, basics);
   return newGame(
+    "booster",
     { ...options, roundCount: packList.length, packs },
     hostSessionId
   );
@@ -35,6 +36,7 @@ export async function newBoosterGame(
 // Generic Creator
 
 async function newGame(
+  type: DraftType,
   options: GenericOptions,
   hostId: Player["sessionId"] = null
 ) {
@@ -50,6 +52,7 @@ async function newGame(
       },
       data: {
         name: options.name,
+        type,
         url: randomUrl(),
         roundCount: options.roundCount,
         hostId,

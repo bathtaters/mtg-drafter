@@ -71,6 +71,12 @@ enum DataType {
   TimestampList
 }
 
+enum DraftType {
+  cube
+  booster
+  rotisserie
+}
+
 // Main Models
 
 model Settings {
@@ -83,6 +89,7 @@ model Game {
   id   String @id @default(cuid(2))
   name String
   url  String @unique
+  type DraftType? // null = created before draft types existed (booster/cube)
 
   packs      Pack[]
   roundCount Int
@@ -179,6 +186,7 @@ model Player {
   game       Game       @relation("GamePlayers", fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   gameId     String
   logEntries LogEntry[]
+  queue      QueuedCard[]
 
   @@unique([gameId, index])
   @@index([gameId])
@@ -218,6 +226,27 @@ model GameCard {
   packIdx    Int
   playerId   String?
   logEntries LogEntry[]
+  queuedIn   QueuedCard[]
+}
+
+// Rotisserie pick queue: parentId = null is a primary pick, otherwise a backup for that primary.
+// No unique constraint: a card may be queued more than once (e.g. a backup for several picks).
+model QueuedCard {
+  id       String  @id @default(cuid(2))
+  order    Int
+  parentId String?
+
+  player  Player       @relation(fields: [playerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  card    GameCard     @relation(fields: [cardId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  parent  QueuedCard?  @relation("Backups", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  backups QueuedCard[] @relation("Backups")
+
+  playerId String
+  cardId   String
+
+  @@index([playerId])
+  @@index([cardId])
+  @@index([parentId])
 }
 
 model LogEntry {
