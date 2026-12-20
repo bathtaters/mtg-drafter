@@ -7,7 +7,8 @@ import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type { ErrorAlert } from "components/base/common/Alerts/alerts.d";
 import type { LocalController } from "./local.controller";
 import type { Game, BasicLands, Player, Socket } from "types/game";
-import { Dispatch, SetStateAction, useCallback } from "react";
+import type { QueueSlot } from "types/roto";
+import { Dispatch, SetStateAction, useCallback, useRef } from "react";
 import { hashText } from "components/base/libs/encrypt";
 import { PlayerStatus } from "types/game";
 import { isRoto } from "../../shared/roto.utils";
@@ -306,6 +307,44 @@ export function useGameEmitters(
     ],
   );
 
+  // Only the newest queue edit's reply may overwrite the screen
+  const queueEdit = useRef(0);
+  const setQueue: Socket.SetQueue = useCallback(
+    (slots) => {
+      if (!local.player?.id)
+        return newError(
+          formatError("Error saving queue: Not connected to server"),
+        );
+
+      const edit = ++queueEdit.current;
+      const saved = local.startQueueSave();
+      local.setQueue(slots);
+      emit(
+        "setQueue",
+        local.player.id,
+        slots,
+        (stored?: QueueSlot[] | null) => {
+          saved();
+          if (edit !== queueEdit.current) return;
+          // (A failed save comes back as null, not undefined, over the wire)
+          if (Array.isArray(stored)) local.setQueue(stored);
+          else
+            reloadData(local.game?.url, local.updateLocal, newError, reconnect);
+        },
+      );
+    },
+    [
+      emit,
+      local.player?.id,
+      local.game?.url,
+      local.setQueue,
+      local.startQueueSave,
+      local.updateLocal,
+      newError,
+      reconnect,
+    ],
+  );
+
   const setStatus: Socket.SetStatus = useCallback(
     (playerId, status = PlayerStatus.join, byHost = false) => {
       local.setLoadingAll((v) => v + 1);
@@ -380,6 +419,7 @@ export function useGameEmitters(
     pickCard,
     swapCard,
     setLands,
+    setQueue,
     setStatus,
     setWatchPw,
     dropWatcher,
@@ -401,6 +441,8 @@ export type LocalRequired = Pick<
   | "setStatus"
   | "swapCard"
   | "setLands"
+  | "setQueue"
+  | "startQueueSave"
   | "updateLocal"
   | "setLoadingPack"
   | "setLoadingAll"

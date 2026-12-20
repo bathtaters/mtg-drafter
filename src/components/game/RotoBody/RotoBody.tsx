@@ -7,7 +7,7 @@ import type {
   PlayerFull,
   SwapCard,
 } from "types/game";
-import type { RotoPick } from "types/roto";
+import type { QueueSlot, RotoPick } from "types/roto";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type { RotoClockState } from "../index/services/local.controller";
 import { TabLabels } from "types/game";
@@ -22,6 +22,7 @@ import {
   TimerStyle,
 } from "../GameBody/GameBodyStyles";
 import PoolGrid from "./Pool/PoolGrid";
+import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
 import { TurnStripStyle } from "./RotoBodyStyles";
 import useRotoController from "./roto.controller";
@@ -34,6 +35,8 @@ type Props = {
   packs: PackFull[];
   picks: RotoPick[];
   clock: RotoClockState | null;
+  queue: QueueSlot[];
+  setQueue: (slots: QueueSlot[]) => void;
   loadingPack: boolean;
   pickCard: PickCard;
   swapCard: SwapCard;
@@ -56,6 +59,9 @@ export default function RotoBody({
   const badges = {
     ...getTabBadges(player as PlayerFull),
     [RotoTabs.pool]: String(roto.unclaimedCount),
+    [RotoTabs.queue]: props.queue.length
+      ? String(props.queue.length)
+      : undefined,
     [RotoTabs.board]: roto.state.started
       ? `${Math.min(roto.state.picksMade + 1, roto.state.picksTotal)}/${roto.state.picksTotal}`
       : undefined,
@@ -99,8 +105,22 @@ export default function RotoBody({
           showMore={roto.showMore}
           canPick={roto.canPick}
           isMyTurn={roto.isMyTurn}
+          backupTargets={roto.backupTargets}
           onPick={roto.clickPick}
+          onQueue={roto.queueSelected}
+          onBackup={roto.backupSelected}
           onCardClick={roto.clickPoolCard}
+        />
+      ) : selectedTab === RotoTabs.queue ? (
+        <QueuePanel
+          slots={props.queue}
+          cards={roto.poolById}
+          owners={roto.owners}
+          isTaken={roto.isTaken}
+          nextCardId={roto.nextQueuedCard}
+          canPickFromQueue={roto.canPickFromQueue}
+          onChange={props.setQueue}
+          onPickFromQueue={roto.pickFromQueue}
         />
       ) : selectedTab === RotoTabs.board ? (
         <DraftBoard

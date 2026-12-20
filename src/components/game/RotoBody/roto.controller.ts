@@ -14,7 +14,7 @@ import type {
   Board,
 } from "types/game";
 import type { RotoClockState } from "../index/services/local.controller";
-import type { RotoPick } from "types/roto";
+import type { QueueSlot, RotoPick } from "types/roto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotoTabs } from "types/roto";
 import { useTimer } from "components/base/libs/hooks";
@@ -22,6 +22,12 @@ import useNotification from "components/base/libs/notifications";
 import { packSort, sortKeys } from "components/base/services/cardSort.services";
 import { getRotoState, getPicksUntil } from "../shared/roto.utils";
 import { getTurnSummary } from "./turn.utils";
+import {
+  addBackup,
+  addToQueue,
+  isPrimary,
+  nextQueuedPick,
+} from "./Queue/queue.utils";
 import {
   defaultPoolFilters,
   filterPool,
@@ -42,7 +48,9 @@ export type RotoControllerArgs = {
   packs: PackFull[];
   picks: RotoPick[];
   clock: RotoClockState | null;
+  queue: QueueSlot[];
   loadingPack: boolean;
+  setQueue: (slots: QueueSlot[]) => void;
   pickCard: PickCard;
   swapCard: SwapCard;
   notify: AlertsReturn["newToast"];
@@ -55,7 +63,9 @@ export default function useRotoController({
   packs,
   picks,
   clock,
+  queue,
   loadingPack,
+  setQueue,
   pickCard,
   swapCard,
   notify,
@@ -142,17 +152,81 @@ export default function useRotoController({
   const nextPickAllowed = useRef(0);
   const lastClick = useRef(-1);
 
+  const makePick = useCallback(
+    (cardId: GameCard["id"]) => {
+      if (!isMyTurn)
+        return notify({ message: "It's not your turn yet.", theme: "info" });
+      if (nextPickAllowed.current > Date.now()) return;
+      nextPickAllowed.current = Date.now() + PICK_COOLDOWN_MS;
+
+      pickCard(cardId);
+      setSelectedId((selected) => (selected === cardId ? undefined : selected));
+    },
+    [isMyTurn, pickCard, notify],
+  );
+
   const clickPick = useCallback(() => {
     if (!selected)
       return notify({ message: "Select a card to pick.", theme: "error" });
-    if (!isMyTurn)
-      return notify({ message: "It's not your turn yet.", theme: "info" });
-    if (nextPickAllowed.current > Date.now()) return;
-    nextPickAllowed.current = Date.now() + PICK_COOLDOWN_MS;
+    makePick(selected.id);
+  }, [selected, makePick, notify]);
 
-    pickCard(selected.id);
-    setSelectedId(undefined);
-  }, [selected, isMyTurn, pickCard, notify]);
+  // -- Queue -- \\
+  const poolById = useMemo(
+    () => new Map(pool.map((card) => [card.id, card])),
+    [pool],
+  );
+  // (Until the pool has loaded, don't claim that everything is taken)
+  const isTaken = useCallback(
+    (cardId: string) => {
+      if (!poolById.size) return false;
+      const card = poolById.get(cardId);
+      return !card || !!card.playerId;
+    },
+    [poolById],
+  );
+  const nextQueued = useMemo(
+    () => nextQueuedPick(queue, isTaken),
+    [queue, isTaken],
+  );
+
+  const queueSelected = useCallback(() => {
+    if (!selected)
+      return notify({ message: "Select a card to queue.", theme: "error" });
+    const next = addToQueue(queue, selected.id);
+    if (next === queue)
+      return notify({
+        message: isPrimary(queue, selected.id)
+          ? "That card is already in your queue."
+          : "Your queue is full.",
+        theme: "info",
+      });
+    setQueue(next);
+  }, [selected, queue, setQueue, notify]);
+
+  const backupSelected = useCallback(
+    (slotIdx: number) => {
+      if (!selected)
+        return notify({ message: "Select a card first.", theme: "error" });
+      const next = addBackup(queue, slotIdx, selected.id);
+      if (next === queue)
+        return notify({
+          message: "That pick already has that card or is out of backup spots.",
+          theme: "info",
+        });
+      setQueue(next);
+    },
+    [selected, queue, setQueue, notify],
+  );
+
+  const pickFromQueue = useCallback(() => {
+    if (!nextQueued)
+      return notify({
+        message: "Nothing in your queue is available.",
+        theme: "info",
+      });
+    makePick(nextQueued.card);
+  }, [nextQueued, makePick, notify]);
 
   const clickPoolCard = useCallback(
     (id: GameCard["id"], ev: MouseEvent) => {
@@ -222,6 +296,18 @@ export default function useRotoController({
     selectedId: selected?.id,
     canPick,
     clickPick,
+    queueSelected,
+    backupSelected,
+    pickFromQueue,
+    poolById,
+    owners,
+    isTaken,
+    nextQueuedCard: nextQueued?.card,
+    canPickFromQueue:
+      isMyTurn && !!nextQueued && !paused && !loadingPack && !state.ended,
+    backupTargets: queue.map(
+      ({ card }) => poolById.get(card)?.card.name ?? "Card",
+    ),
     clickPoolCard,
     clickBoardCard,
     countdown,

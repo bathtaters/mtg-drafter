@@ -90,6 +90,33 @@ export const PoolActionButton = ({
   </button>
 );
 
+export const BackupSelect = ({
+  targets,
+  disabled,
+  onSelect,
+}: {
+  targets: string[];
+  disabled?: boolean;
+  onSelect: (slotIdx: number) => void;
+}) => (
+  <select
+    aria-label="Add as a backup for a queued pick"
+    className="select select-bordered select-secondary select-sm max-w-xs"
+    value=""
+    disabled={disabled || !targets.length}
+    onChange={(ev) => ev.target.value !== "" && onSelect(+ev.target.value)}
+  >
+    <option value="" disabled>
+      {targets.length ? "Backup for…" : "Backup for… (queue is empty)"}
+    </option>
+    {targets.map((name, idx) => (
+      <option key={idx} value={idx}>
+        {`${idx + 1}. ${name}`}
+      </option>
+    ))}
+  </select>
+);
+
 export const ShowMoreButton = ({
   remaining,
   onClick,

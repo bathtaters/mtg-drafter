@@ -6,7 +6,7 @@ import type {
   Local,
   PlayerFull,
 } from "types/game";
-import type { ClaimUpdate, RotoPick } from "types/roto";
+import type { ClaimUpdate, QueueSlot, RotoPick } from "types/roto";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import {
@@ -32,6 +32,7 @@ import {
   claimInPool,
   getRotoHolding,
   isRoto,
+  removeSatisfiedSlots,
   selectNewerClaims,
   toClientDeadline,
 } from "../../shared/roto.utils";
@@ -39,6 +40,9 @@ import { reloadData } from "../basic.controller";
 import { useTimerStore } from "components/base/libs/hooks";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import { shareWatch } from "assets/constants";
+
+/** How long a queue save may stay unacknowledged before reloads override the screen again */
+const QUEUE_SAVE_GRACE_MS = 10_000;
 
 const isWatchRegex = RegExp(`^${shareWatch.url("")}[a-zA-Z0-9_-]+$`);
 
@@ -75,8 +79,22 @@ export default function useLocalController(
         }
       : null
   );
+  // Rotisserie: the signed-in player's private pick queue
+  const [queue, setQueue] = useState<QueueSlot[]>(props.queue ?? []);
+  // Unacknowledged queue saves (a reload mustn't roll back an edit still being saved)
+  const queueSync = useRef({ pending: 0, since: 0 });
+  /** Call when a queue save is sent; call the returned function when it's answered. */
+  const startQueueSave = useCallback(() => {
+    const sync = queueSync.current;
+    if (!sync.pending++) sync.since = Date.now();
+    return () => {
+      sync.pending = Math.max(0, sync.pending - 1);
+    };
+  }, []);
   const packsRef = useRef(packs);
   packsRef.current = packs;
+  const selfIdRef = useRef(player?.id);
+  selfIdRef.current = player?.id;
   const claimLog = useRef<ClaimUpdate[]>([]);
 
   const { timer, startTimer, resetTimer, storeTimer } = useTimerStore(
@@ -108,6 +126,12 @@ export default function useLocalController(
       )
     );
     updateGame((g) => g && { ...g, round: claim.round });
+    // The server drops every queue slot a pick satisfies
+    setQueue((slots) =>
+      claim.playerId === selfIdRef.current
+        ? removeSatisfiedSlots(slots, claim.gameCardId)
+        : slots
+    );
     setClock(
       claim.nextPlayerId
         ? {
@@ -153,6 +177,9 @@ export default function useLocalController(
       updatePlayer(data.player || undefined);
       setJoined(data.hasJoined ?? false);
       setViewed(data.hasViewed ?? false);
+      const { pending, since } = queueSync.current;
+      if (!pending || Date.now() - since > QUEUE_SAVE_GRACE_MS)
+        setQueue(data.queue ?? []);
 
       if (rotoData) {
         const latestPicks = data.picks ?? [];
@@ -355,6 +382,9 @@ export default function useLocalController(
     hasViewed,
     picks,
     clock,
+    queue,
+    setQueue,
+    startQueueSave,
     claimCard,
     sessionId: props.sessionId,
     renamePlayer,

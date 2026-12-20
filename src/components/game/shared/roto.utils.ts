@@ -82,6 +82,9 @@ export function getPicksUntil(
   return -1;
 }
 
+/** Every card of a queue slot in preference order: the pick, then its backups. */
+export const slotCards = ({ card, backups }: QueueSlot) => [card, ...backups];
+
 /** Find the first available card in a queue (a slot's card, else its first
  *  available backup) and report slots that can no longer be satisfied. */
 export function resolveQueue(

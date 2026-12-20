@@ -9,6 +9,7 @@ import {
 } from "../../CardContainer/CardContainerStyles";
 import { containerIcon } from "../../GameBody/GameBodyStyles";
 import {
+  BackupSelect,
   HideTakenToggle,
   NoMatches,
   PoolActionButton,
@@ -34,7 +35,11 @@ type Props = {
   showMore: () => void;
   canPick: boolean;
   isMyTurn: boolean;
+  /** Names of the picks already queued (targets for "Backup for…") */
+  backupTargets: string[];
   onPick: () => void;
+  onQueue: () => void;
+  onBackup: (slotIdx: number) => void;
   onCardClick: (id: string, ev: MouseEvent) => void;
 };
 
@@ -53,7 +58,10 @@ export default function PoolGrid({
   showMore,
   canPick,
   isMyTurn,
+  backupTargets,
   onPick,
+  onQueue,
+  onBackup,
   onCardClick,
 }: Props) {
   return (
@@ -87,6 +95,18 @@ export default function PoolGrid({
             <HideTakenToggle
               value={filters.hideTaken}
               onChange={(hideTaken) => setFilters({ hideTaken })}
+            />
+          </PoolControls>
+          <PoolControls>
+            <PoolActionButton
+              label="Add to queue"
+              disabled={!selectedId}
+              onClick={onQueue}
+            />
+            <BackupSelect
+              targets={backupTargets}
+              disabled={!selectedId}
+              onSelect={onBackup}
             />
           </PoolControls>
         </>

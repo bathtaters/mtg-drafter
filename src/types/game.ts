@@ -208,6 +208,7 @@ export type LogAuthResponse = { success?: boolean; message?: string };
 
 export namespace Local {
   export type ClaimCard = (claim: ClaimUpdate) => void;
+  export type SetQueue = (slots: QueueSlot[]) => void;
   export type NextRound = (round: Game["round"]) => void;
   export type PauseGame = (pauseTime?: Game["pause"]) => void;
   export type RenamePlayer = (
@@ -244,6 +245,7 @@ export namespace Socket {
   ) => void;
   export type SwapCard = (gameCardId: GameCard["id"], toBoard: Board) => void;
   export type SetLands = (lands: BasicLands) => void;
+  export type SetQueue = (slots: QueueSlot[]) => void;
   export type SetStatus = (
     playerId: Player["id"],
     status?: PlayerStatus,
@@ -268,6 +270,7 @@ export type PauseGame = Socket.PauseGame;
 export type PickCard = Socket.PickCard;
 export type SwapCard = Socket.SwapCard;
 export type SetLands = Socket.SetLands;
+export type SetQueue = Socket.SetQueue;
 export type SetStatus = Socket.SetStatus;
 export type SetWatchPw = Socket.SetWatchPw;
 export type BanSession = Socket.BanSession;

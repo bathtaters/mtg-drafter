@@ -13,7 +13,11 @@ import {
   shuffleOrder,
   startRoto,
 } from "./roto.services";
-import { getQueueSlots, setQueueSlots } from "./roto.queue.services";
+import {
+  getQueueSlots,
+  serialized,
+  setQueueSlots,
+} from "./roto.queue.services";
 import { broadcastClaim, continueDraft, ensureRunning } from "./roto.runtime";
 import { RotoError } from "backend/utils/roto/roto.utils";
 import validation from "types/game.validation";
@@ -122,28 +126,32 @@ export default function addRotoListeners(
     })
     .catch((err) => console.error("Rotisserie resume failed", err));
 
-  socket.on("setQueue", async (playerId, slots, callback) => {
-    const reply = typeof callback === "function" ? callback : () => {};
-    let ownedId: Player["id"] | undefined; // Set once the caller is verified
-    try {
-      const id = validation.id.parse(playerId);
-      const parsed = queueSlots.parse(slots);
-      if (!(await isRotoNamespace(io)))
-        throw new RotoError("This is not a rotisserie draft");
-      await assertOwnSeat(io, id, currentSessionId);
-      ownedId = id;
+  socket.on("setQueue", (playerId, slots, callback) =>
+    // Queue the whole handler (validation included) synchronously, so edits
+    // are applied in the order they were received
+    serialized(String(playerId), async () => {
+      const reply = typeof callback === "function" ? callback : () => {};
+      let ownedId: Player["id"] | undefined; // Set once the caller is verified
+      try {
+        const id = validation.id.parse(playerId);
+        const parsed = queueSlots.parse(slots);
+        if (!(await isRotoNamespace(io)))
+          throw new RotoError("This is not a rotisserie draft");
+        await assertOwnSeat(io, id, currentSessionId);
+        ownedId = id;
 
-      reply(await setQueueSlots(id, parsed));
-    } catch (err: any) {
-      socket.emit("errorMsg", `Error saving queue: ${errorText(err)}`);
-      // Queues are private: only hand the stored queue back to its owner
-      reply(
-        ownedId
-          ? await getQueueSlots(ownedId).catch(() => undefined)
-          : undefined,
-      );
-    }
-  });
+        reply(await setQueueSlots(id, parsed));
+      } catch (err: any) {
+        socket.emit("errorMsg", `Error saving queue: ${errorText(err)}`);
+        // Queues are private: only hand the stored queue back to its owner
+        reply(
+          ownedId
+            ? await getQueueSlots(ownedId).catch(() => undefined)
+            : undefined,
+        );
+      }
+    }).catch((err) => console.error("Rotisserie queue save failed", err)),
+  );
 
   socket.on("setOrder", async (gameId, playerIds) => {
     try {

@@ -46,6 +46,7 @@ export default function Game(props: ServerProps) {
     packs,
     picks,
     clock,
+    queue,
     slots,
     gameLog,
     timer,
@@ -63,6 +64,7 @@ export default function Game(props: ServerProps) {
     pickCard,
     swapCard,
     setLands,
+    setQueue,
     setStatus,
     setWatchPw,
     dropWatcher,
@@ -120,6 +122,8 @@ export default function Game(props: ServerProps) {
                 packs={packs}
                 picks={picks}
                 clock={clock}
+                queue={queue}
+                setQueue={setQueue}
                 loadingPack={!!loadingPack}
                 pickCard={pickCard}
                 swapCard={swapCard}

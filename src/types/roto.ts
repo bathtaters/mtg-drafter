@@ -64,6 +64,7 @@ export type RotoClock = { playerId: string; timer: number };
 
 export enum RotoTabs {
   pool = "pool",
+  queue = "queue",
   board = "board",
   main = "main",
   side = "side",

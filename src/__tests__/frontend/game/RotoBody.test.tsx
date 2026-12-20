@@ -94,6 +94,8 @@ function setup(over: Over = {}) {
     packs: [{ index: 0, cards: pool() }] as any,
     picks: [],
     clock: null,
+    queue: [],
+    setQueue: jest.fn(),
     loadingPack: false,
     pickCard: jest.fn(),
     swapCard: jest.fn(),
@@ -314,5 +316,194 @@ describe("RotoBody", () => {
     });
     expect(screen.getByRole("status")).toHaveTextContent(/draft complete/i);
     expect(pickButton()).toBeDisabled();
+  });
+});
+
+describe("RotoBody: queue", () => {
+  const openQueue = () =>
+    fireEvent.click(screen.getByText("Queue", { selector: ".tab span" }));
+  const pickRow = (name: string) =>
+    screen.getByText(name).closest("div") as HTMLElement;
+
+  describe("from the pool", () => {
+    it("needs a selected card", () => {
+      setup();
+      expect(
+        screen.getByRole("button", { name: /add to queue/i }),
+      ).toBeDisabled();
+      expect(screen.getByLabelText(/backup for a queued pick/i)).toBeDisabled();
+    });
+
+    it("adds the selected card as a new pick", () => {
+      const { props } = setup();
+      fireEvent.click(screen.getByText("Counterspell"));
+      fireEvent.click(screen.getByRole("button", { name: /add to queue/i }));
+      expect(props.setQueue).toHaveBeenCalledWith([{ card: "b", backups: [] }]);
+    });
+
+    it("works when it is not my turn", () => {
+      const { props } = setup({ player: me("p2") });
+      fireEvent.click(screen.getByText("Counterspell"));
+      fireEvent.click(screen.getByRole("button", { name: /add to queue/i }));
+      expect(props.setQueue).toHaveBeenCalledTimes(1);
+    });
+
+    it("won't queue a card that is already a pick", () => {
+      const { props } = setup({ queue: [{ card: "b", backups: [] }] });
+      fireEvent.click(screen.getByText("Counterspell"));
+      fireEvent.click(screen.getByRole("button", { name: /add to queue/i }));
+      expect(props.setQueue).not.toHaveBeenCalled();
+      expect(props.notify).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringMatching(/already in your queue/i),
+        }),
+      );
+    });
+
+    it("adds the selected card as a backup for a chosen pick", () => {
+      const { props } = setup({
+        queue: [
+          { card: "a", backups: [] },
+          { card: "c", backups: [] },
+        ],
+      });
+      fireEvent.click(screen.getByText("Counterspell"));
+      const select = screen.getByLabelText(/backup for a queued pick/i);
+      expect(within(select).getByText("1. Lightning Bolt")).toBeInTheDocument();
+      expect(within(select).getByText("2. Grizzly Bears")).toBeInTheDocument();
+
+      fireEvent.change(select, { target: { value: "1" } });
+      expect(props.setQueue).toHaveBeenCalledWith([
+        { card: "a", backups: [] },
+        { card: "c", backups: ["b"] },
+      ]);
+    });
+  });
+
+  describe("the queue tab", () => {
+    const queue = [
+      { card: "a", backups: ["b"] },
+      { card: "c", backups: [] },
+    ];
+
+    it("lists picks with their backups and a count badge", () => {
+      setup({ queue });
+      const badges = [...document.querySelectorAll(".tab .badge")].map(
+        (el) => el.textContent,
+      );
+      expect(badges).toContain("2"); // two queued picks
+      openQueue();
+      expect(screen.getByText("Lightning Bolt")).toBeInTheDocument();
+      expect(screen.getByText("Counterspell")).toBeInTheDocument();
+      expect(screen.getByText("Grizzly Bears")).toBeInTheDocument();
+      expect(screen.getAllByText("↳")).toHaveLength(1);
+    });
+
+    it("explains an empty queue", () => {
+      setup();
+      openQueue();
+      expect(screen.getByText(/your queue is empty/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /clear all/i })).toBeDisabled();
+    });
+
+    it("strikes through taken cards and says who took them", () => {
+      const cards = [
+        poolCard("a", "Lightning Bolt", { playerId: "p1" }),
+        poolCard("b", "Counterspell"),
+        poolCard("c", "Grizzly Bears"),
+      ];
+      setup({ queue, packs: [{ index: 0, cards }] as any });
+      openQueue();
+      expect(screen.getByText("Taken by Bob")).toBeInTheDocument();
+      expect(screen.getByText("Lightning Bolt")).toHaveClass("line-through");
+      expect(screen.getByText("Counterspell")).not.toHaveClass("line-through");
+    });
+
+    it("removes a pick, promoting its backup", () => {
+      const { props } = setup({ queue });
+      openQueue();
+      fireEvent.click(
+        within(
+          pickRow("Lightning Bolt").parentElement as HTMLElement,
+        ).getAllByRole("button", { name: "Remove pick" })[0],
+      );
+      expect(props.setQueue).toHaveBeenCalledWith([
+        { card: "b", backups: [] },
+        { card: "c", backups: [] },
+      ]);
+    });
+
+    it("reorders picks and backups", () => {
+      const { props } = setup({ queue });
+      openQueue();
+      const ups = screen.getAllByRole("button", { name: "Move pick up" });
+      expect(ups[0]).toBeDisabled(); // first pick can't go up
+      fireEvent.click(ups[1]);
+      expect(props.setQueue).toHaveBeenLastCalledWith([queue[1], queue[0]]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Move backup up" }));
+      expect(props.setQueue).toHaveBeenLastCalledWith([
+        { card: "b", backups: ["a"] },
+        queue[1],
+      ]);
+    });
+
+    it("clears taken cards", () => {
+      const cards = [
+        poolCard("a", "Lightning Bolt", { playerId: "p1" }),
+        poolCard("b", "Counterspell"),
+        poolCard("c", "Grizzly Bears"),
+      ];
+      const { props } = setup({ queue, packs: [{ index: 0, cards }] as any });
+      openQueue();
+      fireEvent.click(screen.getByRole("button", { name: /clear taken/i }));
+      expect(props.setQueue).toHaveBeenCalledWith([
+        { card: "b", backups: [] },
+        { card: "c", backups: [] },
+      ]);
+    });
+
+    it("has nothing to clear when nothing was taken", () => {
+      setup({ queue });
+      openQueue();
+      expect(
+        screen.getByRole("button", { name: /clear taken/i }),
+      ).toBeDisabled();
+    });
+
+    it("picks the first available queued card when I'm on the clock", () => {
+      const cards = [
+        poolCard("a", "Lightning Bolt", { playerId: "p1" }), // taken -> falls back to backup b
+        poolCard("b", "Counterspell"),
+        poolCard("c", "Grizzly Bears"),
+      ];
+      const { props } = setup({ queue, packs: [{ index: 0, cards }] as any });
+      openQueue();
+      const button = screen.getByRole("button", { name: /pick counterspell/i });
+      expect(button).toBeEnabled();
+      fireEvent.click(button);
+      expect(props.pickCard).toHaveBeenCalledWith("b");
+    });
+
+    it("can't pick from the queue out of turn", () => {
+      setup({ queue, player: me("p2") });
+      openQueue();
+      expect(
+        screen.getByRole("button", { name: /pick lightning bolt/i }),
+      ).toBeDisabled();
+    });
+
+    it("has nothing to pick once every queued card is gone", () => {
+      const cards = [
+        poolCard("a", "Lightning Bolt", { playerId: "p1" }),
+        poolCard("b", "Counterspell", { playerId: "p1" }),
+        poolCard("c", "Grizzly Bears", { playerId: "p2" }),
+      ];
+      setup({ queue, packs: [{ index: 0, cards }] as any });
+      openQueue();
+      expect(
+        screen.getByRole("button", { name: /pick from queue/i }),
+      ).toBeDisabled();
+    });
   });
 });

@@ -283,6 +283,85 @@ describe("useLocalController: rotisserie", () => {
   });
 });
 
+describe("useLocalController: rotisserie queue", () => {
+  const slots = (...cards: string[]) =>
+    cards.map((card) => ({ card, backups: [] as string[] }));
+  const queue = [
+    { card: "a", backups: ["b"] },
+    { card: "c", backups: [] },
+  ];
+
+  it("starts with the player's queue and takes the server's on reload", () => {
+    const r = setup({ queue });
+    expect(r.result.current.queue).toEqual(queue);
+    act(() => r.result.current.updateLocal(props({ queue: slots("c") })));
+    expect(r.result.current.queue).toEqual(slots("c"));
+  });
+
+  it("drops the slots my own pick satisfied, like the server does", () => {
+    const r = setup({ queue });
+    act(() =>
+      r.result.current.claimCard(claim({ gameCardId: "b", playerId: "p0" })),
+    );
+    expect(r.result.current.queue).toEqual(slots("c")); // 'b' was a backup in the first slot
+  });
+
+  it("leaves my queue alone when someone else picks", () => {
+    const r = setup({ queue });
+    act(() =>
+      r.result.current.claimCard(
+        claim({ gameCardId: "a", playerId: "p1", nextPlayerId: "p2" }),
+      ),
+    );
+    expect(r.result.current.queue).toEqual(queue);
+  });
+
+  it("a reload doesn't undo a queue edit that is still being saved", () => {
+    const r = setup({ queue });
+    let saved = () => {};
+    act(() => {
+      saved = r.result.current.startQueueSave();
+      r.result.current.setQueue(slots("c", "a")); // the optimistic edit
+    });
+    act(() => r.result.current.updateLocal(props({ queue }))); // older snapshot
+    expect(r.result.current.queue).toEqual(slots("c", "a"));
+
+    // ...once the save is acknowledged, reloads apply again
+    act(() => saved());
+    act(() => r.result.current.updateLocal(props({ queue })));
+    expect(r.result.current.queue).toEqual(queue);
+  });
+
+  it("stops protecting an edit whose save never came back", () => {
+    const r = setup({ queue });
+    const now = Date.now();
+    const spy = jest.spyOn(Date, "now").mockReturnValue(now);
+    act(() => {
+      r.result.current.startQueueSave();
+    });
+    spy.mockReturnValue(now + 60_000); // a minute later, still no reply
+    act(() => r.result.current.updateLocal(props({ queue: slots("c") })));
+    spy.mockRestore();
+    expect(r.result.current.queue).toEqual(slots("c"));
+  });
+
+  it("handles overlapping saves (protected until the last is answered)", () => {
+    const r = setup({ queue });
+    const done: Array<() => void> = [];
+    act(() => {
+      done.push(r.result.current.startQueueSave());
+      done.push(r.result.current.startQueueSave());
+      r.result.current.setQueue(slots("a"));
+    });
+    act(() => done[0]());
+    act(() => r.result.current.updateLocal(props({ queue })));
+    expect(r.result.current.queue).toEqual(slots("a")); // one save still out
+    act(() => done[1]());
+    act(() => r.result.current.updateLocal(props({ queue })));
+    expect(r.result.current.queue).toEqual(queue);
+  });
+});
+
 describe("useLocalController: other draft types are unchanged", () => {
   const booster = (over = {}) =>
     props({
