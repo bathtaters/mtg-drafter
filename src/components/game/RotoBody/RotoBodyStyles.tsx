@@ -117,6 +117,30 @@ export const BackupSelect = ({
   </select>
 );
 
+export const ViewToggle = ({
+  view,
+  setView,
+}: {
+  view: "list" | "grid";
+  setView: (view: "list" | "grid") => void;
+}) => (
+  <span className="join" role="group" aria-label="Pool view">
+    {(["list", "grid"] as const).map((option) => (
+      <button
+        key={option}
+        type="button"
+        aria-pressed={view === option}
+        onClick={() => setView(option)}
+        className={`btn btn-sm join-item ${
+          view === option ? "btn-secondary" : "btn-outline btn-secondary"
+        }`}
+      >
+        {option === "list" ? "List" : "Grid"}
+      </button>
+    ))}
+  </span>
+);
+
 export const ShowMoreButton = ({
   remaining,
   onClick,

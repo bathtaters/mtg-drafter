@@ -21,7 +21,7 @@ import {
   RoundButton,
   TimerStyle,
 } from "../GameBody/GameBodyStyles";
-import PoolGrid from "./Pool/PoolGrid";
+import PoolBrowser from "./Pool/PoolBrowser";
 import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
 import { TurnStripStyle } from "./RotoBodyStyles";
@@ -90,27 +90,7 @@ export default function RotoBody({
       )}
 
       {selectedTab === RotoTabs.pool ? (
-        <PoolGrid
-          cards={roto.visible}
-          matchingCount={roto.matchingCount}
-          unclaimedCount={roto.unclaimedCount}
-          poolSize={roto.pool.length}
-          cardOptions={cardOptions}
-          pickInfo={roto.pickInfo}
-          selectedId={roto.selectedId}
-          filters={roto.filters}
-          setFilters={roto.setFilters}
-          hasMore={roto.hasMore}
-          remaining={roto.remaining}
-          showMore={roto.showMore}
-          canPick={roto.canPick}
-          isMyTurn={roto.isMyTurn}
-          backupTargets={roto.backupTargets}
-          onPick={roto.clickPick}
-          onQueue={roto.queueSelected}
-          onBackup={roto.backupSelected}
-          onCardClick={roto.clickPoolCard}
-        />
+        <PoolBrowser roto={roto} cardOptions={cardOptions} />
       ) : selectedTab === RotoTabs.queue ? (
         <QueuePanel
           slots={props.queue}

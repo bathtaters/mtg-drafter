@@ -6,7 +6,7 @@ import type { RotoClockState } from "../index/services/local.controller";
 import { RotoTabs } from "types/roto";
 import ContainerTabs from "../GameBody/ContainerTabs";
 import { TimerStyle } from "../GameBody/GameBodyStyles";
-import PoolGrid from "./Pool/PoolGrid";
+import PoolBrowser from "./Pool/PoolBrowser";
 import DraftBoard from "./Board/DraftBoard";
 import { TurnStripStyle } from "./RotoBodyStyles";
 import useRotoController from "./roto.controller";
@@ -39,27 +39,7 @@ export default function RotoViewer({ cardOptions, ...props }: Props) {
       <TurnStripStyle {...roto.turn} />
 
       {tab === RotoTabs.pool ? (
-        <PoolGrid
-          readOnly
-          cards={roto.visible}
-          matchingCount={roto.matchingCount}
-          unclaimedCount={roto.unclaimedCount}
-          poolSize={roto.pool.length}
-          cardOptions={cardOptions}
-          pickInfo={roto.pickInfo}
-          filters={roto.filters}
-          setFilters={roto.setFilters}
-          hasMore={roto.hasMore}
-          remaining={roto.remaining}
-          showMore={roto.showMore}
-          canPick={false}
-          isMyTurn={false}
-          backupTargets={[]}
-          onPick={() => {}}
-          onQueue={() => {}}
-          onBackup={() => {}}
-          onCardClick={() => {}}
-        />
+        <PoolBrowser readOnly roto={roto} cardOptions={cardOptions} />
       ) : (
         <DraftBoard
           players={props.players}

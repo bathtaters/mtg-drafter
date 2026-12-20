@@ -213,7 +213,7 @@ describe("RotoBody", () => {
         packs: [{ index: 0, cards: taken }] as any,
         picks: [{ cardId: "a", playerId: "p1", n: 2 }],
       });
-      expect(screen.getByText("Bob")).toBeInTheDocument(); // taken-by badge
+      expect(screen.getByText("Bob #2")).toBeInTheDocument(); // taken-by badge (who, which pick)
       expect(screen.getByText(/1 of 2 left/)).toBeInTheDocument();
 
       // Taken cards can't be selected
@@ -241,19 +241,272 @@ describe("RotoBody", () => {
       expect(pickButton()).toBeDisabled();
     });
 
-    it("pages a big pool instead of rendering every card at once", () => {
+    it("pages a big list instead of rendering every row at once", () => {
+      const big = [...Array(250)].map((_, i) =>
+        poolCard(`x${i}`, `Card Number ${i}`),
+      );
+      setup({ packs: [{ index: 0, cards: big }] as any });
+      expect(screen.getAllByText(/^Card Number/)).toHaveLength(200);
+      fireEvent.click(
+        screen.getByRole("button", { name: /show more \(50 left\)/i }),
+      );
+      expect(screen.getAllByText(/^Card Number/)).toHaveLength(250);
+      expect(
+        screen.queryByRole("button", { name: /show more/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("pages a big grid more tightly, since every card is an image", () => {
       const big = [...Array(75)].map((_, i) =>
         poolCard(`x${i}`, `Card Number ${i}`),
       );
       setup({ packs: [{ index: 0, cards: big }] as any });
+      fireEvent.click(screen.getByRole("button", { name: "Grid" }));
       expect(screen.getAllByText(/^Card Number/)).toHaveLength(60);
       fireEvent.click(
         screen.getByRole("button", { name: /show more \(15 left\)/i }),
       );
       expect(screen.getAllByText(/^Card Number/)).toHaveLength(75);
-      expect(
-        screen.queryByRole("button", { name: /show more/i }),
-      ).not.toBeInTheDocument();
+    });
+
+    describe("views", () => {
+      it("starts as a list and can switch to the grid and back", () => {
+        setup();
+        const list = screen.getByRole("button", { name: "List" });
+        const grid = screen.getByRole("button", { name: "Grid" });
+        expect(list).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+        fireEvent.click(grid);
+        expect(grid).toHaveAttribute("aria-pressed", "true");
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+        expect(screen.getByText("Counterspell")).toBeInTheDocument();
+
+        fireEvent.click(list);
+        expect(screen.getByRole("listbox")).toBeInTheDocument();
+      });
+
+      it("keeps the selection and filters when switching view", () => {
+        setup();
+        fireEvent.change(screen.getByLabelText("Search the pool"), {
+          target: { value: "counter" },
+        });
+        fireEvent.click(screen.getByText("Counterspell"));
+        fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+        expect(screen.queryByText("Lightning Bolt")).not.toBeInTheDocument();
+        expect(pickButton()).toBeEnabled();
+      });
+
+      it("previews a card when hovering its row, and the selected card otherwise", () => {
+        setup();
+        const preview = () => screen.getByLabelText("Card preview");
+        expect(preview()).toHaveTextContent(/hover or select/i);
+
+        const row = screen.getByRole("option", { name: /grizzly bears/i });
+        fireEvent.mouseEnter(row);
+        expect(
+          within(preview()).getByText("Grizzly Bears"),
+        ).toBeInTheDocument();
+
+        fireEvent.mouseLeave(screen.getByRole("listbox"));
+        expect(preview()).toHaveTextContent(/hover or select/i);
+
+        fireEvent.click(screen.getByText("Counterspell"));
+        expect(within(preview()).getByText("Counterspell")).toBeInTheDocument();
+        fireEvent.mouseEnter(row); // hover wins over the selection while it lasts
+        expect(
+          within(preview()).getByText("Grizzly Bears"),
+        ).toBeInTheDocument();
+      });
+
+      it("is one tab stop, with arrow keys moving between rows", () => {
+        setup();
+        const cardRows = () =>
+          within(screen.getByRole("listbox")).getAllByRole("option");
+        const rows = cardRows();
+        expect(rows.filter((r) => r.tabIndex === 0)).toHaveLength(1);
+        expect(rows[0].tabIndex).toBe(0);
+
+        rows[0].focus();
+        fireEvent.keyDown(rows[0], { key: "ArrowDown" });
+        expect(document.activeElement).toBe(rows[1]);
+        fireEvent.keyDown(rows[1], { key: "ArrowUp" });
+        expect(document.activeElement).toBe(rows[0]);
+        fireEvent.keyDown(rows[0], { key: "ArrowUp" }); // already at the top
+        expect(document.activeElement).toBe(rows[0]);
+
+        fireEvent.keyDown(rows[1], { key: "Enter" }); // selecting moves the tab stop
+        const after = cardRows();
+        expect(after.filter((r) => r.tabIndex === 0)).toEqual([after[1]]);
+      });
+
+      it("drops the preview when focus leaves the list, and when the list is replaced", () => {
+        setup();
+        const preview = () => screen.getByLabelText("Card preview");
+        const row = screen.getByRole("option", { name: /grizzly bears/i });
+        fireEvent.focus(row);
+        expect(
+          within(preview()).getByText("Grizzly Bears"),
+        ).toBeInTheDocument();
+        fireEvent.blur(row);
+        expect(preview()).toHaveTextContent(/hover or select/i);
+
+        fireEvent.mouseEnter(row);
+        const search = screen.getByLabelText("Search the pool");
+        fireEvent.change(search, { target: { value: "zzzz" } });
+        fireEvent.change(search, { target: { value: "" } });
+        expect(screen.getByLabelText("Card preview")).toHaveTextContent(
+          /hover or select/i,
+        );
+      });
+
+      it("keeps the filter panel open when you leave the Pool tab and come back", () => {
+        setup();
+        fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+        fireEvent.click(
+          within(screen.getByRole("group", { name: "Color" })).getByRole(
+            "button",
+            { name: "Red" },
+          ),
+        );
+        fireEvent.click(screen.getByText("Board", { selector: ".tab span" }));
+        fireEvent.click(screen.getByText("Pool", { selector: ".tab span" }));
+        const colors = screen.getByRole("group", { name: "Color" });
+        expect(
+          within(colors).getByRole("button", { name: "Red" }),
+        ).toHaveAttribute("aria-pressed", "true");
+      });
+
+      it("selects rows with the keyboard", () => {
+        setup();
+        const row = screen.getByRole("option", { name: /counterspell/i });
+        fireEvent.keyDown(row, { key: "Enter" });
+        expect(row).toHaveAttribute("aria-selected", "true");
+        expect(pickButton()).toBeEnabled();
+      });
+
+      it("shows who took a card in the list", () => {
+        const cards = [
+          poolCard("a", "Lightning Bolt", { playerId: "p1" }),
+          poolCard("b", "Counterspell"),
+        ];
+        setup({
+          packs: [{ index: 0, cards }] as any,
+          picks: [{ cardId: "a", playerId: "p1", n: 5 }],
+        });
+        const row = screen.getByRole("option", { name: /lightning bolt/i });
+        expect(row).toHaveAttribute("aria-disabled", "true");
+        expect(row).toHaveTextContent("Bob #5");
+      });
+    });
+
+    describe("filters", () => {
+      const mixed = () => [
+        poolCard(
+          "a",
+          "Lightning Bolt",
+          {},
+          { colors: ["R"], types: ["Instant"], manaValue: 1, rarity: "common" },
+        ),
+        poolCard(
+          "b",
+          "Counterspell",
+          {},
+          {
+            colors: ["U"],
+            types: ["Instant"],
+            manaValue: 2,
+            rarity: "uncommon",
+          },
+        ),
+        poolCard(
+          "c",
+          "Grizzly Bears",
+          {},
+          {
+            colors: ["G"],
+            types: ["Creature"],
+            manaValue: 2,
+            rarity: "common",
+          },
+        ),
+        poolCard(
+          "d",
+          "Sol Ring",
+          {},
+          { colors: [], types: ["Artifact"], manaValue: 1, rarity: "uncommon" },
+        ),
+      ];
+      const open = () => {
+        setup({ packs: [{ index: 0, cards: mixed() }] as any });
+        fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+      };
+      const chip = (group: string, label: string) =>
+        within(screen.getByRole("group", { name: group })).getByRole("button", {
+          name: label,
+        });
+      const shown = () =>
+        ["Lightning Bolt", "Counterspell", "Grizzly Bears", "Sol Ring"].filter(
+          (n) => screen.queryByText(n),
+        );
+
+      it("start hidden, and open from the Filters button", () => {
+        setup();
+        expect(
+          screen.queryByRole("group", { name: "Color" }),
+        ).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+        ["Color", "Type", "Mana value", "Rarity"].forEach((g) =>
+          expect(screen.getByRole("group", { name: g })).toBeInTheDocument(),
+        );
+      });
+
+      it("filters by color (any selected), including colorless", () => {
+        open();
+        fireEvent.click(chip("Color", "Red"));
+        expect(shown()).toEqual(["Lightning Bolt"]);
+        fireEvent.click(chip("Color", "Colorless"));
+        expect(shown()).toEqual(["Lightning Bolt", "Sol Ring"]);
+        fireEvent.click(chip("Color", "Red"));
+        expect(shown()).toEqual(["Sol Ring"]);
+      });
+
+      it("filters by type, mana value and rarity, and combines them", () => {
+        open();
+        fireEvent.click(chip("Type", "Instant"));
+        expect(shown()).toEqual(["Lightning Bolt", "Counterspell"]);
+        fireEvent.click(chip("Mana value", "2"));
+        expect(shown()).toEqual(["Counterspell"]);
+        fireEvent.click(chip("Rarity", "Common"));
+        expect(shown()).toEqual([]);
+        expect(screen.getByText("No cards match.")).toBeInTheDocument();
+      });
+
+      it("shows how many filters are active and clears them all", () => {
+        open();
+        fireEvent.click(chip("Color", "Green"));
+        fireEvent.click(chip("Rarity", "Common"));
+        fireEvent.change(screen.getByLabelText("Search the pool"), {
+          target: { value: "bears" },
+        });
+        expect(
+          screen.getByRole("button", { name: "Filters (3)" }),
+        ).toBeInTheDocument();
+        expect(chip("Color", "Green")).toHaveAttribute("aria-pressed", "true");
+
+        fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+        expect(shown()).toHaveLength(4);
+        expect(
+          screen.getByRole("button", { name: "Filters" }),
+        ).toBeInTheDocument();
+        expect(screen.getByLabelText("Search the pool")).toHaveValue("");
+      });
+
+      it("shows the matching count in the header", () => {
+        open();
+        fireEvent.click(chip("Rarity", "Uncommon"));
+        expect(screen.getByText("2 match")).toBeInTheDocument();
+      });
     });
   });
 

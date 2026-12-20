@@ -97,7 +97,7 @@ describe("RotoViewer (spectators)", () => {
     renderViewer();
     fireEvent.click(screen.getByText("Pool", { selector: ".tab span" }));
     expect(screen.getByText("Counterspell")).toBeInTheDocument();
-    expect(screen.getByText("Ann")).toBeInTheDocument(); // who took Lightning Bolt
+    expect(screen.getByText("Ann #1")).toBeInTheDocument(); // who took Lightning Bolt, and when
     expect(
       screen.queryByRole("button", { name: /pick card|not your turn/i }),
     ).not.toBeInTheDocument();

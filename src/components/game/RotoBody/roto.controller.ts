@@ -29,14 +29,16 @@ import {
   nextQueuedPick,
 } from "./Queue/queue.utils";
 import {
+  countActiveFilters,
   defaultPoolFilters,
   filterPool,
   type PoolFilters,
 } from "./Pool/pool.utils";
 import { redTimerSeconds } from "assets/constants";
 
-/** Cards shown per page of the pool grid (each is an image). */
-export const POOL_PAGE_SIZE = 60;
+/** Cards shown per page of the pool (a grid card is an image, a list row is text). */
+export const POOL_PAGE_SIZE = { grid: 60, list: 200 };
+export type PoolView = keyof typeof POOL_PAGE_SIZE;
 const PICK_COOLDOWN_MS = 500;
 const DBL_CLICK_MS = 500;
 const noop = () => {};
@@ -81,8 +83,11 @@ export default function useRotoController({
     sort: undefined,
   });
   const [filters, updateFilters] = useState<PoolFilters>(defaultPoolFilters);
-  const [visibleCount, setVisibleCount] = useState(POOL_PAGE_SIZE);
+  const [view, updateView] = useState<PoolView>("list");
+  const [pages, setPages] = useState(1);
   const [selectedId, setSelectedId] = useState<GameCard["id"]>();
+  const [hoverId, setHoverId] = useState<GameCard["id"]>();
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // -- Draft state -- \\
   const state = useMemo(() => getRotoState(players, game), [players, game]);
@@ -119,8 +124,8 @@ export default function useRotoController({
     [matching, cardOptions.sort],
   );
   const visible = useMemo(
-    () => sorted.slice(0, visibleCount),
-    [sorted, visibleCount],
+    () => sorted.slice(0, pages * POOL_PAGE_SIZE[view]),
+    [sorted, pages, view],
   );
 
   const owners = useMemo(
@@ -136,14 +141,23 @@ export default function useRotoController({
     }, {});
   }, [visible, picks, owners]);
 
+  // (The list/preview under the pointer is replaced by these, with no mouseleave)
   const setFilters = useCallback((next: Partial<PoolFilters>) => {
     updateFilters((prev) => ({ ...prev, ...next }));
-    setVisibleCount(POOL_PAGE_SIZE);
+    setPages(1);
+    setHoverId(undefined);
   }, []);
-  const showMore = useCallback(
-    () => setVisibleCount((count) => count + POOL_PAGE_SIZE),
-    [],
-  );
+  const clearFilters = useCallback(() => {
+    updateFilters(defaultPoolFilters);
+    setPages(1);
+    setHoverId(undefined);
+  }, []);
+  const setView = useCallback((next: PoolView) => {
+    updateView(next);
+    setPages(1);
+    setHoverId(undefined);
+  }, []);
+  const showMore = useCallback(() => setPages((count) => count + 1), []);
 
   // -- Picking -- \\
   const selected = useMemo(
@@ -296,6 +310,14 @@ export default function useRotoController({
     showMore,
     filters,
     setFilters,
+    clearFilters,
+    activeFilters: countActiveFilters(filters),
+    view,
+    setView,
+    setHoverId,
+    filtersOpen,
+    setFiltersOpen,
+    previewCard: poolById.get(hoverId ?? "") ?? selected,
     pickInfo,
     selectedId: selected?.id,
     canPick,
