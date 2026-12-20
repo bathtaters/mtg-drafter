@@ -111,7 +111,7 @@ export const PauseButton = (
 );
 
 export const HostTimerInput = (
-  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max">
+  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max" | "keys">
 ) => (
   <RangeInput
     keys={timerText}

@@ -35,6 +35,8 @@ type Props = {
   showMore: () => void;
   canPick: boolean;
   isMyTurn: boolean;
+  /** Spectators: browse only (no pick / queue controls) */
+  readOnly?: boolean;
   /** Names of the picks already queued (targets for "Backup for…") */
   backupTargets: string[];
   onPick: () => void;
@@ -58,6 +60,7 @@ export default function PoolGrid({
   showMore,
   canPick,
   isMyTurn,
+  readOnly,
   backupTargets,
   onPick,
   onQueue,
@@ -81,11 +84,13 @@ export default function PoolGrid({
                 }
               />
             </span>
-            <PoolActionButton
-              label={isMyTurn ? "Pick Card" : "Not your turn"}
-              disabled={!canPick}
-              onClick={onPick}
-            />
+            {!readOnly && (
+              <PoolActionButton
+                label={isMyTurn ? "Pick Card" : "Not your turn"}
+                disabled={!canPick}
+                onClick={onPick}
+              />
+            )}
           </div>
           <PoolControls>
             <PoolSearch
@@ -97,18 +102,20 @@ export default function PoolGrid({
               onChange={(hideTaken) => setFilters({ hideTaken })}
             />
           </PoolControls>
-          <PoolControls>
-            <PoolActionButton
-              label="Add to queue"
-              disabled={!selectedId}
-              onClick={onQueue}
-            />
-            <BackupSelect
-              targets={backupTargets}
-              disabled={!selectedId}
-              onSelect={onBackup}
-            />
-          </PoolControls>
+          {!readOnly && (
+            <PoolControls>
+              <PoolActionButton
+                label="Add to queue"
+                disabled={!selectedId}
+                onClick={onQueue}
+              />
+              <BackupSelect
+                targets={backupTargets}
+                disabled={!selectedId}
+                onSelect={onBackup}
+              />
+            </PoolControls>
+          )}
         </>
       }
     >
@@ -125,7 +132,9 @@ export default function PoolGrid({
               className={`w-card h-card text-card ${playerId ? "opacity-40" : ""}`}
               container={TabLabels.pack}
               isSelected={selectedId === id}
-              onClick={playerId ? undefined : (ev) => onCardClick(id, ev)}
+              onClick={
+                playerId || readOnly ? undefined : (ev) => onCardClick(id, ev)
+              }
               pickInfo={pickInfo[id]}
             />
           ))

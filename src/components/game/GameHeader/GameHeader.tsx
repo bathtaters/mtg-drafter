@@ -1,4 +1,4 @@
-import type { GameProps, GameStatus } from "types/game";
+import type { Game, GameProps, GameStatus } from "types/game";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import GameHeaderBase from "./GameHeaderBase";
 import GameMenu from "./GameMenu";
@@ -12,6 +12,7 @@ import {
   PlayerSeperator,
 } from "./GameHeaderStyles";
 import { getPlayerColor } from "../PlayerSidebar/playersidebar.controller";
+import { getRotoState, getUpNextIdx, isRoto } from "../shared/roto.utils";
 import useGameHeader from "./header.controller";
 import { roundCounter } from "assets/strings";
 import { BOT } from "assets/constants";
@@ -59,6 +60,13 @@ export default function GameHeader({
 
   if (!game) return <GameHeaderBase left={<div />} />;
 
+  // Rotisserie has no neighbors to pass to: show who's on the clock and who's next
+  const roto = isRoto(game) ? getRotoState(players, game as Game) : undefined;
+  const upNextIdx = roto ? getUpNextIdx(roto, players.length) : -1;
+  const around = roto
+    ? { prev: undefined, next: undefined, opp: undefined }
+    : indexes;
+
   const playerProps = {
     game,
     players,
@@ -86,17 +94,17 @@ export default function GameHeader({
         />
       }
     >
-      {indexes && (
+      {indexes && around && (
         <LowerContainer>
-          <HeaderPlayerContainer idx={indexes.prev} {...playerProps} />
-          {indexes.prev != null && <PlayerSeperator passRight={isRight} />}
+          <HeaderPlayerContainer idx={around.prev} {...playerProps} />
+          {around.prev != null && <PlayerSeperator passRight={isRight} />}
 
           <PlayerContainerFull
             player={players[playerIdx]}
             holding={holding[playerIdx]}
             packSize={packSize}
             isHost={!!menuProps.openHost}
-            isBye={players.length > 1 && indexes.opp == null}
+            isBye={!roto && players.length > 1 && indexes.opp == null}
             isConnected={isConnected}
             isEditing={editingName}
             setEditing={setEditingName}
@@ -105,22 +113,47 @@ export default function GameHeader({
             className={players.length > 1 ? "sm:flex-grow" : "min-w-96"}
           />
 
-          {indexes.next != null && (
+          {roto && roto.currentIdx >= 0 && roto.currentIdx !== playerIdx && (
+            <>
+              <PlayerSeperator alt="⏱" />
+              <HeaderPlayerContainer
+                idx={roto.currentIdx}
+                isActive={true}
+                hideStats={true}
+                {...playerProps}
+              />
+            </>
+          )}
+          {roto &&
+            upNextIdx >= 0 &&
+            upNextIdx !== playerIdx &&
+            upNextIdx !== roto.currentIdx /* (a snake turn: same seat twice) */ && (
+            <>
+              <PlayerSeperator alt="⏭" />
+              <HeaderPlayerContainer
+                idx={upNextIdx}
+                hideStats={true}
+                {...playerProps}
+              />
+            </>
+          )}
+
+          {around.next != null && (
             <PlayerSeperator
               passRight={isRight}
-              bothWays={indexes.prev == null}
+              bothWays={around.prev == null}
             />
           )}
-          <HeaderPlayerContainer idx={indexes.next} {...playerProps} />
+          <HeaderPlayerContainer idx={around.next} {...playerProps} />
 
-          {![undefined, indexes.prev, indexes.next].includes(indexes.opp) && (
+          {![undefined, around.prev, around.next].includes(around.opp) && (
             <>
               <PlayerSeperator
                 passRight={players.length === 4 ? isRight : undefined}
                 alt="..."
               />
               <HeaderPlayerContainer
-                idx={indexes.opp}
+                idx={around.opp}
                 isOpp={true}
                 {...playerProps}
               />
@@ -142,16 +175,21 @@ const HeaderPlayerContainer = ({
   opp,
   idx,
   isOpp,
+  isActive,
+  hideStats,
 }: PlayerContainerProps) =>
   idx != null && (
     <PlayerContainerSmall
       player={players[idx]}
+      isActive={isActive}
       isHost={"hostId" in game ? game.hostId === players[idx].sessionId : false}
       color={getPlayerColor(idx, playerIdx, opp, game)}
       isBot={players[idx].sessionId === BOT}
       holding={holding[idx]}
       packSize={packSize}
-      hideStats={gameStatus === "end" || gameStatus === "start"}
+      hideStats={
+        hideStats || gameStatus === "end" || gameStatus === "start"
+      }
       className={`flex-grow hidden ${isOpp ? "lg:grid" : "sm:grid"}`}
     />
   );
@@ -166,4 +204,6 @@ type PlayerContainerProps = {
   opp?: number;
   idx?: number;
   isOpp?: boolean;
+  isActive?: boolean;
+  hideStats?: boolean;
 };

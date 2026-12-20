@@ -14,7 +14,6 @@ import { WatcherTabs } from "types/game";
 import usePackViewer from "../PackViewer/packViewer.controller";
 import { useTabController } from "../GameBody/pick.controller";
 import { gameIsEnded } from "../shared/game.utils";
-import { isRoto } from "../shared/roto.utils";
 import { noPwMsg } from "assets/strings";
 import { shareGame, shareWatch } from "assets/constants";
 
@@ -200,7 +199,7 @@ export default function useWatchController(
   }, [setAuth, error]);
 
   const hideTabs = !isHost || noChildren || hasViewed ? [WatcherTabs.join] : [];
-  if (hasJoined || isRoto(game)) hideTabs.push(WatcherTabs.cards);
+  if (hasJoined) hideTabs.push(WatcherTabs.cards);
 
   return {
     watchDisabled,

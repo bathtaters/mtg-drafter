@@ -41,20 +41,24 @@ const PICK_COOLDOWN_MS = 500;
 const DBL_CLICK_MS = 500;
 const noop = () => {};
 
+/** Everything except `game`, `players`, `packs`, `picks`, `clock` and `notify` is
+ *  only needed by someone in a seat; spectators browse the draft read-only. */
 export type RotoControllerArgs = {
   game: Game;
-  player: Omit<PlayerFull, "timer">;
+  player?: Omit<PlayerFull, "timer">;
   players: BasicPlayer[];
   packs: PackFull[];
   picks: RotoPick[];
   clock: RotoClockState | null;
-  queue: QueueSlot[];
-  loadingPack: boolean;
-  setQueue: (slots: QueueSlot[]) => void;
-  pickCard: PickCard;
-  swapCard: SwapCard;
+  queue?: QueueSlot[];
+  loadingPack?: boolean;
+  setQueue?: (slots: QueueSlot[]) => void;
+  pickCard?: PickCard;
+  swapCard?: SwapCard;
   notify: AlertsReturn["newToast"];
 };
+
+const NO_QUEUE: QueueSlot[] = [];
 
 export default function useRotoController({
   game,
@@ -63,11 +67,11 @@ export default function useRotoController({
   packs,
   picks,
   clock,
-  queue,
-  loadingPack,
-  setQueue,
-  pickCard,
-  swapCard,
+  queue = NO_QUEUE,
+  loadingPack = false,
+  setQueue = noop,
+  pickCard = noop,
+  swapCard = noop,
   notify,
 }: RotoControllerArgs) {
   const [selectedTab, selectTab] = useState<RotoTabs>(RotoTabs.pool);
@@ -83,8 +87,8 @@ export default function useRotoController({
   // -- Draft state -- \\
   const state = useMemo(() => getRotoState(players, game), [players, game]);
   const current = state.currentIdx >= 0 ? players[state.currentIdx] : undefined;
-  const isMyTurn = !!current && current.id === player.id;
-  const myIdx = players.findIndex(({ id }) => id === player.id);
+  const isMyTurn = !!player && current?.id === player.id;
+  const myIdx = players.findIndex(({ id }) => id === player?.id);
   const picksUntil = getPicksUntil(
     state,
     myIdx,

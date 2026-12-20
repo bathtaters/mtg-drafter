@@ -33,6 +33,7 @@ import {
   getRotoHolding,
   isRoto,
   removeSatisfiedSlots,
+  reorderPlayers,
   selectNewerClaims,
   toClientDeadline,
 } from "../../shared/roto.utils";
@@ -141,6 +142,11 @@ export default function useLocalController(
         : null
     );
   }, []);
+
+  const reorderSeats: Local.ReorderPlayers = useCallback(
+    (playerIds) => updatePlayers((list) => reorderPlayers(list, playerIds)),
+    []
+  );
 
   const claimCard: Local.ClaimCard = useCallback(
     (claim) => {
@@ -386,6 +392,7 @@ export default function useLocalController(
     setQueue,
     startQueueSave,
     claimCard,
+    reorderSeats,
     sessionId: props.sessionId,
     renamePlayer,
     nextRound,

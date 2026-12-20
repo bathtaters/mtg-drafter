@@ -22,6 +22,7 @@ import HostIcon from "components/svgs/HostIcon";
 import UserIcon from "components/svgs/UserIcon";
 import WatcherIcon from "components/svgs/WatcherIcon";
 import { ALL_WATCHERS } from "./constants";
+import { isRoto } from "components/game/shared/roto.utils";
 
 export const uploadHelp =
   "Expects a .txt of card names. \nOne per line with no formatting.";
@@ -69,7 +70,7 @@ export const roundCounter = (
       ? "Starting Soon"
       : status === "end"
         ? "Finished"
-        : `Pack ${game?.round ?? "–"} of ${game?.roundCount ?? "–"}`;
+        : `${isRoto(game) ? "Round" : "Pack"} ${game?.round ?? "–"} of ${game?.roundCount ?? "–"}`;
 
 export const hostButtonLabel: { [label in GameStatus]?: string } & {
   packShow?: string;

@@ -13,6 +13,9 @@ import {
   claimForSelf,
   claimInPicks,
   toClientDeadline,
+  getSeatAtPick,
+  getUpNextIdx,
+  reorderPlayers,
 } from "components/game/shared/roto.utils";
 
 // Build players whose pick counters correspond to `made` picks having happened
@@ -353,5 +356,81 @@ describe("claim helpers", () => {
     expect(toClientDeadline(10_000, 4_000, 100)).toBe(6_100);
     expect(toClientDeadline(null, 4_000, 100)).toBeUndefined();
     expect(toClientDeadline(10_000, undefined, 100)).toBeUndefined();
+  });
+});
+
+describe("getSeatAtPick", () => {
+  it("walks the snake", () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((n) => getSeatAtPick(n, 4))).toEqual([
+      0, 1, 2, 3, 3, 2, 1, 0,
+    ]);
+    expect([0, 1, 2, 3, 4, 5].map((n) => getSeatAtPick(n, 3))).toEqual([
+      0, 1, 2, 2, 1, 0,
+    ]);
+  });
+  it("is the inverse of getPickNumber", () => {
+    for (const seats of [1, 2, 3, 5]) {
+      for (let round = 1; round <= 4; round++) {
+        for (let seat = 0; seat < seats; seat++) {
+          expect(getSeatAtPick(getPickNumber(round, seat, seats), seats)).toBe(
+            seat,
+          );
+        }
+      }
+    }
+  });
+});
+
+describe("getUpNextIdx", () => {
+  const next = (made: number, seats = 4, rounds = 3) =>
+    getUpNextIdx(
+      getRotoState(playersAfter(seats, made), game(1, rounds)),
+      seats,
+    );
+
+  it("is the seat after the one on the clock", () => {
+    expect(next(0)).toBe(1);
+    expect(next(2)).toBe(3);
+  });
+  it("sees the repeat pick at a snake turn", () => {
+    expect(next(3)).toBe(3); // seat 3 picks twice in a row
+    expect(next(4)).toBe(2);
+  });
+  it("is -1 on the final pick, before the start and after the end", () => {
+    expect(next(11)).toBe(-1);
+    expect(next(12)).toBe(-1);
+    expect(getUpNextIdx(getRotoState([{ pick: 0 }], game(0)), 1)).toBe(-1);
+  });
+});
+
+describe("reorderPlayers", () => {
+  const list = [
+    { id: "a", index: 0 },
+    { id: "b", index: 1 },
+    { id: "c", index: 2 },
+  ];
+  it("reorders and renumbers", () => {
+    expect(reorderPlayers(list, ["c", "a", "b"])).toEqual([
+      { id: "c", index: 0 },
+      { id: "a", index: 1 },
+      { id: "b", index: 2 },
+    ]);
+  });
+  it("keeps extra player data", () => {
+    const withName = [
+      { id: "a", index: 0, name: "Ann" },
+      { id: "b", index: 1, name: "Bob" },
+    ];
+    expect(reorderPlayers(withName, ["b", "a"])[0]).toEqual({
+      id: "b",
+      index: 0,
+      name: "Bob",
+    });
+  });
+  it("ignores an order that doesn't match the players", () => {
+    expect(reorderPlayers(list, ["a", "b"])).toBe(list);
+    expect(reorderPlayers(list, ["a", "b", "z"])).toBe(list);
+    expect(reorderPlayers(list, ["a", "a", "b"])).toBe(list);
+    expect(reorderPlayers(list, [])).toBe(list);
   });
 });

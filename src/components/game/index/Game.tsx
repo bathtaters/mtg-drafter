@@ -65,6 +65,9 @@ export default function Game(props: ServerProps) {
     swapCard,
     setLands,
     setQueue,
+    setOrder,
+    shuffleOrder,
+    forcePick,
     setStatus,
     setWatchPw,
     dropWatcher,
@@ -159,6 +162,8 @@ export default function Game(props: ServerProps) {
               <WatchBody
                 game={game}
                 packs={packs}
+                picks={picks}
+                clock={clock}
                 gameLog={gameLog}
                 socket={socket}
                 players={players}
@@ -244,6 +249,7 @@ export default function Game(props: ServerProps) {
           setWatchPw={setWatchPw}
           dropWatcher={dropWatcher}
           banSession={banSession}
+          rotoTools={{ setOrder, shuffleOrder, forcePick }}
           setLog={toggleLogModal}
           notify={newToast}
         />

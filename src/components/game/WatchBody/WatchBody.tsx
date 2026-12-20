@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import type { BasicController } from "../index/basic.controller";
-import { WatcherTabs } from "types/game";
+import { WatcherTabs, type Game } from "types/game";
 import GameLog from "components/game/GameLog/GameLog";
 import PackViewer from "../PackViewer/PackViewer";
+import RotoViewer from "../RotoBody/RotoViewer";
 import LogToolbar from "../GameLog/LogToolbar/LogToolbar";
 import CardToolbar from "../CardToolbar/CardToolbar";
 import ContainerTabs from "../GameBody/ContainerTabs";
@@ -19,11 +20,13 @@ import useWatchController, {
   type Props as LogWatchProps,
 } from "./watch.controller";
 import { getGameStatus } from "../shared/game.utils";
+import { isRoto } from "../shared/roto.utils";
 
 export type Props = Pick<
   BasicController,
   "players" | "packs" | "newToast" | "onPackView"
 > &
+  Partial<Pick<BasicController, "picks" | "clock">> &
   LogWatchProps & {
     clickRoundBtn?: () => void;
     children?: ReactNode;
@@ -96,6 +99,16 @@ export default function WatchBody({
         <WatchGameLogWrapper>
           <GameLog {...props} />
         </WatchGameLogWrapper>
+      ) : selectedTab === WatcherTabs.cards && isRoto(props.game) ? (
+        <RotoViewer
+          game={props.game as Game}
+          players={props.players}
+          packs={props.packs}
+          picks={props.picks ?? []}
+          clock={props.clock ?? null}
+          cardOptions={cardOptions}
+          notify={props.newToast}
+        />
       ) : selectedTab === WatcherTabs.cards ? (
         <PackViewer
           data={packViewData}

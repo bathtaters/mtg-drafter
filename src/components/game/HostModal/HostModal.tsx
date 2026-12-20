@@ -4,6 +4,7 @@ import ModalWrapper, { ModalButton } from "components/base/common/Modal";
 import Loader from "components/base/Loader";
 import Moderation from "./HostModeration";
 import PlayerEntry from "./PlayerEntry";
+import RotoOrderControls, { ForcePickButton } from "./RotoOrderControls";
 import PasswordForm from "components/base/common/FormElements/PasswordForm";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import {
@@ -18,7 +19,9 @@ import {
   WatchersContainer,
 } from "./HostModalStyles";
 import useHostController from "./host.controller";
-import { setupLimits } from "assets/constants";
+import { rotoTimerSeconds, setupLimits } from "assets/constants";
+import { rotoTimerText } from "assets/strings";
+import { getRotoState, isRoto } from "../shared/roto.utils";
 import CopyLink from "components/base/common/CopyLink";
 
 type Props = {
@@ -34,6 +37,12 @@ type Props = {
   setWatchPw: Socket.SetWatchPw;
   dropWatcher: Socket.DropWatcher;
   banSession: Socket.BanSession;
+  /** Rotisserie-only host actions */
+  rotoTools?: {
+    setOrder: Socket.SetOrder;
+    shuffleOrder: Socket.ShuffleOrder;
+    forcePick: Socket.ForcePick;
+  };
   notify: AlertsReturn["newToast"];
 };
 
@@ -50,6 +59,7 @@ export default function HostModal({
   setWatchPw,
   dropWatcher,
   banSession,
+  rotoTools,
   notify,
 }: Props) {
   const {
@@ -68,6 +78,11 @@ export default function HostModal({
     paused,
     copyProps,
   } = useHostController(game, setOptions, banSession);
+
+  const roto =
+    rotoTools && game && isRoto(game) && "round" in game
+      ? { ...rotoTools, state: getRotoState(players, game) }
+      : undefined;
 
   return (
     <ModalWrapper
@@ -106,7 +121,20 @@ export default function HostModal({
             <HostTimerInput
               value={timer}
               setValue={updateTimer}
-              {...setupLimits.timer}
+              {...(roto
+                ? {
+                    min: 0,
+                    max: rotoTimerSeconds.length - 1,
+                    keys: rotoTimerText,
+                  }
+                : setupLimits.timer)}
+            />
+          )}
+
+          {roto?.state.started && !roto.state.ended && (
+            <ForcePickButton
+              name={players[roto.state.currentIdx]?.name || "current player"}
+              forcePick={roto.forcePick}
             />
           )}
         </Collapser>
@@ -117,6 +145,13 @@ export default function HostModal({
           isOpen={expanded === 2}
           toggle={toggleExpand(2)}
         >
+          {roto && !roto.state.started && (
+            <RotoOrderControls
+              players={players}
+              setOrder={roto.setOrder}
+              shuffleOrder={roto.shuffleOrder}
+            />
+          )}
           <PlayersWrapper>
             {players.map((player) => (
               <PlayerEntry

@@ -17,6 +17,7 @@ export const PlayerContainerSmall = ({
   color,
   isBot,
   isHost,
+  isActive,
   hideStats,
   className,
 }: ContainerSmallProps) => (
@@ -27,6 +28,7 @@ export const PlayerContainerSmall = ({
     color={color}
     isBot={isBot}
     isHost={isHost}
+    isActive={isActive}
     className={className}
   >
     {hideStats ? (
@@ -130,4 +132,5 @@ interface ContainerFullProps extends ContainerProps {
 interface ContainerSmallProps extends ContainerProps {
   color?: ColorTheme;
   isBot?: boolean;
+  isActive?: boolean;
 }

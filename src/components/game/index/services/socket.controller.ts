@@ -35,6 +35,7 @@ export function getGameListeners(
     setStatus,
     banSession,
     claimCard,
+    reorderSeats,
     setLoadingAll,
   }: LocalController,
   newError: AlertsReturn["newError"],
@@ -115,6 +116,11 @@ export function getGameListeners(
       claimCard(claim);
       refreshLog?.();
     };
+    const updateOrder: GameServerToClient["updateOrder"] = (playerIds) => {
+      debugSockets && console.debug("SOCKET", "updateOrder", playerIds);
+      reorderSeats(playerIds);
+      refreshLog?.();
+    };
     const viewedCards: GameServerToClient["viewedCards"] = (
       viewerSessionId,
     ) => {
@@ -133,6 +139,7 @@ export function getGameListeners(
     socket.on("updateWatcher", updateWatcher);
     socket.on("viewedCards", viewedCards);
     socket.on("updateClaim", updateClaim);
+    socket.on("updateOrder", updateOrder);
 
     clientErrorsInConsole && socket.on("error", console.error);
 
@@ -151,6 +158,7 @@ export function getGameListeners(
       socket.off("updateWatcher", updateWatcher);
       socket.off("viewedCards", viewedCards);
       socket.off("updateClaim", updateClaim);
+      socket.off("updateOrder", updateOrder);
     };
   };
 }
@@ -345,6 +353,28 @@ export function useGameEmitters(
     ],
   );
 
+  // Rotisserie host tools (the server checks the caller is the host)
+  const setOrder: Socket.SetOrder = useCallback(
+    (playerIds) => {
+      if (!local.game?.id)
+        return newError(formatError("Error setting seat order: Game not loaded"));
+      emit("setOrder", local.game.id, playerIds);
+    },
+    [emit, local.game?.id, newError],
+  );
+
+  const shuffleOrder: Socket.ShuffleOrder = useCallback(() => {
+    if (!local.game?.id)
+      return newError(formatError("Error shuffling seats: Game not loaded"));
+    emit("shuffleOrder", local.game.id);
+  }, [emit, local.game?.id, newError]);
+
+  const forcePick: Socket.ForcePick = useCallback(() => {
+    if (!local.game?.id)
+      return newError(formatError("Error forcing pick: Game not loaded"));
+    emit("forcePick", local.game.id);
+  }, [emit, local.game?.id, newError]);
+
   const setStatus: Socket.SetStatus = useCallback(
     (playerId, status = PlayerStatus.join, byHost = false) => {
       local.setLoadingAll((v) => v + 1);
@@ -420,6 +450,9 @@ export function useGameEmitters(
     swapCard,
     setLands,
     setQueue,
+    setOrder,
+    shuffleOrder,
+    forcePick,
     setStatus,
     setWatchPw,
     dropWatcher,

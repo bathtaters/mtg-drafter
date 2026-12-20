@@ -22,6 +22,19 @@ const isAscending = (round: number) => round % 2 === 1;
 export const getPickNumber = (round: number, seat: number, seatCount: number) =>
   (round - 1) * seatCount + (isAscending(round) ? seat : seatCount - 1 - seat);
 
+/** Seat (0-based) that makes the given overall pick (0-based). */
+export const getSeatAtPick = (pickIndex: number, seatCount: number) => {
+  const round = Math.floor(pickIndex / seatCount) + 1;
+  const position = pickIndex % seatCount;
+  return isAscending(round) ? position : seatCount - 1 - position;
+};
+
+/** Seat that picks after the one on the clock, or -1 if there isn't one. */
+export const getUpNextIdx = (state: RotoState, seatCount: number): number =>
+  !state.started || state.ended || state.picksMade + 1 >= state.picksTotal
+    ? -1
+    : getSeatAtPick(state.picksMade + 1, seatCount);
+
 /** Derive whose turn it is from each player's pick counter. */
 export function getRotoState(
   players: Pick<BasicPlayer, "pick">[],
@@ -61,7 +74,7 @@ export function getRotoState(
     picksMade,
     picksTotal,
     ascending,
-    currentIdx: ended ? -1 : ascending ? position : seats - 1 - position,
+    currentIdx: ended ? -1 : getSeatAtPick(picksMade, seats),
   };
 }
 
@@ -223,6 +236,20 @@ export const selectNewerClaims = (
 ) => {
   const latest = picks.reduce((max, { n }) => Math.max(max, n), 0);
   return claims.filter(({ n }) => n > latest);
+};
+
+/** Put players in the given seat order (and keep their `index` in step). */
+export const reorderPlayers = <P extends Pick<BasicPlayer, "id" | "index">>(
+  players: P[],
+  playerIds: string[],
+): P[] => {
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const ordered = playerIds.flatMap((id) => byId.get(id) ?? []);
+  // Ignore an order that doesn't list exactly the players we have
+  return ordered.length !== players.length ||
+    new Set(playerIds).size !== players.length
+    ? players
+    : ordered.map((p, index) => ({ ...p, index }));
 };
 
 /** Absolute client-clock deadline for a server deadline (server/client clocks differ). */

@@ -1,5 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import type { GameProps } from "types/game";
+import type { Game, GameProps } from "types/game";
 import { PlayerContainerSmall } from "../PlayerContainers/PlayerContainers";
 import {
   Arrow,
@@ -9,6 +9,7 @@ import {
   SidebarButton,
 } from "./PlayerSidebarStyles";
 import usePlayerSidebar, { getPlayerColor } from "./playersidebar.controller";
+import { getRotoState, isRoto } from "../shared/roto.utils";
 import { BOT } from "assets/constants";
 
 type Props = {
@@ -42,6 +43,9 @@ export default function PlayerSidebar({
 
   if (!game) return <div>{children}</div>;
 
+  // Rotisserie: show who's on the clock instead of pack-passing stats
+  const roto = isRoto(game) ? getRotoState(players, game as Game) : undefined;
+
   return (
     <SidebarDrawerStyle
       isOpen={isOpen}
@@ -61,7 +65,7 @@ export default function PlayerSidebar({
         >
           <Arrow isDown={passRight} />
 
-          <PlayerListWrapper title="Pick Order">
+          <PlayerListWrapper title={roto ? "Draft Order" : "Pick Order"}>
             {players.map((play, idx) => (
               <PlayerContainerSmall
                 player={play}
@@ -71,9 +75,10 @@ export default function PlayerSidebar({
                 }
                 color={getPlayerColor(idx, playerIdx, oppIdx, game)}
                 isBot={play.sessionId === BOT}
+                isActive={roto?.currentIdx === idx}
                 holding={holding[idx]}
                 packSize={packSize}
-                hideStats={hideStats}
+                hideStats={hideStats || !!roto}
                 className="flex-shrink-0"
               />
             ))}
