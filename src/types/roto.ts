@@ -39,6 +39,8 @@ export type ClaimUpdate = {
   playerId: string;
   /** Picker's new pick counter */
   pick: number;
+  /** Overall pick number of this pick (1-based) */
+  n: number;
   /** Game round after this pick (roundCount + 1 once the draft is over) */
   round: number;
   /** Who is on the clock now (null once the draft is over) */
@@ -48,3 +50,21 @@ export type ClaimUpdate = {
   /** Server clock when sent, so clients can convert `timer` to a countdown */
   now: number;
 };
+
+/** One completed pick, in draft order. */
+export type RotoPick = {
+  cardId: GameCard["id"];
+  playerId: string;
+  /** Overall pick number (1-based) */
+  n: number;
+};
+
+/** Whose pick clock is running and when it ends (server clock, ms). */
+export type RotoClock = { playerId: string; timer: number };
+
+export enum RotoTabs {
+  pool = "pool",
+  board = "board",
+  main = "main",
+  side = "side",
+}

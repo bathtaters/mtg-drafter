@@ -2,6 +2,7 @@ import type { Game, ServerProps, BasicLands, PartialGame } from "types/game";
 import GameHeader from "components/game/GameHeader/GameHeader";
 import PlayerJoin from "components/game/PlayerJoin/PlayerJoin";
 import GameBody from "components/game/GameBody/GameBody";
+import RotoBody from "components/game/RotoBody/RotoBody";
 import WatchBody from "../WatchBody/WatchBody";
 import PlayerSidebar from "../PlayerSidebar/PlayerSidebar";
 import LandsModal from "components/game/LandsModal/LandsModal";
@@ -17,6 +18,7 @@ import {
 } from "components/base/styles/AppStyles";
 import useGameController from "components/game/index/game.controller";
 import { gameIsEnded } from "../shared/game.utils";
+import { isRoto } from "../shared/roto.utils";
 import { banMsg } from "assets/strings";
 
 export default function Game(props: ServerProps) {
@@ -42,6 +44,8 @@ export default function Game(props: ServerProps) {
     canAdvance,
     pack,
     packs,
+    picks,
+    clock,
     slots,
     gameLog,
     timer,
@@ -108,7 +112,23 @@ export default function Game(props: ServerProps) {
             data={game || 404}
             message={props.error || (isBanned && banMsg)}
           >
-            {player ? (
+            {player && isRoto(game) ? (
+              <RotoBody
+                game={game as Game}
+                player={player}
+                players={players}
+                packs={packs}
+                picks={picks}
+                clock={clock}
+                loadingPack={!!loadingPack}
+                pickCard={pickCard}
+                swapCard={swapCard}
+                clickRoundBtn={canAdvance ? () => nextRound() : undefined}
+                onLandClick={toggleLandModal}
+                clickReload={reload}
+                notify={newToast}
+              />
+            ) : player ? (
               <GameBody
                 game={game as Game | PartialGame}
                 player={player}

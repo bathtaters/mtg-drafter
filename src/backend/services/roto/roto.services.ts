@@ -1,6 +1,7 @@
 import type { DraftType, Game, GameCard, Player } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import type { GameCardFull, PackFull, BasicPlayer } from "types/game";
+import type { RotoClock, RotoPick } from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
 import { shuffle } from "backend/libs/random";
@@ -30,6 +31,8 @@ export type RotoPickResult = {
   gameCardId: GameCard["id"];
   playerId: Player["id"];
   pick: number;
+  /** Overall pick number (1-based) */
+  pickNumber: number;
   round: number;
   ended: boolean;
   nextPlayerId: Player["id"] | null;
@@ -251,6 +254,7 @@ export const rotoPick = (
           gameCardId,
           playerId,
           pick: newPick,
+          pickNumber: state.picksMade + 1,
           round: next.round,
           ended: next.ended,
           nextPlayerId,
@@ -425,6 +429,43 @@ export async function shuffleOrder(gameId: Game["id"], hostId: Game["hostId"]) {
 }
 
 // -- GAME PROPS -- \\
+
+/** The running pick clock (null when untimed, not started or finished).
+ *  Takes the already-loaded game + seat-ordered players to save a query. */
+export async function getRotoClock(
+  game: Pick<Game, "round" | "roundCount">,
+  players: Pick<BasicPlayer, "id" | "pick">[],
+): Promise<RotoClock | null> {
+  const { currentIdx } = getRotoState(players, game);
+  if (currentIdx < 0) return null;
+
+  const playerId = players[currentIdx].id;
+  const seat = await prisma.player.findUnique({
+    where: { id: playerId },
+    select: { timer: true },
+  });
+  return seat?.timer == null ? null : { playerId, timer: Number(seat.timer) };
+}
+
+/** Every completed pick in draft order (pick numbers come from the pick log). */
+export async function getRotoPicks(gameId: Game["id"]): Promise<RotoPick[]> {
+  const entries = await prisma.logEntry.findMany({
+    where: {
+      gameId,
+      action: "pick",
+      cardId: { not: null },
+      playerId: { not: null },
+    },
+    select: { cardId: true, playerId: true, data: true },
+    orderBy: [{ time: "asc" }, { id: "asc" }],
+  });
+  return entries.map(({ cardId, playerId, data }, i) => ({
+    cardId: cardId as string,
+    playerId: playerId as string,
+    // data is "round:overall"; fall back to log order
+    n: Number(data?.split(":")[1]) || i + 1,
+  }));
+}
 
 /** Player + cards + private queue for a roto game's page props. Timers are
  *  maintained by the roto engine, so they're returned as stored. */

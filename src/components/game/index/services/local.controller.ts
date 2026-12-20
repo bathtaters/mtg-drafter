@@ -1,6 +1,13 @@
 import type { Ban } from "@prisma/client";
-import type { PackFull, ServerProps, Local, PlayerFull } from "types/game";
-import { useCallback, useMemo, useState } from "react";
+import type {
+  Game,
+  PackFull,
+  ServerProps,
+  Local,
+  PlayerFull,
+} from "types/game";
+import type { ClaimUpdate, RotoPick } from "types/roto";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import {
   spliceInPlace,
@@ -18,6 +25,16 @@ import {
   playerIsBanned,
   sessionIsHost,
 } from "components/game/shared/player.utils";
+import {
+  claimForPlayers,
+  claimForSelf,
+  claimInPicks,
+  claimInPool,
+  getRotoHolding,
+  isRoto,
+  selectNewerClaims,
+  toClientDeadline,
+} from "../../shared/roto.utils";
 import { reloadData } from "../basic.controller";
 import { useTimerStore } from "components/base/libs/hooks";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
@@ -48,6 +65,20 @@ export default function useLocalController(
   const [hasJoined, setJoined] = useState(props.hasJoined ?? false);
   const [hasViewed, setViewed] = useState(props.hasViewed ?? false);
 
+  // Rotisserie: ordered picks + the running pick clock (client clock, ms)
+  const [picks, updatePicks] = useState<RotoPick[]>(props.picks ?? []);
+  const [clock, setClock] = useState<RotoClockState | null>(
+    props.clock
+      ? {
+          playerId: props.clock.playerId,
+          at: toClientDeadline(props.clock.timer, props.now),
+        }
+      : null
+  );
+  const packsRef = useRef(packs);
+  packsRef.current = packs;
+  const claimLog = useRef<ClaimUpdate[]>([]);
+
   const { timer, startTimer, resetTimer, storeTimer } = useTimerStore(
     props.player?.timer,
     props.now
@@ -55,18 +86,53 @@ export default function useLocalController(
 
   const isHost = sessionIsHost(game, props.sessionId);
   const isBanned = playerIsBanned(game, props.sessionId);
-  const holding = getHolding(players, maxPackSize, game);
+  const holding = isRoto(game)
+    ? getRotoHolding(players, game as Game)
+    : getHolding(players, maxPackSize, game);
   const canAdvance = isHost && getCanAdvance(game, players, holding);
   const playerIdx = useMemo(
     () => getPlayerIdx(players, player),
     [player, players]
   );
 
+  // Rotisserie: apply a claim (someone's pick) to the local copy of the draft
+  const applyClaim = useCallback((claim: ClaimUpdate) => {
+    updatePicks((list) => claimInPicks(list, claim));
+    updatePacks((list) => claimInPool(list, claim));
+    updatePlayers((list) => claimForPlayers(list, claim));
+    updatePlayer((p) =>
+      claimForSelf(
+        p,
+        packsRef.current.flatMap(({ cards }) => cards),
+        claim
+      )
+    );
+    updateGame((g) => g && { ...g, round: claim.round });
+    setClock(
+      claim.nextPlayerId
+        ? {
+            playerId: claim.nextPlayerId,
+            at: toClientDeadline(claim.timer, claim.now),
+          }
+        : null
+    );
+  }, []);
+
+  const claimCard: Local.ClaimCard = useCallback(
+    (claim) => {
+      claimLog.current = [...claimLog.current, claim].slice(-100);
+      applyClaim(claim);
+    },
+    [applyClaim]
+  );
+
   const updateLocal = useCallback(
     (data: ServerProps) => {
       if (data.error) throw new Error(`Cannot update data: ${data.error}`);
 
-      const newPack = getCurrentPack(data);
+      // Rotisserie has one shared pool, not packs passed around the table
+      const rotoData = isRoto(data.options);
+      const newPack = rotoData ? undefined : getCurrentPack(data);
       if (
         newPack &&
         data.player?.pick &&
@@ -87,8 +153,26 @@ export default function useLocalController(
       updatePlayer(data.player || undefined);
       setJoined(data.hasJoined ?? false);
       setViewed(data.hasViewed ?? false);
+
+      if (rotoData) {
+        const latestPicks = data.picks ?? [];
+        updatePicks(latestPicks);
+        setClock(
+          data.clock
+            ? {
+                playerId: data.clock.playerId,
+                at: toClientDeadline(data.clock.timer, data.now),
+              }
+            : null
+        );
+        // Claims that arrived while this snapshot was loading aren't in it.
+        // (Replaying them must see the pool just loaded, not last render's.)
+        packsRef.current = data.packs || [];
+        claimLog.current = selectNewerClaims(claimLog.current, latestPicks);
+        claimLog.current.forEach(applyClaim);
+      }
     },
-    [storeTimer, resetTimer]
+    [storeTimer, resetTimer, applyClaim]
   );
 
   const reload = useCallback(() => {
@@ -269,6 +353,9 @@ export default function useLocalController(
     isWatchPage,
     hasJoined,
     hasViewed,
+    picks,
+    clock,
+    claimCard,
     sessionId: props.sessionId,
     renamePlayer,
     nextRound,
@@ -286,3 +373,5 @@ export default function useLocalController(
 }
 
 export type LocalController = ReturnType<typeof useLocalController>;
+
+export type RotoClockState = { playerId: string | null; at?: number };

@@ -14,7 +14,7 @@ import type {
 } from "@prisma/client";
 import type { SortKey } from "components/base/services/cardSort.services";
 import type { Layout } from "./scryfall";
-import type { QueueSlot } from "./roto";
+import type { ClaimUpdate, QueueSlot, RotoClock, RotoPick } from "./roto";
 
 // -- ENUMs -- \\
 
@@ -160,6 +160,8 @@ export interface ServerSuccess {
   packSize: number | null;
   player: PlayerFullTimer | null;
   queue?: QueueSlot[];
+  picks?: RotoPick[];
+  clock?: RotoClock | null;
   sessionId: string;
   hasJoined?: boolean;
   hasViewed?: boolean;
@@ -172,6 +174,9 @@ export interface ServerUnreg {
   packs?: never;
   packSize?: never;
   player?: never;
+  queue?: never;
+  picks?: never;
+  clock?: never;
   sessionId: string;
   hasJoined?: boolean;
   hasViewed?: boolean;
@@ -185,6 +190,9 @@ export interface ServerFail {
   packs?: never;
   packSize?: never;
   player?: never;
+  queue?: never;
+  picks?: never;
+  clock?: never;
   sessionId?: string;
   hasJoined?: never;
   hasViewed?: never;
@@ -199,6 +207,7 @@ export type LogAuthResponse = { success?: boolean; message?: string };
 // -- FRONTEND TYPES -- \\
 
 export namespace Local {
+  export type ClaimCard = (claim: ClaimUpdate) => void;
   export type NextRound = (round: Game["round"]) => void;
   export type PauseGame = (pauseTime?: Game["pause"]) => void;
   export type RenamePlayer = (

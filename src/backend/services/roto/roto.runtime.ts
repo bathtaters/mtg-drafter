@@ -55,6 +55,7 @@ export function broadcastClaim(
     gameCardId: result.gameCardId,
     playerId: result.playerId,
     pick: result.pick,
+    n: result.pickNumber,
     round: result.round,
     nextPlayerId: result.nextPlayerId,
     timer: result.timer,

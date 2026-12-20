@@ -12,7 +12,11 @@ import {
   getRoundPackSize,
 } from "../services/game/game.services";
 import { getPlayer } from "../services/game/player.services";
-import { getRotoPlayer } from "../services/roto/roto.services";
+import {
+  getRotoClock,
+  getRotoPicks,
+  getRotoPlayer,
+} from "../services/roto/roto.services";
 import { getHasJoined, getHasViewed } from "../services/game/log.services";
 import {
   unregGameAdapter,
@@ -25,6 +29,19 @@ import { getCtxSessionId, getReqSessionId } from "../libs/auth";
 import validation from "types/game.validation";
 
 const NOTFOUND = "Unable to find game";
+
+/** Rotisserie-only props: the running pick clock and (with the pool) the ordered picks. */
+const getRotoExtras = async (
+  game: Parameters<typeof getRotoClock>[0] & { id: string },
+  players: Parameters<typeof getRotoClock>[1],
+  includePicks: boolean
+) => {
+  const [clock, picks] = await Promise.all([
+    getRotoClock(game, players),
+    includePicks ? getRotoPicks(game.id) : undefined,
+  ]);
+  return { clock, ...(picks && { picks }) };
+};
 
 async function getGameProps(
   query: ParsedUrlQuery,
@@ -100,6 +117,7 @@ async function getGameProps(
           packSize,
           packs: (packs as PackFull[]) || [],
           ...(queue && { queue }),
+          ...(isRotoGame && (await getRotoExtras(game, players, includePacks))),
         }
       : { options: unregGameAdapter(options, sessionId), players, sessionId };
   if (gameIsEnded(options)) return response;

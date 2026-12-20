@@ -10,6 +10,7 @@ import type { Game, BasicLands, Player, Socket } from "types/game";
 import { Dispatch, SetStateAction, useCallback } from "react";
 import { hashText } from "components/base/libs/encrypt";
 import { PlayerStatus } from "types/game";
+import { isRoto } from "../../shared/roto.utils";
 import { reloadData, BasicController } from "../basic.controller";
 import { clientErrorsInConsole, debugSockets } from "assets/constants";
 
@@ -32,6 +33,7 @@ export function getGameListeners(
     pickCard,
     setStatus,
     banSession,
+    claimCard,
     setLoadingAll,
   }: LocalController,
   newError: AlertsReturn["newError"],
@@ -107,6 +109,11 @@ export function getGameListeners(
       banSession(data);
       refreshLog?.();
     };
+    const updateClaim: GameServerToClient["updateClaim"] = (claim) => {
+      debugSockets && console.debug("SOCKET", "updateClaim", claim);
+      claimCard(claim);
+      refreshLog?.();
+    };
     const viewedCards: GameServerToClient["viewedCards"] = (
       viewerSessionId,
     ) => {
@@ -124,6 +131,7 @@ export function getGameListeners(
     socket.on("updateWatchPw", updateWatchPw);
     socket.on("updateWatcher", updateWatcher);
     socket.on("viewedCards", viewedCards);
+    socket.on("updateClaim", updateClaim);
 
     clientErrorsInConsole && socket.on("error", console.error);
 
@@ -141,6 +149,7 @@ export function getGameListeners(
       socket.off("updateWatchPw", updateWatchPw);
       socket.off("updateWatcher", updateWatcher);
       socket.off("viewedCards", viewedCards);
+      socket.off("updateClaim", updateClaim);
     };
   };
 }
@@ -217,9 +226,12 @@ export function useGameEmitters(
 
       local.setLoadingPack((v) => v + 1);
 
+      const rotoGame = isRoto(local.game);
       emit("pickCard", local.player.id, gameCardOrPack, (pick?: number) => {
         if (typeof pick !== "number")
           newError(formatError("Error picking: Failed to pick card"));
+        // Rotisserie: the claim broadcast already updated us; only resync on failure
+        else if (rotoGame) return local.setLoadingPack((v) => v && v - 1);
         return reloadData(
           local.game?.url,
           local.updateLocal,
@@ -231,7 +243,7 @@ export function useGameEmitters(
     [
       emit,
       local.player?.id,
-      local.game?.url,
+      local.game,
       local.setLoadingPack,
       local.updateLocal,
       newError,

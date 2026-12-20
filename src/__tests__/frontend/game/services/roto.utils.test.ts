@@ -7,6 +7,12 @@ import {
   removeSatisfiedSlots,
   getUnclaimed,
   getPlayerPicks,
+  getRotoHolding,
+  claimInPool,
+  claimForPlayers,
+  claimForSelf,
+  claimInPicks,
+  toClientDeadline,
 } from "components/game/shared/roto.utils";
 
 // Build players whose pick counters correspond to `made` picks having happened
@@ -259,5 +265,93 @@ describe("pool helpers", () => {
       3,
     ]);
     expect(getPlayerPicks(cards, "nobody")).toEqual([]);
+  });
+});
+
+describe("getRotoHolding", () => {
+  it("is 1 for the picker on the clock only", () => {
+    expect(getRotoHolding(playersAfter(4, 0), game(1))).toEqual([1, 0, 0, 0]);
+    expect(getRotoHolding(playersAfter(4, 4), game(1))).toEqual([0, 0, 0, 1]);
+    expect(getRotoHolding(playersAfter(4, 5), game(1))).toEqual([0, 0, 1, 0]);
+  });
+  it("is all zeros before the start and after the end", () => {
+    expect(getRotoHolding([{ pick: 0 }, { pick: 0 }], game(0))).toEqual([0, 0]);
+    expect(getRotoHolding(playersAfter(4, 12), game(1))).toEqual([0, 0, 0, 0]);
+    expect(getRotoHolding([], game(1))).toEqual([]);
+  });
+});
+
+describe("claim helpers", () => {
+  type TestCard = {
+    id: string;
+    playerId: string | null;
+    board: string;
+    name: string;
+  };
+  const pool: TestCard[] = [
+    { id: "a", playerId: null, board: "main", name: "A" },
+    { id: "b", playerId: null, board: "main", name: "B" },
+  ];
+  const claim = { gameCardId: "a", playerId: "me", pick: 2, n: 1 };
+
+  it("claimInPool marks only the claimed card", () => {
+    const packs = [{ index: 0, cards: pool }];
+    const next = claimInPool(packs, claim);
+    expect(next[0].cards.map((c) => c.playerId)).toEqual(["me", null]);
+    expect(packs[0].cards[0].playerId).toBeNull(); // not mutated
+  });
+  it("claimInPool tolerates an unknown card or empty pool", () => {
+    expect(claimInPool([], claim)).toEqual([]);
+    const packs = [{ index: 0, cards: pool }];
+    expect(claimInPool(packs, { ...claim, gameCardId: "zzz" })).toEqual(packs);
+  });
+  it("claimForPlayers updates only the claimant's counter", () => {
+    const players = [
+      { id: "me", pick: 1 },
+      { id: "you", pick: 1 },
+    ];
+    expect(claimForPlayers(players, claim)).toEqual([
+      { id: "me", pick: 2 },
+      { id: "you", pick: 1 },
+    ]);
+  });
+  it("claimForSelf adds the card to my deck when it is my claim", () => {
+    const self = { id: "me", pick: 1, cards: [] as TestCard[] };
+    const next = claimForSelf(self, pool, claim)!;
+    expect(next.pick).toBe(2);
+    expect(next.cards).toEqual([{ ...pool[0], playerId: "me", board: "main" }]);
+  });
+  it("claimForSelf ignores other players' claims and replays", () => {
+    const self = { id: "me", pick: 1, cards: [] as TestCard[] };
+    expect(claimForSelf(self, pool, { ...claim, playerId: "you" })).toBe(self);
+    expect(claimForSelf(undefined, pool, claim)).toBeUndefined();
+    const owned = {
+      id: "me",
+      pick: 2,
+      cards: [{ ...pool[0], playerId: "me" }],
+    };
+    expect(claimForSelf(owned, pool, claim)!.cards).toHaveLength(1);
+  });
+  it("claimForSelf still advances the counter if the pool isn't loaded yet", () => {
+    const self = { id: "me", pick: 1, cards: [] as TestCard[] };
+    expect(claimForSelf(self, [] as TestCard[], claim)).toMatchObject({
+      pick: 2,
+      cards: [],
+    });
+  });
+  it("claimInPicks appends in order and ignores replays", () => {
+    const first = claimInPicks([], claim);
+    expect(first).toEqual([{ cardId: "a", playerId: "me", n: 1 }]);
+    expect(claimInPicks(first, claim)).toBe(first);
+    expect(
+      claimInPicks(first, { gameCardId: "b", playerId: "you", n: 2 }).map(
+        (p) => p.n,
+      ),
+    ).toEqual([1, 2]);
+  });
+  it("toClientDeadline converts between server and client clocks", () => {
+    expect(toClientDeadline(10_000, 4_000, 100)).toBe(6_100);
+    expect(toClientDeadline(null, 4_000, 100)).toBeUndefined();
+    expect(toClientDeadline(10_000, undefined, 100)).toBeUndefined();
   });
 });
