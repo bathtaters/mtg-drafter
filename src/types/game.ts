@@ -58,7 +58,10 @@ export interface Player extends Omit<DbPlayer, "timer"> {
   timer: number | null;
   basics: BasicLands;
 }
-export type BasicPlayer = Pick<Player, "id" | "name" | "sessionId" | "pick">;
+export type BasicPlayer = Pick<
+  Player,
+  "id" | "name" | "sessionId" | "pick" | "index"
+>;
 export type BasicWatcher = Pick<Watcher, "sessionId" | "name">;
 
 export interface Game extends Omit<DbGame, "pause"> {
@@ -198,12 +201,12 @@ export namespace Local {
   export type PauseGame = (pauseTime?: Game["pause"]) => void;
   export type RenamePlayer = (
     playerId: Player["id"],
-    name: Player["name"]
+    name: Player["name"],
   ) => void;
   export type PickCard = (
     playerId: Player["id"],
     pick: Player["pick"],
-    passingToId?: Player["id"]
+    passingToId?: Player["id"],
   ) => void;
   export type SwapCard = (gameCardId: GameCard["id"], board: Board) => void;
   export type SetLands = (basics: BasicLands) => void;
@@ -211,7 +214,7 @@ export namespace Local {
     playerId: Player["id"] | null,
     sessionId: Player["sessionId"] | null,
     join: boolean,
-    name?: string
+    name?: string,
   ) => void;
   export type BanSession = (data: BanResponse) => void;
 }
@@ -220,29 +223,29 @@ export namespace Socket {
   export type RenamePlayer = (
     name: Player["name"],
     playerId?: Player["id"],
-    byHost?: boolean
+    byHost?: boolean,
   ) => void;
   export type SetOptions = (options: LiveOptions) => void;
   export type NextRound = () => void;
   export type PauseGame = (resume?: boolean) => void;
   export type PickCard = (
-    gameCardOrPack: GameCard["id"] | Pack["index"]
+    gameCardOrPack: GameCard["id"] | Pack["index"],
   ) => void;
   export type SwapCard = (gameCardId: GameCard["id"], toBoard: Board) => void;
   export type SetLands = (lands: BasicLands) => void;
   export type SetStatus = (
     playerId: Player["id"],
     status?: PlayerStatus,
-    byHost?: boolean
+    byHost?: boolean,
   ) => void;
   export type SetWatchPw = (password: string | null) => Promise<void>;
   export type DropWatcher = (
-    sessionId: NonNullable<Player["sessionId"]>
+    sessionId: NonNullable<Player["sessionId"]>,
   ) => void;
   export type BanSession = (
     sessionId: Player["sessionId"] | null,
     unban?: boolean,
-    playerId?: Player["id"]
+    playerId?: Player["id"],
   ) => void;
 }
 

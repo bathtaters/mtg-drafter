@@ -170,6 +170,7 @@ model Player {
   id        String     @id @default(cuid(2))
   name      String?
   sessionId String?
+  index     Int
   pick      Int        @default(0)
   timer     BigInt?
   cards     GameCard[]
@@ -179,6 +180,7 @@ model Player {
   gameId     String
   logEntries LogEntry[]
 
+  @@unique([gameId, index])
   @@index([gameId])
 }
 

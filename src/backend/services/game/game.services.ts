@@ -9,21 +9,22 @@ import {
 } from "../../utils/game/game.utils";
 
 const basicPlayer /* Prisma.Game$playersArgs */ = {
-  select: { id: true, name: true, sessionId: true, pick: true },
+  select: { id: true, name: true, sessionId: true, pick: true, index: true },
+  orderBy: { index: "asc" as const },
 };
 const basicGame /* Prisma.GameArgs */ = {
   select: {
     id: true,
     round: true,
     roundCount: true,
-    players: { select: { id: true } },
+    players: { select: { id: true }, orderBy: { index: "asc" as const } },
   },
 };
 
 export function getGame(
   url?: Game["url"],
   includePacks = true,
-  id?: Game["id"]
+  id?: Game["id"],
 ) {
   return prisma.game
     .findUnique({
@@ -51,7 +52,7 @@ export function getRoundPackSize(
   gameId: Game["id"],
   round: number,
   roundCount: number,
-  playerCount: number
+  playerCount: number,
 ) {
   return prisma.gameCard
     .groupBy({
@@ -67,11 +68,11 @@ export function updateGame(
   id: Game["id"],
   options: LiveOptions,
   hostId: Player["sessionId"],
-  newHost?: Player["id"]
+  newHost?: Player["id"],
 ) {
   const select = Object.keys(options).reduce(
     (opts, key) => ({ ...opts, [key]: true }),
-    {} as Record<keyof LiveOptions, true>
+    {} as Record<keyof LiveOptions, true>,
   );
   if (options.timerBase === 0) options.timerBase = null;
   return retry(() =>
@@ -87,14 +88,14 @@ export function updateGame(
           playerId: newHost,
         },
       }),
-    ])
+    ]),
   ).then(([result]) => result);
 }
 
 export async function nextRound(
   id: Game["id"],
   round: Game["round"],
-  hostId: Player["sessionId"]
+  hostId: Player["sessionId"],
 ) {
   const game = await retry(() =>
     prisma.game.update({
@@ -109,7 +110,7 @@ export async function nextRound(
         },
       },
       select: { round: true, roundCount: true },
-    })
+    }),
   );
   if (!game) throw new Error("Game not found");
 
@@ -121,7 +122,7 @@ export async function nextRound(
         action: "round",
         data: `${game.round > game.roundCount ? "END" : game.round}`,
       },
-    })
+    }),
   );
 
   return game.round;
@@ -136,7 +137,7 @@ export async function pauseGame(id: Game["id"], hostId: Player["sessionId"]) {
         select: { pause: true },
       }),
       prisma.logEntry.create({ data: { gameId: id, hostId, action: "pause" } }),
-    ])
+    ]),
   );
 
   return Number(game[0].pause ?? 0);
@@ -168,7 +169,7 @@ export async function resumeGame(id: Game["id"], hostId: Player["sessionId"]) {
           data: `${(increment / 1000).toFixed(1)}`,
         },
       }),
-    ])
+    ]),
   );
   return null;
 }
@@ -177,7 +178,7 @@ export async function pickCard(
   playerId: Player["id"],
   gameCardOrPack: GameCard["id"] | Pack["index"],
   sessionId: Player["sessionId"] = null,
-  board: Board = "main"
+  board: Board = "main",
 ) {
   if (!(await prisma.player.count({ where: { id: playerId } })))
     return "Player";
@@ -208,7 +209,7 @@ export async function pickCard(
           where: { id: playerId },
           data: { pick: { increment: 1 }, timer: null },
           select: { id: true, pick: true, gameId: true },
-        })
+        }),
       );
 
       // Pick w/ card
@@ -228,7 +229,7 @@ export async function pickCard(
             where: { id: gameCardOrPack },
             data: { playerId, board },
           }),
-        ])
+        ]),
       );
 
       game = txRes[0].pack.game;
@@ -250,7 +251,7 @@ export async function pickCard(
         action: "pick",
         data: `${game.round}:${player.pick - 1}`,
       },
-    })
+    }),
   );
   return { ...player, passingToId: getNextPlayerId(playerId, game) };
 }
@@ -277,7 +278,7 @@ export const checkBan = (gameId: Game["id"], sessionId: Player["sessionId"]) =>
 export const checkBanOrLock = (
   gameId: Game["id"],
   sessionId: Player["sessionId"],
-  checkLock = true
+  checkLock = true,
 ) =>
   prisma.ban
     .count({

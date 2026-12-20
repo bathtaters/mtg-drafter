@@ -4,7 +4,7 @@ import type { GameHistoryServerSideProps } from "types/game";
 import { getCtxSessionId } from "../libs/auth";
 
 export default async function handler(
-  ctx: GetServerSidePropsContext
+  ctx: GetServerSidePropsContext,
 ): Promise<GameHistoryServerSideProps> {
   const sessionId = getCtxSessionId(ctx);
 
@@ -20,7 +20,13 @@ export default async function handler(
         hostId: true,
         players: {
           where: { sessionId },
-          select: { id: true, name: true, sessionId: true, pick: true },
+          select: {
+            id: true,
+            name: true,
+            sessionId: true,
+            pick: true,
+            index: true,
+          },
         },
       },
     });
@@ -32,7 +38,7 @@ export default async function handler(
               ...game,
               player: players[0],
             }
-          : game
+          : game,
       ),
     };
   } catch (err: any) {
