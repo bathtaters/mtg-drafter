@@ -153,6 +153,18 @@ export const timerText: Record<"value" | "tooltip", string>[] = [
   { value: "Speed", tooltip: "Speed timer: 0:20 (15) -> 0:03 (1 card)" },
 ];
 
+// Rotisserie pick timer, same order as constants: rotoTimerSeconds
+export const rotoTimerText: Record<"value" | "tooltip", string>[] = [
+  { value: "Off", tooltip: "Off: No pick timer" },
+  { value: "30s", tooltip: "30 seconds per pick" },
+  { value: "1m", tooltip: "1 minute per pick" },
+  { value: "2m", tooltip: "2 minutes per pick" },
+  { value: "5m", tooltip: "5 minutes per pick" },
+  { value: "15m", tooltip: "15 minutes per pick" },
+  { value: "1hr", tooltip: "1 hour per pick" },
+  { value: "24hr", tooltip: "24 hours per pick" },
+];
+
 // Text to display on rendered card, key is card layout (auto displays <Layout> if card has multiple faces)
 export const cardLayoutText: { [layout in Layout]?: string } = {
   modal_dfc: "Modal",

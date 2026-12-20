@@ -77,6 +77,8 @@ export const setupLimits = {
     packSize: "15",
     packList: ["KLD:draft", "KLD:draft", "AER:draft"],
     basics: true,
+    pickCount: "45",
+    pickTimer: "0",
   }),
   fileSettings = {
     id: "cubeFile",

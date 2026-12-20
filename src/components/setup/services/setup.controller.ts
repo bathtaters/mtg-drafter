@@ -11,9 +11,17 @@ export default function useSetupController() {
 
   const { createGame, loading: gameLoading, error } = useCreateGame();
 
+  // Rotisserie: every player's picks must fit in the pool
+  const poolSize = file?.data?.accepted.length ?? 0;
+  const picksNeeded = +options.players * +options.pickCount;
+  const notEnoughCards =
+    options.type === "Rotisserie" && !!file?.data && poolSize < picksNeeded;
+
   const disableSubmit =
     !options.name ||
-    (options.type === "Cube" ? !file : !options.packList.length);
+    (options.type === "Booster"
+      ? !options.packList.length
+      : !file || notEnoughCards);
   const submitForm: FormEventHandler | undefined = disableSubmit
     ? undefined
     : (ev) => {
@@ -50,5 +58,8 @@ export default function useSetupController() {
     file,
     fileLoading,
     setFile,
+    poolSize,
+    picksNeeded,
+    notEnoughCards,
   };
 }

@@ -14,7 +14,7 @@ import {
 
 // -- RELATED/PARITAL TYPES -- \\
 
-export const draftTypes = ["Cube", "Booster"] as const;
+export const draftTypes = ["Cube", "Booster", "Rotisserie"] as const;
 export type DraftType = (typeof draftTypes)[number];
 
 export type PackCard = Pick<GameCard, "cardId" | "foil">;
@@ -67,6 +67,8 @@ export type GameOptions = {
   packSize: string;
   packList: string[];
   basics: boolean;
+  pickCount: string;
+  pickTimer: string;
 };
 
 // -- API TYPES -- \\

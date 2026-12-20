@@ -57,6 +57,32 @@ export const PackSizeLabel = () => (
   </span>
 );
 
+// ROTISSERIE FORM
+
+export const PicksLabel = () => (
+  <span className="flex items-center gap-2">
+    <CardIcon className="stroke-current fill-none inline-block h-5 w-6" />
+    Picks Each
+  </span>
+);
+
+export const PoolStatus = ({
+  size,
+  needed,
+  isShort,
+}: {
+  size: number;
+  needed: number;
+  isShort?: boolean;
+}) => (
+  <p
+    className={`px-4 pt-2 text-sm text-center ${isShort ? "text-error" : "opacity-70"}`}
+  >
+    {`Pool: ${size} cards · Needs ${needed}`}
+    {isShort && " — add cards or reduce picks/players"}
+  </p>
+);
+
 export const HelpButton = ({ tip }: { tip: string }) => (
   <div
     data-tip={tip}
