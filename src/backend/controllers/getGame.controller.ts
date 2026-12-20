@@ -5,12 +5,14 @@ import type {
   NextApiResponse,
 } from "next";
 import type { ServerProps, PlayerFullTimer, PackFull } from "types/game";
+import type { QueueSlot } from "types/roto";
 import {
   checkBan,
   getGame,
   getRoundPackSize,
 } from "../services/game/game.services";
 import { getPlayer } from "../services/game/player.services";
+import { getRotoPlayer } from "../services/roto/roto.services";
 import { getHasJoined, getHasViewed } from "../services/game/log.services";
 import {
   unregGameAdapter,
@@ -18,6 +20,7 @@ import {
   gameIsEnded,
 } from "../utils/game/game.utils";
 import { sessionIsHost } from "components/game/shared/player.utils";
+import { isRoto } from "components/game/shared/roto.utils";
 import { getCtxSessionId, getReqSessionId } from "../libs/auth";
 import validation from "types/game.validation";
 
@@ -42,13 +45,16 @@ async function getGameProps(
   if (isBanned)
     return { error: "", options: unregGameAdapter(game, sessionId), sessionId };
 
+  const isRotoGame = isRoto(game);
   try {
-    packSize = await getRoundPackSize(
-      game.id,
-      game.round,
-      game.roundCount,
-      game.players.length
-    );
+    packSize = isRotoGame
+      ? 0
+      : await getRoundPackSize(
+          game.id,
+          game.round,
+          game.roundCount,
+          game.players.length
+        );
   } catch (e: any) {
     return {
       error: `Server Error: ${e.message}`,
@@ -59,17 +65,25 @@ async function getGameProps(
 
   const { players, packs, ...options } = game;
   const now = Date.now();
-  const player = (await getPlayer(
-    sessionId,
-    players,
-    game,
-    packSize,
-    now
-  )) as PlayerFullTimer | null; // Convert type JSON value -> BasicLands
+  const { player, queue } = isRotoGame
+    ? ((await getRotoPlayer(sessionId, players)) as {
+        player: PlayerFullTimer | null;
+        queue?: QueueSlot[];
+      })
+    : {
+        player: (await getPlayer(
+          sessionId,
+          players,
+          game,
+          packSize,
+          now
+        )) as PlayerFullTimer | null, // Convert type JSON value -> BasicLands
+        queue: undefined,
+      };
 
   const isHostOrWatcher =
     sessionIsHost(options, sessionId) || canWatch(options, sessionId);
-  if (includePacks && !isHostOrWatcher)
+  if (includePacks && !isHostOrWatcher && !isRotoGame)
     (packs as PackFull[]).forEach((pack) => {
       pack.cards = pack.cards.filter(({ playerId }) => !playerId);
       // Only allow players to see unpicked cards
@@ -85,6 +99,7 @@ async function getGameProps(
           now,
           packSize,
           packs: (packs as PackFull[]) || [],
+          ...(queue && { queue }),
         }
       : { options: unregGameAdapter(options, sessionId), players, sessionId };
   if (gameIsEnded(options)) return response;

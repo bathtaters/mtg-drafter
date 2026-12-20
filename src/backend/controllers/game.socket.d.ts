@@ -13,6 +13,7 @@ import type {
   BanResponse,
 } from "types/game";
 import type { ViewEntryData } from "types/logs";
+import type { ClaimUpdate, QueueSlot } from "types/roto";
 
 export interface GameServerToClient {
   updateGame: (options: LiveOptions) => void;
@@ -33,6 +34,9 @@ export interface GameServerToClient {
   ) => void;
   updateBan: (banData: BanResponse) => void;
   viewedCards: (sessionId: NonNullable<Player["sessionId"]>) => void;
+  // Rotisserie
+  updateClaim: (claim: ClaimUpdate) => void;
+  updateOrder: (playerIds: Player["id"][]) => void;
   errorMsg: (message: string) => void; // Custom error
   error: (message: string) => void; // Sockets error
 }
@@ -86,6 +90,16 @@ export interface GameClientToServer {
     cards: ViewEntryData,
     callback: (success: boolean, reason?: string) => void
   ) => void;
+
+  // Rotisserie
+  setQueue: (
+    playerId: Player["id"],
+    slots: QueueSlot[],
+    callback: (slots?: QueueSlot[]) => void
+  ) => void;
+  setOrder: (gameId: Game["id"], playerIds: Player["id"][]) => void;
+  shuffleOrder: (gameId: Game["id"]) => void;
+  forcePick: (gameId: Game["id"]) => void;
 
   swapBoards: (
     gameCardId: GameCard["id"],

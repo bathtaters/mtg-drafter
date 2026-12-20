@@ -22,6 +22,16 @@ import {
   userIsWatcher,
   canView,
 } from "./log.services";
+import { getGameClock } from "backend/services/roto/roto.services";
+import { getRotoPickSeconds } from "backend/utils/roto/roto.utils";
+import {
+  assertHost,
+  handleRotoPick,
+  handleRotoStart,
+  isRotoNamespace,
+  syncRotoGame,
+} from "backend/services/roto/roto.sockets";
+import { rotoTimerSeconds } from "assets/constants";
 import validation, { authPassword, gameOptions } from "types/game.validation";
 import { gameIsEnded } from "components/game/shared/game.utils";
 import { banMsg, noPwMsg, viewAuthError } from "assets/strings";
@@ -38,11 +48,31 @@ export default function addGameListeners(
       options = gameOptions.parse(options);
       if (!options) throw new Error("No title provided");
 
+      // Rotisserie settings drive the pick engine: host only
+      const isRoto = await isRotoNamespace(io);
+      if (isRoto) await assertHost(io, gameId, currentSessionId);
+      if (isRoto && (options.timerBase ?? 0) >= rotoTimerSeconds.length)
+        throw new Error("Invalid timer setting");
+      const prevTimer = isRoto
+        ? ((await getGameClock(gameId))?.timerBase ?? null)
+        : null;
+
       // Update DB
       const result = await updateGame(gameId, options, currentSessionId);
       result != null &&
         Object.keys(result).length &&
         io.emit("updateGame", result);
+
+      // Rotisserie: restart the pick clock when the length actually changed
+      if (
+        isRoto &&
+        result &&
+        "timerBase" in result &&
+        getRotoPickSeconds(result.timerBase) !== getRotoPickSeconds(prevTimer)
+      ) {
+        await syncRotoGame(io, gameId, true);
+        io.emit("updateTimer");
+      }
 
       // Handle Error
     } catch (err: any) {
@@ -58,6 +88,10 @@ export default function addGameListeners(
       // Validation
       gameId = validation.id.parse(gameId);
       round = validation.round.parse(round);
+
+      // Rotisserie: the only round change is starting the draft
+      if (await isRotoNamespace(io))
+        return await handleRotoStart(io, gameId, currentSessionId);
 
       // Update DB
       const newRound = await nextRound(gameId, round, currentSessionId);
@@ -78,11 +112,23 @@ export default function addGameListeners(
       gameId = validation.id.parse(gameId);
       pause = validation.bool.parse(pause);
 
+      // Rotisserie keeps absolute pick deadlines, so a redundant pause/resume
+      // would corrupt them. Just tell clients the current state.
+      if (await isRotoNamespace(io)) {
+        await assertHost(io, gameId, currentSessionId);
+        const paused = (await getGameClock(gameId))?.pause ?? null;
+        if ((paused != null) === pause) {
+          io.emit("updateTimer", paused);
+          return;
+        }
+      }
+
       // Update DB
       const pauseTimer = await (pause
         ? pauseGame(gameId, currentSessionId)
         : resumeGame(gameId, currentSessionId));
       io.emit("updateTimer", pauseTimer);
+      if (await isRotoNamespace(io)) await syncRotoGame(io, gameId);
 
       // Handle Error
     } catch (err: any) {
@@ -98,6 +144,16 @@ export default function addGameListeners(
       // Validation
       playerId = validation.id.parse(playerId);
       gameCardOrPack = validation.idOrNum.parse(gameCardOrPack);
+
+      // Rotisserie: pick from the shared pool
+      if (await isRotoNamespace(io))
+        return await handleRotoPick(
+          io,
+          currentSessionId,
+          playerId,
+          gameCardOrPack,
+          callback
+        );
 
       // Update DB
       const player = await pickCard(playerId, gameCardOrPack, currentSessionId);
@@ -253,6 +309,8 @@ export async function handleBotPicks(
 ) {
   // Check for and execute bot picks
   try {
+    if (await isRotoNamespace(io)) return await syncRotoGame(io, gameId);
+
     const picks = await getBotPicks(gameId);
     for (const pick of picks) {
       const bot = await pickCard(...pick);

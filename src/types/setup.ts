@@ -2,7 +2,12 @@ import type { Card, CardSet, Booster, GameCard } from "@prisma/client";
 import type { ErrResponse, ListResponse } from "pages/api/setup/upload";
 import type { BoosterType } from "./scryfall";
 import z from "backend/libs/validation";
-import { boosterOptions, commonOptions, cubeOptions } from "./setup.validation";
+import {
+  boosterOptions,
+  commonOptions,
+  cubeOptions,
+  rotoOptions,
+} from "./setup.validation";
 
 // -- BOOSTER PACKS PREFERENCE -- \\
 // Use keys from MTGJSON Set.booster, ordered by preference [ most -> least ].
@@ -47,6 +52,7 @@ export type BoosterBasic = {
 
 export type CubeOptions = z.infer<typeof cubeOptions>;
 export type BoosterOptions = z.infer<typeof boosterOptions>;
+export type RotoOptions = z.infer<typeof rotoOptions>;
 export interface GenericOptions extends z.infer<typeof commonOptions> {
   roundCount: CubeOptions["roundCount"];
   packs: PackCard[][];

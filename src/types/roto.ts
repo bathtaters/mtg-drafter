@@ -32,3 +32,19 @@ export type QueueResolution = {
   /** Indexes of slots whose cards have all been claimed */
   dead: number[];
 };
+
+/** Broadcast after every rotisserie pick (human, bot, timer or host). */
+export type ClaimUpdate = {
+  gameCardId: GameCard["id"];
+  playerId: string;
+  /** Picker's new pick counter */
+  pick: number;
+  /** Game round after this pick (roundCount + 1 once the draft is over) */
+  round: number;
+  /** Who is on the clock now (null once the draft is over) */
+  nextPlayerId: string | null;
+  /** Absolute deadline (ms, server clock) for the next picker, if timed */
+  timer: number | null;
+  /** Server clock when sent, so clients can convert `timer` to a countdown */
+  now: number;
+};

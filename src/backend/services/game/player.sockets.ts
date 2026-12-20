@@ -15,6 +15,8 @@ import {
 import { checkBanOrLock } from "./game.services";
 import { getHasViewed, setWatcher } from "./log.services";
 import { handleBotPicks } from "./game.sockets";
+import { isRotoNamespace } from "backend/services/roto/roto.sockets";
+import { clearQueue } from "backend/services/roto/roto.queue.services";
 import { gameIsEnded } from "components/game/shared/game.utils";
 import validation from "types/game.validation";
 import { BOT, AUTOMATED } from "assets/constants";
@@ -84,6 +86,9 @@ export default function addPlayerListeners(
         byHost ? currentSessionId : null
       );
       if (!player?.id) throw new Error("Player not found");
+
+      // Rotisserie: a pick queue is private to the person who made it
+      if (await isRotoNamespace(io)) await clearQueue(playerId);
 
       // Force logout if Watching game
       if (!leave && sessionId !== BOT && !gameIsEnded(game)) {

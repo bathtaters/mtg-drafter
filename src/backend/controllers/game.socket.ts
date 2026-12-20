@@ -5,6 +5,7 @@ import { gameExists } from "../services/game/game.services";
 import { debugSockets, MAX_GAME_CONN } from "assets/constants";
 import addGameListeners from "backend/services/game/game.sockets";
 import addPlayerListeners from "backend/services/game/player.sockets";
+import addRotoListeners from "backend/services/roto/roto.sockets";
 
 const GAME_NSP = /^\/game\/[^/]+$/;
 
@@ -42,6 +43,7 @@ export default function gameSockets(io: GameServer) {
 
     addGameListeners(nsp, socket, currentSessionId);
     addPlayerListeners(nsp, socket, currentSessionId);
+    addRotoListeners(nsp, socket, currentSessionId);
 
     if (debugSockets) {
       socket.use(async (ev, next) => {

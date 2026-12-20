@@ -1,5 +1,10 @@
 import type { DraftType, Player } from "@prisma/client";
-import type { BoosterOptions, CubeOptions, GenericOptions } from "types/setup";
+import type {
+  BoosterOptions,
+  CubeOptions,
+  GenericOptions,
+  RotoOptions,
+} from "types/setup";
 import prisma from "../../libs/db";
 import retry from "../../libs/retry";
 import {
@@ -29,6 +34,24 @@ export async function newBoosterGame(
   return newGame(
     "booster",
     { ...options, roundCount: packList.length, packs },
+    hostSessionId
+  );
+}
+
+export async function newRotoGame(
+  { pickCount, cardList, ...options }: RotoOptions,
+  hostSessionId?: string
+) {
+  if (pickCount * options.playerCount > cardList.length)
+    throw new Error(
+      `Not enough cards (${cardList.length}). Must have at least ${pickCount * options.playerCount} for this size game.`
+    );
+
+  // The whole pool is one "pack"; picked cards are claimed by a player.
+  const packs = [cardList.map((cardId) => ({ cardId, foil: false }))];
+  return newGame(
+    "rotisserie",
+    { ...options, roundCount: pickCount, packs },
     hostSessionId
   );
 }

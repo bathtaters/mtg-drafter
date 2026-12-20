@@ -52,7 +52,9 @@ export const storageDefaults = Object.freeze({
     { secPerCard: 1.9, minSec: 3 }, // Speed: 20 sec / 15 cards
   ],
   // !! If you update the above table, set this to the index of the official rules in timerOptions !! //
-  officialRulesIdx = 7; // Fixes timer to match official rules on this timerOptions index (Force pick 4 = 25 sec)
+  officialRulesIdx = 7, // Fixes timer to match official rules on this timerOptions index (Force pick 4 = 25 sec)
+  // Rotisserie: seconds per pick, indexed by Game.timerBase (See strings: rotoTimerText for labels)
+  rotoTimerSeconds = [0, 30, 60, 120, 300, 900, 3600, 24 * 60 * 60];
 
 // Setup validation
 
@@ -62,6 +64,7 @@ export const setupLimits = {
     timer: { min: 0, max: timerOptions.length - 1 },
     packs: { min: 1, max: 5 },
     packSize: { min: 1, max: 20 },
+    pickCount: { min: 1, max: 100 },
     boosterCode: { min: 5, max: 30 },
     cubeSize: { max: 720 * 4 },
   },
@@ -144,6 +147,8 @@ export const retryDefaults: RetryOptions = {
 export const refreshOnRefocusDelay = 3 * 60 * 1000;
 
 export const hoverAfterClickDelay = 4 * 1000; // How long to wait after clicking before allowing hovering on/off
+
+export const rotoLimits = { maxQueue: 100, maxBackups: 5 };
 
 export const MAX_GAME_CONN = 20;
 

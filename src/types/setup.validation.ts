@@ -1,5 +1,5 @@
 import z, { file } from "backend/libs/validation";
-import { fileSettings, setupLimits } from "assets/constants";
+import { fileSettings, rotoTimerSeconds, setupLimits } from "assets/constants";
 
 const commonOptionsObj = {
   name: z
@@ -43,6 +43,21 @@ export const cubeOptions = z.object({
     .int()
     .gte(setupLimits.packSize.min)
     .lte(setupLimits.packSize.max),
+  cardList: z.array(z.string().uuid()).max(setupLimits.cubeSize.max),
+});
+
+export const rotoOptions = z.object({
+  ...commonOptionsObj,
+  timer: z
+    .number()
+    .int()
+    .gte(setupLimits.timer.min)
+    .lte(rotoTimerSeconds.length - 1),
+  pickCount: z
+    .number()
+    .int()
+    .gte(setupLimits.pickCount.min)
+    .lte(setupLimits.pickCount.max),
   cardList: z.array(z.string().uuid()).max(setupLimits.cubeSize.max),
 });
 

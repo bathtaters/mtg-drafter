@@ -14,6 +14,7 @@ import type {
 } from "@prisma/client";
 import type { SortKey } from "components/base/services/cardSort.services";
 import type { Layout } from "./scryfall";
+import type { QueueSlot } from "./roto";
 
 // -- ENUMs -- \\
 
@@ -158,6 +159,7 @@ export interface ServerSuccess {
   packs: PackFull[];
   packSize: number | null;
   player: PlayerFullTimer | null;
+  queue?: QueueSlot[];
   sessionId: string;
   hasJoined?: boolean;
   hasViewed?: boolean;
