@@ -149,6 +149,11 @@ export async function resumeGame(id: Game["id"], hostId: Player["sessionId"]) {
     select: { id: true, pause: true },
   });
 
+  if (game.pause == null) {
+    console.error(`Attempting to resume game that is not paused: ${id}`);
+    return null;
+  }
+
   const increment = Date.now() - Number(game.pause);
 
   await retry(() =>
@@ -237,7 +242,7 @@ export async function pickCard(
     }
   } catch (err: any) {
     // P2025 = GameCard not found
-    if ((err.code = "P2025")) return "Card";
+    if (err.code == "P2025") return "Card";
     throw err;
   }
 

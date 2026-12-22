@@ -9,12 +9,26 @@ import addPlayerListeners from "backend/services/game/player.sockets";
 const GAME_NSP = /^\/game\/[^/]+$/;
 
 export default function gameSockets(io: GameServer) {
-  io.of(GAME_NSP).on("connection", async (socket) => {
-    const nsp = socket.nsp; // /game/<id>
-    const url = nsp.name.slice("/game/".length);
+  const gameNsp = io.of(GAME_NSP);
 
-    const exists = await gameExists(url);
-    if (!exists) return socket.disconnect(true);
+  // Confirm game exists
+  gameNsp.use(async (socket, next) => {
+    let url = "<missing>";
+    try {
+      // socket.nsp.name = /game/<id>
+      url = socket.nsp.name.slice("/game/".length);
+
+      const exists = await gameExists(url);
+      next(exists ? undefined : new Error(`Game not found: ${url}`));
+    } catch (err) {
+      console.error("Error occurred while checking game existence:", err);
+      next(new Error(`Failed connection to socket: ${url}`));
+    }
+  });
+
+  // Initialize connection to sockets server
+  gameNsp.on("connection", async (socket) => {
+    const nsp = socket.nsp;
 
     metrics.socketTotal.inc({ namespace: nsp.name });
     metrics.socketActive.inc({ namespace: nsp.name });
