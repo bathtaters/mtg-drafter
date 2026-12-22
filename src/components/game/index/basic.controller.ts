@@ -18,22 +18,23 @@ import useLocalController, {
 } from "./services/local.controller";
 import { getGameListeners } from "./services/socket.controller";
 import useGameLog from "components/game/GameLog/log.controller";
-import { gameAPI, gameURL, socketEndpoint } from "assets/urls";
+import { gameAPI, gameURL, socketEndpoint, INVALID_PATH } from "assets/urls";
 import { refreshOnRefocusDelay } from "assets/constants";
 
 export default function useBasicGameController(
   props: ServerProps,
   hostModal: boolean = false,
-  setHostModal?: Dispatch<SetStateAction<boolean>>
+  setHostModal?: Dispatch<SetStateAction<boolean>>,
 ) {
-  const url = props.options?.url ?? "_INVALID";
+  const url = props.options?.url;
 
   const [sidebarVisible, setSidebar] = useState(false);
 
   const { newError, newToast, clearError, ...alerts } = useAlerts();
 
   const local = useLocalController(props, newError, newToast);
-  const gameLog = useGameLog(url, local.players);
+  const { setLoadingAll, setLoadingPack, updateLocal } = local;
+  const gameLog = useGameLog(url ?? INVALID_PATH, local.players);
 
   // Load gameLog when Host Modal is opened
   const setLogEnabled = gameLog.setEnabled;
@@ -41,53 +42,74 @@ export default function useBasicGameController(
     setLogEnabled(hostModal && local.isHost);
   }, [local.isHost, hostModal, setLogEnabled]);
 
+  // Subscribe for game updates
   const loadGameListeners = useMemo(
     () =>
       getGameListeners(
-        local.game?.url,
+        url,
         local.sessionId,
         local,
         newError,
-        clearError,
         gameLog.fetch,
-        setHostModal
+        setHostModal,
       ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only using useState setters from local
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `local` is a new object each render; depend on the members getGameListeners reads
     [
-      local.game?.url,
+      url,
       local.sessionId,
+      local.updateLocal,
+      local.updateGame,
+      local.renamePlayer,
+      local.nextRound,
+      local.pauseGame,
+      local.setViewed,
+      local.pickCard,
+      local.setStatus,
+      local.banSession,
+      local.setLoadingAll,
       newError,
-      clearError,
       gameLog.fetch,
       setHostModal,
-    ]
+    ],
   );
 
   const handleSocketFail = useCallback(
     ({ message }: { message: string }) =>
       newError({ title: "Connection Error", message, button: "Refresh" }),
-    [newError]
+    [newError],
   );
 
   const socket = useSocket(
-    gameURL(url),
+    gameURL(url ?? INVALID_PATH),
     socketEndpoint(url),
     loadGameListeners,
-    handleSocketFail
+    handleSocketFail,
   );
+
+  // Full resync of the game (Runs once per reconnection)
+  useEffect(() => {
+    if (!socket.connectionId) return;
+    clearError();
+    reloadData(url, updateLocal, newError).finally(() => {
+      setLoadingAll(0);
+      setLoadingPack(0);
+    });
+  }, [
+    socket.connectionId,
+    url,
+    updateLocal,
+    setLoadingAll,
+    setLoadingPack,
+    newError,
+    clearError,
+  ]);
 
   useFocusEffect(
     (focus) => {
-      focus &&
-        reloadData(
-          local.game?.url,
-          local.updateLocal,
-          newError,
-          socket.reconnect
-        );
+      focus && reloadData(url, local.updateLocal, newError, socket.reconnect);
     },
-    [local.game?.url, local.updateLocal, newError, socket.reconnect],
-    refreshOnRefocusDelay
+    [url, local.updateLocal, newError, socket.reconnect],
+    refreshOnRefocusDelay,
   );
 
   // For usePackViewer -- Set hasViewed state & refresh logs when viewing a pack
@@ -108,7 +130,7 @@ export default function useBasicGameController(
     newError,
     newToast,
     isConnected: socket.isConnected,
-    reload: local.game?.url ? local.reload : undefined,
+    reload: url ? local.reload : undefined,
   };
 }
 
@@ -118,7 +140,7 @@ export async function reloadData(
   url: string | undefined,
   updateLocal: LocalController["updateLocal"],
   newError: AlertsReturn["newError"],
-  reconnect?: () => Promise<void>
+  reconnect?: () => Promise<void>,
 ) {
   try {
     if (!url) throw new Error("There is no game at this URL");

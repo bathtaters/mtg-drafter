@@ -23,8 +23,6 @@ export function getGameListeners(
   gameUrl: string | undefined,
   sessionId: string | undefined,
   {
-    /* Only import 'useState' setters below,
-      other data will be stale. */
     updateLocal,
     updateGame,
     renamePlayer,
@@ -35,10 +33,8 @@ export function getGameListeners(
     setStatus,
     banSession,
     setLoadingAll,
-    setLoadingPack,
   }: LocalController,
   newError: AlertsReturn["newError"],
-  onConnect?: () => void,
   refreshLog?: () => void,
   checkHostModal?: Dispatch<SetStateAction<boolean>>,
 ) {
@@ -131,17 +127,9 @@ export function getGameListeners(
 
     clientErrorsInConsole && socket.on("error", console.error);
 
-    onConnect && socket.on("connect", onConnect);
-
-    reloadData(gameUrl, updateLocal, newError).finally(() => {
-      setLoadingAll(0);
-      setLoadingPack(0);
-    });
-
     return () => {
       if (!socket) return;
 
-      socket.off("connect", onConnect);
       socket.off("error", console.error);
       socket.off("updateGame", updateGameListener);
       socket.off("updateName", updateName);
