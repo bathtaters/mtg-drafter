@@ -152,7 +152,7 @@ export default function PoolFilterBar({
           />
         ))}
       </Group>
-      <div className="text-right">
+      <div className="text-left">
         <button
           type="button"
           className="btn btn-xs btn-ghost"
