@@ -85,9 +85,8 @@ export default function QueuePanel({
             </div>
           </div>
           <QueueHelp>
-            Picked for you, top to bottom, when your timer runs out. A taken
-            card falls back to its backups in order; once a pick is made the
-            whole entry goes. Select an entry to add backups to it.
+            Picked top to bottom when your clock runs out. Backups cover taken
+            cards.
           </QueueHelp>
         </>
       }
