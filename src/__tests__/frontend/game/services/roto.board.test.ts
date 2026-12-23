@@ -232,6 +232,17 @@ describe("attribute filters", () => {
     ]);
     expect(names({ colors: ["G"] })).toEqual(["Bear", "Gruul Charm"]);
   });
+  it("colors: AND needs every selected color, ONLY allows no others", () => {
+    expect(names({ colors: ["R", "G"], colorsAll: true })).toEqual(["Gruul Charm"]);
+    expect(names({ colors: ["R", "G"], colorsOnly: true })).toEqual([
+      "Bolt",
+      "Bear",
+      "Gruul Charm",
+    ]);
+    expect(names({ colors: ["G"], colorsOnly: true })).toEqual(["Bear"]);
+    expect(names({ colors: ["G"], colorsAll: true, colorsOnly: true })).toEqual(["Bear"]);
+    expect(names({ colors: ["C"], colorsAll: true })).toEqual(["Sol Ring", "Forest", "Emrakul"]);
+  });
   it("colors: C is colorless", () => {
     expect(names({ colors: ["C"] })).toEqual(["Sol Ring", "Forest", "Emrakul"]);
     expect(names({ colors: ["C", "U"] })).toContain("Counterspell");

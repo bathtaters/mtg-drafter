@@ -95,6 +95,23 @@ export default function PoolFilterBar({
             />
           </Chip>
         ))}
+        <span className="mx-1 opacity-40">|</span>
+        <Chip
+          label="AND"
+          title="Cards with all of the selected colors"
+          active={filters.colorsAll}
+          onClick={() => setFilters({ colorsAll: !filters.colorsAll })}
+        >
+          AND
+        </Chip>
+        <Chip
+          label="ONLY"
+          title="Cards with no colors besides the selected ones"
+          active={filters.colorsOnly}
+          onClick={() => setFilters({ colorsOnly: !filters.colorsOnly })}
+        >
+          ONLY
+        </Chip>
       </Group>
       <Group label="Type">
         {typeOptions.map((type) => (

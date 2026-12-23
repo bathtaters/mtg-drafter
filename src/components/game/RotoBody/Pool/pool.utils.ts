@@ -8,6 +8,10 @@ export type PoolFilters = {
   hideTaken: boolean;
   /** Card colors ("C" = colorless) */
   colors: ColorOption[];
+  /** Cards must have every selected color (not just one of them) */
+  colorsAll: boolean;
+  /** Cards must have no colors besides the selected ones */
+  colorsOnly: boolean;
   /** Card types ("Other" = none of the listed types) */
   types: TypeOption[];
   /** Mana values (7 means 7 or more) */
@@ -45,6 +49,8 @@ export const defaultPoolFilters: PoolFilters = {
   text: "",
   hideTaken: false,
   colors: [],
+  colorsAll: false,
+  colorsOnly: false,
   types: [],
   values: [],
   rarities: [],
@@ -139,11 +145,24 @@ export const matchesText = (card: Searchable, text: string) => {
 
 const mainTypes = new Set<string>(typeOptions.filter((t) => t !== "Other"));
 
-const matchesColors = (card: Searchable, colors: ColorOption[]) =>
-  !colors.length ||
-  (card.colors?.length
-    ? card.colors.some((c) => (colors as string[]).includes(c))
-    : colors.includes("C"));
+/** Any selected color by default; `all`: every selected color; `only`: no other
+ *  colors (both: exactly these). Colorless cards need "C" (and nothing else, with `all`). */
+const matchesColors = (
+  card: Searchable,
+  colors: ColorOption[],
+  all = false,
+  only = false,
+) => {
+  if (!colors.length) return true;
+  const own = card.colors ?? [];
+  const picked = colors.filter((c) => c !== "C") as string[];
+  if (!own.length) return colors.includes("C") && (!all || !picked.length);
+  if (!picked.length) return false;
+  if (only && own.some((c) => !picked.includes(c))) return false;
+  return all
+    ? picked.every((c) => own.includes(c))
+    : own.some((c) => picked.includes(c));
+};
 
 const matchesTypes = (card: Searchable, types: TypeOption[]) =>
   !types.length ||
@@ -177,7 +196,7 @@ export const filterPool = <
     ({ playerId, card }) =>
       (!filters.hideTaken || !playerId) &&
       matchesText(card, filters.text) &&
-      matchesColors(card, filters.colors) &&
+      matchesColors(card, filters.colors, filters.colorsAll, filters.colorsOnly) &&
       matchesTypes(card, filters.types) &&
       matchesValues(card, filters.values) &&
       matchesRarities(card, filters.rarities),
