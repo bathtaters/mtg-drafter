@@ -73,7 +73,7 @@ export default function PoolList({
                     : autopickId === id
                       ? "bg-error/30"
                       : "hover:bg-base-content/10"
-                } ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : "cursor-default"}`}
+                } ${autopickId === id ? "ring-2 ring-inset ring-error" : ""} ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : "cursor-default"}`}
               >
                 <span
                   className={`${rarityColor[card.rarity ?? ""] ?? "opacity-40"} text-xs`}

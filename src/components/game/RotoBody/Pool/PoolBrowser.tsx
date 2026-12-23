@@ -175,9 +175,14 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                     }
                     pickInfo={roto.pickInfo[id]}
                   />
-                  {queued && (
-                    <span className="absolute top-2 left-2 z-30 pointer-events-none">
-                      <QueueBadge {...queued} />
+                  {(queued || seat?.autopickCardId === id) && (
+                    <span className="absolute top-2 left-2 z-30 pointer-events-none flex gap-1">
+                      {seat?.autopickCardId === id && (
+                        <span className="badge badge-error badge-sm">
+                          autopick
+                        </span>
+                      )}
+                      {queued && <QueueBadge {...queued} />}
                     </span>
                   )}
                 </div>
