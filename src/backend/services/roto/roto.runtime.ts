@@ -1,11 +1,9 @@
 import type { Game, Player } from "@prisma/client";
 import type { GameNamespace } from "backend/controllers/game.socket.d";
-import type { ClaimUpdate } from "types/roto";
 import { BOT } from "assets/constants";
 import prisma from "backend/libs/db";
 import { metrics } from "backend/libs/metrics";
 import {
-  RotoError,
   getPickDeadline,
   getRotoPickSeconds,
   isAutopicking,
@@ -19,52 +17,32 @@ import {
 // Live (in-memory) side of a rotisserie draft: pick timers.
 // Stored on globalThis so dev hot-reloads don't orphan running timers.
 
-type Flight = { rerun: boolean; reset: boolean; done: Promise<void> };
-type Failures = { count: number; last: number };
-type Recovery = { timeout: NodeJS.Timeout; reset: boolean };
+/** Bookkeeping for overlapping `continueDraft` calls on one game: only the
+ *  newest call goes on to arm the timer, and it inherits any pending reset. */
+type Run = { gen: number; reset: boolean; latest: Promise<void> };
 
 declare global {
   var __rotoTimers: Map<Game["id"], NodeJS.Timeout> | undefined;
-  var __rotoFlights: Map<Game["id"], Flight> | undefined;
-  var __rotoFailures: Map<Game["id"], Failures> | undefined;
-  var __rotoRecoveries: Map<Game["id"], Recovery> | undefined;
+  var __rotoRuns: Map<Game["id"], Run> | undefined;
 }
 const timers = (globalThis.__rotoTimers ??= new Map());
-const flights = (globalThis.__rotoFlights ??= new Map());
-const failures = (globalThis.__rotoFailures ??= new Map());
-const recoveries = (globalThis.__rotoRecoveries ??= new Map());
+const runs = (globalThis.__rotoRuns ??= new Map());
 
 /** Wait this long past a deadline so a pick sent right at 0:00 still counts. */
 const GRACE_MS = 1000;
-/** Delays (ms) before re-trying after the engine fails to advance the draft. */
-const RECOVER_DELAYS = [1000, 3000, 10_000, 30_000, 60_000];
-/** Failures this far apart are unrelated: start counting from zero again. */
-const FAILURE_WINDOW_MS = 5 * 60 * 1000;
 
 // -- BROADCAST -- \\
 
 export function broadcastClaim(
   io: GameNamespace,
-  result: RotoPickResult,
+  { gameId, ended, ...claim }: RotoPickResult,
   actor: "human" | "bot" | "auto",
 ) {
-  failures.delete(result.gameId); // The draft is moving
   metrics.picksMade.inc({ actor });
-  const claim: ClaimUpdate = {
-    gameCardId: result.gameCardId,
-    playerId: result.playerId,
-    pick: result.pick,
-    n: result.pickNumber,
-    round: result.round,
-    nextPlayerId: result.nextPlayerId,
-    timer: result.timer,
-    now: Date.now(),
-  };
-  io.emit("updateClaim", claim);
+  io.emit("updateClaim", { ...claim, now: Date.now() });
 }
 
 // -- TIMER -- \\
-// (Only called from inside continueDraft, which runs one at a time per game.)
 
 function disarmTimer(gameId: Game["id"]) {
   const timer = timers.get(gameId);
@@ -72,42 +50,36 @@ function disarmTimer(gameId: Game["id"]) {
   timers.delete(gameId);
 }
 
-/** (Re)schedule the auto-pick for whoever is on the clock.
- *  @param reset Discard the stored deadline and start the pick clock over. */
-async function armTimer(io: GameNamespace, gameId: Game["id"], reset: boolean) {
+/** (Re)schedule the auto-pick for whoever is on the clock. */
+async function armTimer(io: GameNamespace, gameId: Game["id"], run: Run, gen: number) {
   disarmTimer(gameId);
 
   const game = await getRotoSnapshot({ id: gameId });
+  if (run.gen !== gen) return; // A newer call took over
   if (!game || game.type !== "rotisserie" || !game.current) return;
   const { current } = game;
 
   // Players on autopick (and bots) pick after a short fixed delay
   const auto = isAutopicking(current);
-  const autoDeadline = getPickDeadline(
-    game.timerBase,
-    game.pause,
-    undefined,
-    true,
-  );
+  const autoDeadline = getPickDeadline(game.timerBase, game.pause, true);
 
+  // Discard the stored deadline when asked to (or if it's longer than autopick's)
+  const reset = run.reset;
+  run.reset = false;
   let deadline = reset ? null : current.timer;
-  if (
-    auto &&
-    deadline != null &&
-    autoDeadline != null &&
-    deadline > autoDeadline
-  )
+  if (auto && deadline != null && autoDeadline != null && deadline > autoDeadline)
     deadline = null;
   if (deadline == null) {
-    deadline = getPickDeadline(game.timerBase, game.pause, undefined, auto);
+    deadline = getPickDeadline(game.timerBase, game.pause, auto);
     if (deadline !== current.timer)
       await prisma.player.update({
         where: { id: current.id },
         data: { timer: deadline == null ? null : BigInt(deadline) },
       });
   }
-  if (deadline == null || game.pause != null) return;
+  if (run.gen !== gen || deadline == null || game.pause != null) return;
 
+  disarmTimer(gameId);
   const handle: NodeJS.Timeout = setTimeout(
     () => void onExpire(io, gameId, current.id, deadline, handle),
     Math.max(deadline - Date.now(), 0) + GRACE_MS,
@@ -126,118 +98,51 @@ async function onExpire(
   try {
     // Ignore stale timers (pick was made, game paused, clock reset...)
     const game = await getRotoSnapshot({ id: gameId });
-    if (
-      !game?.current ||
-      game.current.id !== playerId ||
-      game.current.timer !== deadline ||
-      game.pause != null
-    )
+    if (!game?.current || game.current.id !== playerId || game.pause != null)
       return;
+    // The clock was changed after this timer was set: arm the stored one
+    if (game.current.timer !== deadline) return await continueDraft(io, gameId);
 
     const result = await autoPickFor(playerId);
     broadcastClaim(io, result, game.current.sessionId === BOT ? "bot" : "auto");
   } catch (err) {
-    return recover(io, gameId, err);
+    // The draft restarts the next time someone connects (see ensureRunning)
+    return console.error(`Rotisserie auto-pick failed (game ${gameId})`, err);
   }
   await continueDraft(io, gameId);
 }
 
 // -- COMBINED -- \\
 
-/** The engine failed to advance the draft: try again shortly (a few times),
- *  otherwise leave it for the host / the next reconnect to restart. */
-function recover(
-  io: GameNamespace,
-  gameId: Game["id"],
-  err: unknown,
-  reset = false,
-) {
-  // Lost a race with a human/host pick, a pause...: nothing is wrong, just look again
-  if (err instanceof RotoError && err.stale) {
-    void continueDraft(io, gameId, reset);
-    return;
-  }
-
-  // A retry is already waiting: fold this one into it
-  const pending = recoveries.get(gameId);
-  if (pending) {
-    pending.reset ||= reset;
-    return;
-  }
-
-  const now = Date.now();
-  const prev = failures.get(gameId);
-  const count =
-    (prev && now - prev.last < FAILURE_WINDOW_MS ? prev.count : 0) + 1;
-  failures.set(gameId, { count, last: now });
-
-  const delay = RECOVER_DELAYS[count - 1];
-  console.error(
-    `Rotisserie engine error (game ${gameId}, attempt ${count})`,
-    err instanceof Error ? err.message : err,
-  );
-  if (delay === undefined) return failures.delete(gameId);
-
-  const recovery: Recovery = {
-    reset,
-    timeout: setTimeout(() => {
-      recoveries.delete(gameId);
-      void continueDraft(io, gameId, recovery.reset);
-    }, delay),
-  };
-  recoveries.set(gameId, recovery);
-}
-
-/** After any change to the turn: let bots play, then start the next human's
- *  clock. Never throws. Runs one pass at a time per game; calls that arrive
- *  mid-pass queue exactly one more pass so no change is missed. */
-export function continueDraft(
+/** After any change to the turn (or its clock): arm the timer for whoever is
+ *  on the clock. Never throws.
+ *  @param resetTimer Discard the stored deadline and start the pick clock over. */
+export async function continueDraft(
   io: GameNamespace,
   gameId: Game["id"],
   resetTimer = false,
 ): Promise<void> {
-  const running = flights.get(gameId);
-  if (running) {
-    running.rerun = true;
-    running.reset ||= resetTimer;
-    return running.done;
-  }
+  const run = runs.get(gameId) ?? { gen: 0, reset: false, latest: Promise.resolve() };
+  runs.set(gameId, run);
+  const gen = ++run.gen;
+  run.reset ||= resetTimer;
 
-  const flight: Flight = {
-    rerun: false,
-    reset: resetTimer,
-    done: Promise.resolve(),
-  };
-  flights.set(gameId, flight);
-  flight.done = (async () => {
-    try {
-      do {
-        const reset = flight.reset;
-        flight.rerun = flight.reset = false;
-        try {
-          await armTimer(io, gameId, reset);
-        } catch (err) {
-          recover(io, gameId, err, reset || flight.reset);
-          return;
-        }
-      } while (flight.rerun);
-    } finally {
-      flights.delete(gameId);
-    }
-  })();
-  return flight.done;
+  run.latest = armTimer(io, gameId, run, gen).catch((err) =>
+    console.error(`Rotisserie engine error (game ${gameId})`, err),
+  );
+  const mine = run.latest;
+  await mine;
+  if (run.gen !== gen) await run.latest; // Superseded: finish with the newest call
 }
 
-/** Make sure a draft that's in progress has its timer/bots running
- *  (e.g. after a server restart, when someone reconnects). Cheap no-op
- *  when nothing needs doing. */
-export async function ensureRunning(io: GameNamespace, gameId: Game["id"]) {
-  if (timers.has(gameId) || flights.has(gameId)) return;
-
-  const game = await getRotoSnapshot({ id: gameId });
-  if (!game?.current || game.pause != null) return;
-
-  const auto = isAutopicking(game.current);
-  if (getRotoPickSeconds(game.timerBase, auto) > 0)
-    await continueDraft(io, gameId);
+/** Make sure a draft that's in progress has its timer running (e.g. after a
+ *  server restart, when someone reconnects). */
+export async function ensureRunning(
+  io: GameNamespace,
+  where: Parameters<typeof getRotoSnapshot>[0],
+) {
+  const game = await getRotoSnapshot(where);
+  if (!game?.current || game.pause != null || timers.has(game.id)) return;
+  if (getRotoPickSeconds(game.timerBase, isAutopicking(game.current)) > 0)
+    await continueDraft(io, game.id);
 }

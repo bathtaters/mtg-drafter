@@ -6,10 +6,7 @@ import {
   moveSlot,
   moveInSlot,
   cleanQueue,
-  nextQueuedPick,
   isPrimary,
-  isQueued,
-  slotCards,
 } from "components/game/RotoBody/Queue/queue.utils";
 import { rotoLimits } from "assets/constants";
 
@@ -20,12 +17,9 @@ const q = () => [
 ];
 
 describe("queue lookups", () => {
-  it("finds picks and backups", () => {
+  it("finds picks", () => {
     expect(isPrimary(q(), "A")).toBe(true);
     expect(isPrimary(q(), "a1")).toBe(false);
-    expect(isQueued(q(), "a1")).toBe(true);
-    expect(isQueued(q(), "zzz")).toBe(false);
-    expect(slotCards(q()[0])).toEqual(["A", "a1", "a2"]);
   });
 });
 
@@ -186,31 +180,5 @@ describe("cleanQueue", () => {
   });
   it("handles an empty queue", () => {
     expect(cleanQueue([], taken("A"))).toEqual([]);
-  });
-});
-
-describe("nextQueuedPick", () => {
-  it("returns what the server would pick", () => {
-    const taken =
-      (...ids: string[]) =>
-      (id: string) =>
-        ids.includes(id);
-    expect(nextQueuedPick(q(), taken())).toEqual({
-      slot: 0,
-      card: "A",
-      isBackup: false,
-    });
-    expect(nextQueuedPick(q(), taken("A"))).toEqual({
-      slot: 0,
-      card: "a1",
-      isBackup: true,
-    });
-    expect(nextQueuedPick(q(), taken("A", "a1", "a2", "B"))).toEqual({
-      slot: 2,
-      card: "C",
-      isBackup: false,
-    });
-    expect(nextQueuedPick(q(), taken("A", "a1", "a2", "B", "C"))).toBeNull();
-    expect(nextQueuedPick([], taken())).toBeNull();
   });
 });

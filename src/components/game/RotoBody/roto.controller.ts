@@ -20,13 +20,16 @@ import { RotoTabs } from "types/roto";
 import { useTimer } from "components/base/libs/hooks";
 import useNotification from "components/base/libs/notifications";
 import { packSort, sortKeys } from "components/base/services/cardSort.services";
-import { getRotoState, getPicksUntil } from "../shared/roto.utils";
+import {
+  getRotoState,
+  getPicksUntil,
+  resolveQueue,
+} from "../shared/roto.utils";
 import { getTurnSummary } from "./turn.utils";
 import {
   addBackup,
   addToQueue,
   isPrimary,
-  nextQueuedPick,
 } from "./Queue/queue.utils";
 import {
   countActiveFilters,
@@ -207,7 +210,7 @@ export default function useRotoController({
     [poolById],
   );
   const nextQueued = useMemo(
-    () => nextQueuedPick(queue, isTaken),
+    () => resolveQueue(queue, isTaken),
     [queue, isTaken],
   );
 

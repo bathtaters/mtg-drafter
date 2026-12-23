@@ -23,8 +23,8 @@ import {
   moveInSlot,
   moveSlot,
   removeFromSlot,
-  slotCards,
 } from "./queue.utils";
+import { slotCards } from "../../shared/roto.utils";
 
 type Props = {
   slots: QueueSlot[];

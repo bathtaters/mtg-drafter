@@ -55,8 +55,8 @@ export const storageDefaults = Object.freeze({
   officialRulesIdx = 7, // Fixes timer to match official rules on this timerOptions index (Force pick 4 = 25 sec)
   // Rotisserie: seconds per pick, indexed by Game.timerBase (See strings: rotoTimerText for labels)
   rotoTimerSeconds = [0, 30, 60, 120, 300, 900, 3600, 24 * 60 * 60],
-  // Rotisserie: pick clock (seconds) for a player in "autopick" mode
-  rotoAutopickSeconds = 2;
+  // Rotisserie: pick clock (seconds) in "autopick" mode (+1s server grace = ~2s)
+  rotoAutopickSeconds = 1;
 
 // Setup validation
 

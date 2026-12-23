@@ -124,20 +124,29 @@ export interface GameClientToServer {
 
 export interface GameServerToServer {}
 
+/** Set when a socket connects (see game.socket.ts) */
+export interface GameSocketData {
+  /** The game is a rotisserie draft */
+  isRoto: boolean;
+}
+
 export type GameServer = Server<
   GameClientToServer,
   GameServerToClient,
-  GameServerToServer
+  GameServerToServer,
+  GameSocketData
 >;
 export type GameNamespace = Namespace<
   GameClientToServer,
   GameServerToClient,
-  GameServerToServer
+  GameServerToServer,
+  GameSocketData
 >;
 export type GameSocket = Socket<
   GameClientToServer,
   GameServerToClient,
-  GameServerToServer
+  GameServerToServer,
+  GameSocketData
 >;
 export type GameClient = Client<GameServerToClient, GameClientToServer>;
 

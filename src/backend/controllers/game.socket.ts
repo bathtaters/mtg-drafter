@@ -1,11 +1,11 @@
 import type { GameServer } from "./game.socket.d";
 import { getExisitingSessionId } from "../libs/auth";
 import { metrics } from "../libs/metrics";
-import { gameExists } from "../services/game/game.services";
 import { debugSockets, MAX_GAME_CONN } from "assets/constants";
 import addGameListeners from "backend/services/game/game.sockets";
 import addPlayerListeners from "backend/services/game/player.sockets";
 import addRotoListeners from "backend/services/roto/roto.sockets";
+import { getDraftType } from "backend/services/roto/roto.services";
 
 const GAME_NSP = /^\/game\/[^/]+$/;
 
@@ -19,8 +19,9 @@ export default function gameSockets(io: GameServer) {
       // socket.nsp.name = /game/<id>
       url = socket.nsp.name.slice("/game/".length);
 
-      const exists = await gameExists(url);
-      next(exists ? undefined : new Error(`Game not found: ${url}`));
+      const type = await getDraftType(url); // (undefined = no such game)
+      socket.data.isRoto = type === "rotisserie";
+      next(type === undefined ? new Error(`Game not found: ${url}`) : undefined);
     } catch (err) {
       console.error("Error occurred while checking game existence:", err);
       next(new Error(`Failed connection to socket: ${url}`));

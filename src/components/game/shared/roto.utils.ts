@@ -1,7 +1,6 @@
 import type { Game, BasicPlayer, PartialGame } from "types/game";
 import type {
   ClaimUpdate,
-  QueueResolution,
   QueueSlot,
   RotoPick,
   RotoState,
@@ -23,7 +22,7 @@ export const getPickNumber = (round: number, seat: number, seatCount: number) =>
   (round - 1) * seatCount + (isAscending(round) ? seat : seatCount - 1 - seat);
 
 /** Seat (0-based) that makes the given overall pick (0-based). */
-export const getSeatAtPick = (pickIndex: number, seatCount: number) => {
+const getSeatAtPick = (pickIndex: number, seatCount: number) => {
   const round = Math.floor(pickIndex / seatCount) + 1;
   const position = pickIndex % seatCount;
   return isAscending(round) ? position : seatCount - 1 - position;
@@ -49,10 +48,8 @@ export function getRotoState(
       started: false,
       ended: false,
       round: Math.max(game.round, 0),
-      position: 0,
       picksMade: 0,
       picksTotal,
-      ascending: true,
       currentIdx: -1,
     };
 
@@ -62,18 +59,14 @@ export function getRotoState(
     0,
   );
   const round = Math.floor(picksMade / seats) + 1;
-  const position = picksMade % seats;
-  const ascending = isAscending(round);
   const ended = round > game.roundCount;
 
   return {
     started,
     ended,
     round,
-    position,
     picksMade,
     picksTotal,
-    ascending,
     currentIdx: ended ? -1 : getSeatAtPick(picksMade, seats),
   };
 }
@@ -99,56 +92,24 @@ export function getPicksUntil(
 export const slotCards = ({ card, backups }: QueueSlot) => [card, ...backups];
 
 /** Find the first available card in a queue (a slot's card, else its first
- *  available backup) and report slots that can no longer be satisfied. */
-export function resolveQueue(
+ *  available backup). */
+export const resolveQueue = (
   slots: QueueSlot[],
   isClaimed: (cardId: string) => boolean,
-): QueueResolution {
-  const dead: number[] = [];
-  let pick: QueueResolution["pick"] = null;
+): { slot: number; card: string } | null => {
+  for (let slot = 0; slot < slots.length; slot++) {
+    const card = slotCards(slots[slot]).find((id) => !isClaimed(id));
+    if (card !== undefined) return { slot, card };
+  }
+  return null;
+};
 
-  slots.forEach((slot, idx) => {
-    const card = [slot.card, ...slot.backups].find((id) => !isClaimed(id));
-    if (card === undefined) dead.push(idx);
-    else if (!pick) pick = { slot: idx, card, isBackup: card !== slot.card };
-  });
-
-  return { pick, dead };
-}
-
-/** Remove every slot that contains the card (as its pick or a backup),
- *  and drop claimed backups from the slots that remain. */
+/** Remove every slot that contains the card (as its pick or a backup). */
 export const removeSatisfiedSlots = (
   slots: QueueSlot[],
   pickedCardId: string,
-  isClaimed: (cardId: string) => boolean = () => false,
 ): QueueSlot[] =>
-  slots
-    .filter(
-      ({ card, backups }) =>
-        card !== pickedCardId && !backups.includes(pickedCardId),
-    )
-    .map(({ card, backups }) => ({
-      card,
-      backups: backups.filter((id) => !isClaimed(id)),
-    }));
-
-// Pool helpers
-
-export const getUnclaimed = <C extends { playerId: string | null }>(
-  cards: C[],
-) => cards.filter(({ playerId }) => !playerId);
-
-export const getPlayerPicks = <
-  C extends { playerId: string | null; board?: string },
->(
-  cards: C[],
-  playerId: string,
-  board?: C["board"],
-) =>
-  cards.filter(
-    (card) => card.playerId === playerId && (!board || card.board === board),
-  );
+  slots.filter((slot) => !slotCards(slot).includes(pickedCardId));
 
 // Client state updates for a live claim (pure, so they're easy to test)
 

@@ -1,7 +1,6 @@
-import type { DraftType, Game, GameCard, Player } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { Game, GameCard, Player } from "@prisma/client";
 import type { GameCardFull, PackFull, BasicPlayer } from "types/game";
-import type { RotoClock, RotoPick } from "types/roto";
+import type { ClaimUpdate, QueueSlot, RotoClock, RotoPick } from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
 import { shuffle } from "backend/libs/random";
@@ -11,12 +10,13 @@ import {
   RotoError,
   getPickDeadline,
   isAutopicking,
-  rowsToSlots,
-  slotRowIdsContaining,
 } from "backend/utils/roto/roto.utils";
-import { getQueueSlots } from "./roto.queue.services";
 import getAutopickCard from "components/base/services/autoPick.service";
-import { getRotoState, resolveQueue } from "components/game/shared/roto.utils";
+import {
+  getRotoState,
+  removeSatisfiedSlots,
+  resolveQueue,
+} from "components/game/shared/roto.utils";
 
 export type RotoPickOptions = {
   /** Session making the pick (null for server-made picks) */
@@ -27,47 +27,21 @@ export type RotoPickOptions = {
   ignorePause?: boolean;
 };
 
-export type RotoPickResult = {
+/** What a pick changed: the broadcast claim (minus its send time) + the game id. */
+export type RotoPickResult = Omit<ClaimUpdate, "now"> & {
   gameId: Game["id"];
-  gameCardId: GameCard["id"];
-  playerId: Player["id"];
-  pick: number;
-  /** Overall pick number (1-based) */
-  pickNumber: number;
-  round: number;
   ended: boolean;
-  nextPlayerId: Player["id"] | null;
-  /** Absolute deadline (ms) of the next picker, if timed */
-  timer: number | null;
 };
 
 /** `retry` for transactions that throw RotoError on purpose: those are normal
- *  rejections (not your turn, card taken...), so don't log them as warnings. */
+ *  rejections (not your turn, card taken...) that go straight back to the user. */
 const rotoRetry = <T>(callback: () => Promise<T>) =>
-  retry(callback, {
-    ...retryDefaults,
-    logRetry: (msg, ...rest) =>
-      !String(msg).includes("not in retry codes") && console.warn(msg, ...rest),
-  });
+  retry(callback, { ...retryDefaults, logRetry: undefined });
 
-// -- DRAFT TYPE LOOKUP (a game's type never changes, so cache by url) -- \\
-
-const MAX_CACHED = 1000;
-const typeCache = new Map<string, DraftType | null>();
-
-export async function getDraftType(url: string) {
-  if (typeCache.has(url)) return typeCache.get(url);
-  const game = await prisma.game.findUnique({
-    where: { url },
-    select: { type: true },
-  });
-  if (!game) return undefined;
-
-  if (typeCache.size >= MAX_CACHED)
-    typeCache.delete(typeCache.keys().next().value as string);
-  typeCache.set(url, game.type);
-  return game.type;
-}
+export const getDraftType = (url: string) =>
+  prisma.game
+    .findUnique({ where: { url }, select: { type: true } })
+    .then((game) => game?.type);
 
 /** Timer length setting and pause time (ms) of a game. */
 export const getGameClock = (gameId: Game["id"]) =>
@@ -88,9 +62,7 @@ export const getGameClock = (gameId: Game["id"]) =>
 
 const snapshotSelect = {
   id: true,
-  url: true,
   type: true,
-  hostId: true,
   round: true,
   roundCount: true,
   pause: true,
@@ -98,7 +70,6 @@ const snapshotSelect = {
   players: {
     select: {
       id: true,
-      name: true,
       sessionId: true,
       pick: true,
       timer: true,
@@ -152,130 +123,129 @@ export const rotoPick = (
   }: RotoPickOptions = {},
 ): Promise<RotoPickResult> =>
   rotoRetry(() =>
-    prisma.$transaction(
-      async (tx) => {
-        const seat = await tx.player.findUnique({
-          where: { id: playerId },
-          select: { gameId: true },
-        });
-        if (!seat) throw new RotoError("Player not found");
-
-        const game = await tx.game.findUniqueOrThrow({
-          where: { id: seat.gameId },
-          select: {
-            id: true,
-            type: true,
-            round: true,
-            roundCount: true,
-            pause: true,
-            timerBase: true,
-            players: {
-              select: { id: true, pick: true, autopick: true, sessionId: true },
-              orderBy: { index: "asc" },
+    prisma.$transaction(async (tx) => {
+      const seat = await tx.player.findUnique({
+        where: { id: playerId },
+        select: {
+          queue: true,
+          game: {
+            select: {
+              id: true,
+              type: true,
+              round: true,
+              roundCount: true,
+              pause: true,
+              timerBase: true,
+              players: {
+                select: {
+                  id: true,
+                  pick: true,
+                  autopick: true,
+                  sessionId: true,
+                },
+                orderBy: { index: "asc" },
+              },
             },
           },
+        },
+      });
+      if (!seat) throw new RotoError("Player not found");
+
+      const { game } = seat;
+      if (game.type !== "rotisserie")
+        throw new RotoError("This is not a rotisserie draft");
+
+      const state = getRotoState(game.players, game);
+      if (!state.started) throw new RotoError("The draft has not started");
+      if (state.ended) throw new RotoError("The draft is over");
+      if (game.players[state.currentIdx].id !== playerId)
+        throw new RotoError("It is not your turn");
+      if (game.pause != null && !ignorePause)
+        throw new RotoError("The game is paused");
+
+      // Take the turn: compare-and-set on the pick counter, so two racing picks
+      // for the same turn can never both succeed
+      const turn = await tx.player.updateMany({
+        where: { id: playerId, pick: game.players[state.currentIdx].pick },
+        data: { pick: { increment: 1 }, timer: null },
+      });
+      if (!turn.count) throw new RotoError("It is not your turn");
+
+      // Claim the card (only succeeds if nobody has it yet)
+      const claimed = await tx.gameCard.updateMany({
+        where: { id: gameCardId, gameId: game.id, playerId: null },
+        data: { playerId, board: "main" },
+      });
+      if (!claimed.count)
+        throw new RotoError("Card was already picked or does not exist");
+
+      const newPick = game.players[state.currentIdx].pick + 1;
+      const players = game.players.map((p) =>
+        p.id === playerId ? { ...p, pick: newPick } : p,
+      );
+      const next = getRotoState(players, game);
+      const nextPlayerId = next.ended ? null : players[next.currentIdx].id;
+
+      // Start the next picker's clock
+      const timer = nextPlayerId
+        ? getPickDeadline(
+            game.timerBase,
+            game.pause,
+            isAutopicking(players[next.currentIdx]),
+          )
+        : null;
+      if (nextPlayerId && timer)
+        await tx.player.update({
+          where: { id: nextPlayerId },
+          data: { timer: BigInt(timer) },
         });
-        if (game.type !== "rotisserie")
-          throw new RotoError("This is not a rotisserie draft");
 
-        const state = getRotoState(game.players, game);
-        if (!state.started)
-          throw new RotoError("The draft has not started", true);
-        if (state.ended) throw new RotoError("The draft is over", true);
-        if (game.players[state.currentIdx].id !== playerId)
-          throw new RotoError("It is not your turn", true);
-        if (game.pause != null && !ignorePause)
-          throw new RotoError("The game is paused", true);
-
-        // Take the turn: compare-and-set on the pick counter, so two racing picks
-        // for the same turn can never both succeed (whatever the isolation level)
-        const turn = await tx.player.updateMany({
-          where: { id: playerId, pick: game.players[state.currentIdx].pick },
-          data: { pick: { increment: 1 }, timer: null },
+      // The picked card satisfies any queue slot containing it
+      const queue = seat.queue as QueueSlot[];
+      const remaining = removeSatisfiedSlots(queue, gameCardId);
+      if (remaining.length !== queue.length)
+        await tx.player.update({
+          where: { id: playerId },
+          data: { queue: remaining },
         });
-        if (!turn.count) throw new RotoError("It is not your turn", true);
 
-        // Claim the card (only succeeds if nobody has it yet)
-        const claimed = await tx.gameCard.updateMany({
-          where: { id: gameCardId, gameId: game.id, playerId: null },
-          data: { playerId, board: "main" },
+      await tx.logEntry.create({
+        data: {
+          gameId: game.id,
+          sessionId,
+          hostId,
+          playerId,
+          cardId: gameCardId,
+          action: "pick",
+          data: `${state.round}:${state.picksMade + 1}`,
+        },
+      });
+      if (next.round !== game.round) {
+        await tx.game.update({
+          where: { id: game.id },
+          data: { round: next.round },
         });
-        if (!claimed.count)
-          throw new RotoError(
-            "Card was already picked or does not exist",
-            true,
-          );
-
-        const newPick = game.players[state.currentIdx].pick + 1;
-        const players = game.players.map((p) =>
-          p.id === playerId ? { ...p, pick: newPick } : p,
-        );
-        const next = getRotoState(players, game);
-        const nextPlayerId = next.ended ? null : players[next.currentIdx].id;
-
-        // Start the next picker's clock
-        const timer = nextPlayerId
-          ? getPickDeadline(
-              game.timerBase,
-              game.pause,
-              undefined,
-              isAutopicking(players[next.currentIdx]),
-            )
-          : null;
-        if (nextPlayerId && timer)
-          await tx.player.update({
-            where: { id: nextPlayerId },
-            data: { timer: BigInt(timer) },
-          });
-
-        // Picked card satisfies any queue slot containing it
-        const rows = await tx.queuedCard.findMany({
-          where: { playerId },
-          select: { id: true, order: true, parentId: true, cardId: true },
-        });
-        const satisfied = slotRowIdsContaining(rows, gameCardId);
-        if (satisfied.length)
-          await tx.queuedCard.deleteMany({ where: { id: { in: satisfied } } });
-
         await tx.logEntry.create({
           data: {
             gameId: game.id,
-            sessionId,
-            hostId,
-            playerId,
-            cardId: gameCardId,
-            action: "pick",
-            data: `${state.round}:${state.picksMade + 1}`,
+            action: "round",
+            data: next.ended ? "END" : `${next.round}`,
           },
         });
-        if (next.round !== game.round) {
-          await tx.game.update({
-            where: { id: game.id },
-            data: { round: next.round },
-          });
-          await tx.logEntry.create({
-            data: {
-              gameId: game.id,
-              action: "round",
-              data: next.ended ? "END" : `${next.round}`,
-            },
-          });
-        }
+      }
 
-        return {
-          gameId: game.id,
-          gameCardId,
-          playerId,
-          pick: newPick,
-          pickNumber: state.picksMade + 1,
-          round: next.round,
-          ended: next.ended,
-          nextPlayerId,
-          timer,
-        };
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    ),
+      return {
+        gameId: game.id,
+        gameCardId,
+        playerId,
+        pick: newPick,
+        n: state.picksMade + 1,
+        round: next.round,
+        ended: next.ended,
+        nextPlayerId,
+        timer,
+      };
+    }),
   );
 
 /** Pick for a player automatically: first available card in their queue
@@ -288,6 +258,7 @@ export async function autoPickFor(
     where: { id: playerId },
     select: {
       gameId: true,
+      queue: true,
       cards: {
         select: { id: true, board: true, card: { select: autopickCard } },
       },
@@ -295,12 +266,7 @@ export async function autoPickFor(
   });
   if (!player) throw new RotoError("Player not found");
 
-  const slots = rowsToSlots(
-    await prisma.queuedCard.findMany({
-      where: { playerId },
-      select: { id: true, order: true, parentId: true, cardId: true },
-    }),
-  );
+  const slots = player.queue as QueueSlot[];
   const queuedIds = [
     ...new Set(slots.flatMap(({ card, backups }) => [card, ...backups])),
   ];
@@ -313,12 +279,13 @@ export async function autoPickFor(
     ).map(({ id }) => id),
   );
 
-  let cardId = resolveQueue(slots, (id) => !open.has(id)).pick?.card;
+  let cardId = resolveQueue(slots, (id) => !open.has(id))?.card;
   if (!cardId) {
     const pool = await prisma.gameCard.findMany({
       where: { gameId: player.gameId, playerId: null },
       select: { id: true, board: true, card: { select: autopickCard } },
     });
+    // (Only the card fields the scorer reads are loaded, hence the casts)
     cardId = getAutopickCard(
       { cards: pool } as unknown as PackFull,
       player.cards as unknown as GameCardFull[],
@@ -366,12 +333,7 @@ export async function setAutopick(
       }),
     ]),
   );
-  return {
-    id: playerId,
-    gameId: seat.gameId,
-    autopick: enabled,
-    changed: seat.autopick !== enabled,
-  };
+  return seat.autopick !== enabled; // Whether the setting actually changed
 }
 
 /** Turn autopick off when a seat changes hands (the setting belongs to the
@@ -411,7 +373,6 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
   const timer = getPickDeadline(
     game.timerBase,
     game.pause,
-    undefined,
     isAutopicking(game.players[0]),
   );
 
@@ -435,7 +396,7 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
       });
     }),
   );
-  return { round: 1, firstPlayerId: first, timer };
+  return { round: 1 };
 }
 
 /** Rewrite seat order (before the draft starts). `playerIds` lists every
@@ -532,12 +493,12 @@ export async function getRotoPicks(gameId: Game["id"]): Promise<RotoPick[]> {
     select: { cardId: true, playerId: true, data: true },
     orderBy: [{ time: "asc" }, { id: "asc" }],
   });
-  return entries.map(({ cardId, playerId, data }, i) => ({
-    cardId: cardId as string,
-    playerId: playerId as string,
-    // data is "round:overall"; fall back to log order
-    n: Number(data?.split(":")[1]) || i + 1,
-  }));
+  return entries.flatMap(({ cardId, playerId, data }) =>
+    cardId && playerId
+      ? // data is "round:overall"
+        [{ cardId, playerId, n: Number(data?.split(":")[1]) }]
+      : [],
+  );
 }
 
 /** Player + cards + private queue for a roto game's page props. Timers are
@@ -559,8 +520,9 @@ export async function getRotoPlayer(
       },
     },
   });
-  return {
-    player: adaptDbPlayer(player) ?? null,
-    queue: player ? await getQueueSlots(player.id) : undefined,
-  };
+  if (!player) return { player: null, queue: undefined };
+
+  // The queue is sent separately, not as part of the player
+  const { queue, ...rest } = player;
+  return { player: adaptDbPlayer(rest) ?? null, queue: queue as QueueSlot[] };
 }

@@ -181,13 +181,13 @@ model Player {
   pick      Int        @default(0)
   timer     BigInt?
   autopick  Boolean    @default(false)
+  queue     Json       @default("[]") // Rotisserie pick queue: QueueSlot[]
   cards     GameCard[]
   basics    Json       @default("{\"main\":{\"w\":0,\"u\":0,\"b\":0,\"r\":0,\"g\":0},\"side\":{\"w\":0,\"u\":0,\"b\":0,\"r\":0,\"g\":0}}")
 
   game       Game       @relation("GamePlayers", fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   gameId     String
   logEntries LogEntry[]
-  queue      QueuedCard[]
 
   @@unique([gameId, index])
   @@index([gameId])
@@ -227,27 +227,6 @@ model GameCard {
   packIdx    Int
   playerId   String?
   logEntries LogEntry[]
-  queuedIn   QueuedCard[]
-}
-
-// Rotisserie pick queue: parentId = null is a primary pick, otherwise a backup for that primary.
-// No unique constraint: a card may be queued more than once (e.g. a backup for several picks).
-model QueuedCard {
-  id       String  @id @default(cuid(2))
-  order    Int
-  parentId String?
-
-  player  Player       @relation(fields: [playerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  card    GameCard     @relation(fields: [cardId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  parent  QueuedCard?  @relation("Backups", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  backups QueuedCard[] @relation("Backups")
-
-  playerId String
-  cardId   String
-
-  @@index([playerId])
-  @@index([cardId])
-  @@index([parentId])
 }
 
 model LogEntry {

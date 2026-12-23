@@ -1,13 +1,11 @@
 import type { QueueSlot } from "types/roto";
-import { resolveQueue, slotCards } from "../../shared/roto.utils";
+import { slotCards } from "../../shared/roto.utils";
 import { rotoLimits } from "assets/constants";
 
 // Pure queue editing. A slot is an ordered list of cards [pick, ...backups]
 // where any one card satisfies it. Every function returns the same array
 // reference when nothing changed, so callers can tell a no-op (e.g. a limit
 // was hit) from an edit.
-
-export { slotCards };
 
 const fromCards = (cards: string[]): QueueSlot => ({
   card: cards[0],
@@ -16,9 +14,6 @@ const fromCards = (cards: string[]): QueueSlot => ({
 
 export const isPrimary = (slots: QueueSlot[], cardId: string) =>
   slots.some(({ card }) => card === cardId);
-
-export const isQueued = (slots: QueueSlot[], cardId: string) =>
-  slots.some((slot) => slotCards(slot).includes(cardId));
 
 /** Add a card as a new pick at the end of the queue. */
 export function addToQueue(slots: QueueSlot[], cardId: string): QueueSlot[] {
@@ -84,8 +79,7 @@ export function moveSlot(
   slotIdx: number,
   delta: number,
 ): QueueSlot[] {
-  const next = move(slots, slotIdx, delta);
-  return next === slots ? slots : next;
+  return move(slots, slotIdx, delta);
 }
 
 /** Reorder within a slot; moving a backup above the pick makes it the pick. */
@@ -119,9 +113,3 @@ export function cleanQueue(
   });
   return changed ? cleaned : slots;
 }
-
-/** The card the server would pick from this queue right now. */
-export const nextQueuedPick = (
-  slots: QueueSlot[],
-  isTaken: (cardId: string) => boolean,
-) => resolveQueue(slots, isTaken).pick;

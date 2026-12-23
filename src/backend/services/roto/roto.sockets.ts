@@ -7,7 +7,6 @@ import prisma, { isDbErr } from "backend/libs/db";
 import {
   autoPickFor,
   clearAutopick,
-  getDraftType,
   getRotoSnapshot,
   rotoPick,
   setAutopick,
@@ -29,10 +28,6 @@ import { playerOrder, queueSlots } from "types/roto.validation";
 
 const getNsUrl = (io: GameNamespace) => io.name.slice("/game/".length);
 
-/** Namespaces are one per game, so this says whether the game is a roto draft. */
-export const isRotoNamespace = async (io: GameNamespace) =>
-  (await getDraftType(getNsUrl(io))) === "rotisserie";
-
 const errorText = (err: any) => {
   if (err instanceof RotoError) return err.message;
   if (isDbErr(err)) {
@@ -42,20 +37,27 @@ const errorText = (err: any) => {
   return err?.message || "Unknown";
 };
 
+/** The seat (must belong to this namespace's game). */
+async function getSeat(io: GameNamespace, playerId: Player["id"]) {
+  const seat = await prisma.player.findUnique({
+    where: { id: playerId },
+    select: { gameId: true, sessionId: true, game: { select: { url: true } } },
+  });
+  if (!seat || seat.game.url !== getNsUrl(io))
+    throw new RotoError("Player not found");
+  return seat;
+}
+
 /** The seat must belong to this game and be occupied by the caller. */
 async function assertOwnSeat(
   io: GameNamespace,
   playerId: Player["id"],
   sessionId: Player["sessionId"],
 ) {
-  const seat = await prisma.player.findUnique({
-    where: { id: playerId },
-    select: { sessionId: true, game: { select: { url: true } } },
-  });
-  if (!seat || seat.game.url !== getNsUrl(io))
-    throw new RotoError("Player not found");
+  const seat = await getSeat(io, playerId);
   if (!sessionId || seat.sessionId !== sessionId)
     throw new RotoError("This is not your seat");
+  return seat;
 }
 
 export async function assertHost(
@@ -70,17 +72,6 @@ export async function assertHost(
   if (!game || game.url !== getNsUrl(io)) throw new RotoError("Game not found");
   if (!sessionId || game.hostId !== sessionId)
     throw new RotoError("Only the host can do that");
-}
-
-/** The seat's game id, checked to belong to this namespace's game. */
-async function getSeatGameId(io: GameNamespace, playerId: Player["id"]) {
-  const seat = await prisma.player.findUnique({
-    where: { id: playerId },
-    select: { gameId: true, game: { select: { url: true } } },
-  });
-  if (!seat || seat.game.url !== getNsUrl(io))
-    throw new RotoError("Player not found");
-  return seat.gameId;
 }
 
 /** If this player is on the clock, restart their clock (e.g. after their
@@ -138,15 +129,6 @@ export async function handleRotoStart(
   await continueDraft(io, gameId);
 }
 
-/** Re-sync bots/timer after a pause, resume or timer-length change. */
-export async function syncRotoGame(
-  io: GameNamespace,
-  gameId: Game["id"],
-  resetTimer = false,
-) {
-  await continueDraft(io, gameId, resetTimer);
-}
-
 // -- ROTISSERIE-ONLY LISTENERS -- \\
 
 export default function addRotoListeners(
@@ -155,13 +137,10 @@ export default function addRotoListeners(
   currentSessionId: Player["sessionId"],
 ) {
   // A draft in progress needs its clock/bots running (e.g. after a restart)
-  isRotoNamespace(io)
-    .then(async (isRoto) => {
-      if (!isRoto) return;
-      const game = await getRotoSnapshot({ url: getNsUrl(io) });
-      if (game) await ensureRunning(io, game.id);
-    })
-    .catch((err) => console.error("Rotisserie resume failed", err));
+  if (socket.data.isRoto)
+    ensureRunning(io, { url: getNsUrl(io) }).catch((err) =>
+      console.error("Rotisserie resume failed", err),
+    );
 
   socket.on("setQueue", (playerId, slots, callback) =>
     // Queue the whole handler (validation included) synchronously, so edits
@@ -172,7 +151,7 @@ export default function addRotoListeners(
       try {
         const id = validation.id.parse(playerId);
         const parsed = queueSlots.parse(slots);
-        if (!(await isRotoNamespace(io)))
+        if (!socket.data.isRoto)
           throw new RotoError("This is not a rotisserie draft");
         await assertOwnSeat(io, id, currentSessionId);
         ownedId = id;
@@ -217,21 +196,22 @@ export default function addRotoListeners(
     try {
       playerId = validation.id.parse(playerId);
       enabled = validation.bool.parse(enabled);
-      if (!(await isRotoNamespace(io)))
+      if (!socket.data.isRoto)
         throw new RotoError("This is not a rotisserie draft");
 
       // A player switches their own seat; the host can switch anyone's
-      const gameId = await getSeatGameId(io, playerId);
+      const { gameId } = byHost
+        ? await getSeat(io, playerId)
+        : await assertOwnSeat(io, playerId, currentSessionId);
       if (byHost) await assertHost(io, gameId, currentSessionId);
-      else await assertOwnSeat(io, playerId, currentSessionId);
 
-      const result = await setAutopick(playerId, enabled, {
+      const changed = await setAutopick(playerId, enabled, {
         sessionId: currentSessionId,
         hostId: byHost ? currentSessionId : null,
       });
       io.emit("updateAutopick", playerId, enabled);
       // A repeated request must not hand out a fresh clock
-      if (result.changed) await restartClockIfCurrent(io, gameId, playerId);
+      if (changed) await restartClockIfCurrent(io, gameId, playerId);
     } catch (err: any) {
       socket.emit("errorMsg", `Error setting autopick: ${errorText(err)}`);
     }

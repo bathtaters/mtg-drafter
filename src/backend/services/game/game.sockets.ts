@@ -24,12 +24,11 @@ import {
 } from "./log.services";
 import { getGameClock } from "backend/services/roto/roto.services";
 import { getRotoPickSeconds } from "backend/utils/roto/roto.utils";
+import { continueDraft } from "backend/services/roto/roto.runtime";
 import {
   assertHost,
   handleRotoPick,
   handleRotoStart,
-  isRotoNamespace,
-  syncRotoGame,
 } from "backend/services/roto/roto.sockets";
 import { rotoTimerSeconds } from "assets/constants";
 import validation, { authPassword, gameOptions } from "types/game.validation";
@@ -49,7 +48,7 @@ export default function addGameListeners(
       if (!options) throw new Error("No title provided");
 
       // Rotisserie settings drive the pick engine: host only
-      const isRoto = await isRotoNamespace(io);
+      const { isRoto } = socket.data;
       if (isRoto) await assertHost(io, gameId, currentSessionId);
       if (isRoto && (options.timerBase ?? 0) >= rotoTimerSeconds.length)
         throw new Error("Invalid timer setting");
@@ -70,7 +69,7 @@ export default function addGameListeners(
         "timerBase" in result &&
         getRotoPickSeconds(result.timerBase) !== getRotoPickSeconds(prevTimer)
       ) {
-        await syncRotoGame(io, gameId, true);
+        await continueDraft(io, gameId, true);
         io.emit("updateTimer");
       }
 
@@ -90,7 +89,7 @@ export default function addGameListeners(
       round = validation.round.parse(round);
 
       // Rotisserie: the only round change is starting the draft
-      if (await isRotoNamespace(io))
+      if (socket.data.isRoto)
         return await handleRotoStart(io, gameId, currentSessionId);
 
       // Update DB
@@ -114,7 +113,8 @@ export default function addGameListeners(
 
       // Rotisserie keeps absolute pick deadlines, so a redundant pause/resume
       // would corrupt them. Just tell clients the current state.
-      if (await isRotoNamespace(io)) {
+      const { isRoto } = socket.data;
+      if (isRoto) {
         await assertHost(io, gameId, currentSessionId);
         const paused = (await getGameClock(gameId))?.pause ?? null;
         if ((paused != null) === pause) {
@@ -128,7 +128,7 @@ export default function addGameListeners(
         ? pauseGame(gameId, currentSessionId)
         : resumeGame(gameId, currentSessionId));
       io.emit("updateTimer", pauseTimer);
-      if (await isRotoNamespace(io)) await syncRotoGame(io, gameId);
+      if (isRoto) await continueDraft(io, gameId);
 
       // Handle Error
     } catch (err: any) {
@@ -146,7 +146,7 @@ export default function addGameListeners(
       gameCardOrPack = validation.idOrNum.parse(gameCardOrPack);
 
       // Rotisserie: pick from the shared pool
-      if (await isRotoNamespace(io))
+      if (socket.data.isRoto)
         return await handleRotoPick(
           io,
           currentSessionId,
@@ -309,7 +309,7 @@ export async function handleBotPicks(
 ) {
   // Check for and execute bot picks
   try {
-    if (await isRotoNamespace(io)) return await syncRotoGame(io, gameId);
+    if (socket.data.isRoto) return await continueDraft(io, gameId);
 
     const picks = await getBotPicks(gameId);
     for (const pick of picks) {

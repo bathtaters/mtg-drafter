@@ -5,15 +5,12 @@ import {
   getPicksUntil,
   resolveQueue,
   removeSatisfiedSlots,
-  getUnclaimed,
-  getPlayerPicks,
   getRotoHolding,
   claimInPool,
   claimForPlayers,
   claimForSelf,
   claimInPicks,
   toClientDeadline,
-  getSeatAtPick,
   getUpNextIdx,
   reorderPlayers,
 } from "components/game/shared/roto.utils";
@@ -85,9 +82,7 @@ describe("getRotoState", () => {
     expect(state).toMatchObject({
       started: true,
       round: 1,
-      position: 0,
       picksMade: 0,
-      ascending: true,
       currentIdx: 0,
     });
   });
@@ -111,10 +106,6 @@ describe("getRotoState", () => {
   it("single player picks every turn", () => {
     for (let made = 0; made < 3; made++)
       expect(getRotoState(playersAfter(1, made), game(1)).currentIdx).toBe(0);
-  });
-  it("reports direction per round", () => {
-    expect(getRotoState(playersAfter(4, 3), game(1)).ascending).toBe(true);
-    expect(getRotoState(playersAfter(4, 4), game(1)).ascending).toBe(false);
   });
   it("ends after the last pick", () => {
     const state = getRotoState(playersAfter(4, 12), game(1));
@@ -174,54 +165,23 @@ describe("resolveQueue", () => {
       ids.includes(id);
 
   it("picks the first slot's card when available", () => {
-    expect(resolveQueue(slots, claimed())).toEqual({
-      pick: { slot: 0, card: "A", isBackup: false },
-      dead: [],
-    });
+    expect(resolveQueue(slots, claimed())).toEqual({ slot: 0, card: "A" });
   });
   it("falls back to backups in order", () => {
-    expect(resolveQueue(slots, claimed("A")).pick).toEqual({
-      slot: 0,
-      card: "a1",
-      isBackup: true,
-    });
-    expect(resolveQueue(slots, claimed("A", "a1")).pick).toEqual({
-      slot: 0,
-      card: "a2",
-      isBackup: true,
-    });
+    expect(resolveQueue(slots, claimed("A"))?.card).toBe("a1");
+    expect(resolveQueue(slots, claimed("A", "a1"))?.card).toBe("a2");
   });
-  it("skips exhausted slots and reports them", () => {
+  it("skips exhausted slots", () => {
     expect(resolveQueue(slots, claimed("A", "a1", "a2"))).toEqual({
-      pick: { slot: 1, card: "B", isBackup: false },
-      dead: [0],
+      slot: 1,
+      card: "B",
     });
   });
-  it("reports dead slots after the pick too", () => {
-    expect(resolveQueue(slots, claimed("B")).dead).toEqual([1]);
-  });
-  it("returns no pick when everything is gone", () => {
+  it("returns null when everything is gone (or the queue is empty)", () => {
     expect(
       resolveQueue(slots, claimed("A", "a1", "a2", "B", "C", "c1")),
-    ).toEqual({
-      pick: null,
-      dead: [0, 1, 2],
-    });
-  });
-  it("handles an empty queue", () => {
-    expect(resolveQueue([], claimed())).toEqual({ pick: null, dead: [] });
-  });
-  it("allows a card to be a backup in several slots and a primary", () => {
-    const shared = [
-      { card: "X", backups: ["S"] },
-      { card: "Y", backups: ["S"] },
-      { card: "S", backups: [] },
-    ];
-    expect(resolveQueue(shared, claimed("X", "Y")).pick).toEqual({
-      slot: 0,
-      card: "S",
-      isBackup: true,
-    });
+    ).toBeNull();
+    expect(resolveQueue([], claimed())).toBeNull();
   });
 });
 
@@ -243,31 +203,8 @@ describe("removeSatisfiedSlots", () => {
       { card: "C", backups: [] },
     ]);
   });
-  it("drops claimed backups from remaining slots", () => {
-    const result = removeSatisfiedSlots(slots, "C", (id) => id === "b1");
-    expect(result[1]).toEqual({ card: "B", backups: ["a1"] });
-  });
   it("leaves the queue alone when the card is not in it", () => {
     expect(removeSatisfiedSlots(slots, "Z")).toEqual(slots);
-  });
-});
-
-describe("pool helpers", () => {
-  const cards = [
-    { id: 1, playerId: null, board: "main" },
-    { id: 2, playerId: "p1", board: "main" },
-    { id: 3, playerId: "p1", board: "side" },
-    { id: 4, playerId: "p2", board: "main" },
-  ];
-  it("getUnclaimed", () => {
-    expect(getUnclaimed(cards).map(({ id }) => id)).toEqual([1]);
-  });
-  it("getPlayerPicks", () => {
-    expect(getPlayerPicks(cards, "p1").map(({ id }) => id)).toEqual([2, 3]);
-    expect(getPlayerPicks(cards, "p1", "side").map(({ id }) => id)).toEqual([
-      3,
-    ]);
-    expect(getPlayerPicks(cards, "nobody")).toEqual([]);
   });
 });
 
@@ -356,28 +293,6 @@ describe("claim helpers", () => {
     expect(toClientDeadline(10_000, 4_000, 100)).toBe(6_100);
     expect(toClientDeadline(null, 4_000, 100)).toBeUndefined();
     expect(toClientDeadline(10_000, undefined, 100)).toBeUndefined();
-  });
-});
-
-describe("getSeatAtPick", () => {
-  it("walks the snake", () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map((n) => getSeatAtPick(n, 4))).toEqual([
-      0, 1, 2, 3, 3, 2, 1, 0,
-    ]);
-    expect([0, 1, 2, 3, 4, 5].map((n) => getSeatAtPick(n, 3))).toEqual([
-      0, 1, 2, 2, 1, 0,
-    ]);
-  });
-  it("is the inverse of getPickNumber", () => {
-    for (const seats of [1, 2, 3, 5]) {
-      for (let round = 1; round <= 4; round++) {
-        for (let seat = 0; seat < seats; seat++) {
-          expect(getSeatAtPick(getPickNumber(round, seat, seats), seats)).toBe(
-            seat,
-          );
-        }
-      }
-    }
   });
 });
 

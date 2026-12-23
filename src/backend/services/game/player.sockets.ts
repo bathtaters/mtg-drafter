@@ -15,10 +15,7 @@ import {
 import { checkBanOrLock } from "./game.services";
 import { getHasViewed, setWatcher } from "./log.services";
 import { handleBotPicks } from "./game.sockets";
-import {
-  isRotoNamespace,
-  resetAutopick,
-} from "backend/services/roto/roto.sockets";
+import { resetAutopick } from "backend/services/roto/roto.sockets";
 import { clearQueue } from "backend/services/roto/roto.queue.services";
 import { gameIsEnded } from "components/game/shared/game.utils";
 import validation from "types/game.validation";
@@ -91,8 +88,9 @@ export default function addPlayerListeners(
       if (!player?.id) throw new Error("Player not found");
 
       // Clean up for Rotisserie
-      if (await isRotoNamespace(io)) {
+      if (socket.data.isRoto) {
         await clearQueue(playerId);
+        player.queue = []; // (Don't send the old occupant's private queue)
         await resetAutopick(io, game.id, playerId);
       }
 
