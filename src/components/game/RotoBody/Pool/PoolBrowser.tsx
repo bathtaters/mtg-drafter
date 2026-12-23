@@ -19,6 +19,7 @@ import {
 import type { PoolBoard } from "../pool.controller";
 import type { RotoController } from "../roto.controller";
 import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
+import { QueueBadge } from "../CardLine";
 import PoolFilterBar from "./PoolFilterBar";
 import PoolList from "./PoolList";
 
@@ -81,8 +82,8 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
               </button>
               <ToggleSwitch
                 label="Hide taken"
-                value={filters.hideTaken}
-                setValue={(hideTaken) => roto.setFilters({ hideTaken })}
+                value={roto.hideTaken}
+                setValue={roto.setHideTaken}
                 wrapperClass="gap-2 py-0"
                 className="toggle-secondary toggle-sm"
               />
@@ -115,6 +116,8 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
         </>
       }
     >
+      {/* Clicking the background lets go of the selected card */}
+      <div onClick={roto.deselect}>
       {view === "list" ? (
         <PoolList
           cards={roto.visible}
@@ -122,6 +125,8 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           selectedId={selectedId}
           preview={roto.previewCard}
           cardOptions={cardOptions}
+          queuedAs={seat?.queuedAs}
+          isMyTurn={roto.isMyTurn}
           onCardClick={seat?.clickPoolCard}
           onHover={roto.setHoverId}
         />
@@ -130,23 +135,33 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           {!roto.visible.length ? (
             <NoMatches />
           ) : (
-            roto.visible.map(({ id, foil, card, playerId }) => (
-              <Card
-                key={id}
-                card={card}
-                isFoil={foil}
-                showImage={cardOptions.showArt}
-                className={`w-card h-card text-card ${playerId ? "opacity-40" : ""}`}
-                container={TabLabels.pack}
-                isSelected={selectedId === id}
-                onClick={
-                  playerId || !seat
-                    ? undefined
-                    : (ev) => seat.clickPoolCard(id, ev)
-                }
-                pickInfo={roto.pickInfo[id]}
-              />
-            ))
+            roto.visible.map(({ id, foil, card, playerId }) => {
+              const queued = seat?.queuedAs.get(id);
+              return (
+                <div key={id} className="relative">
+                  <Card
+                    card={card}
+                    isFoil={foil}
+                    showImage={cardOptions.showArt}
+                    className={`w-card h-card text-card ${playerId ? "opacity-40" : ""}`}
+                    container={TabLabels.pack}
+                    isSelected={selectedId === id}
+                    selectedClass={roto.isMyTurn ? undefined : "bg-primary"}
+                    onClick={
+                      playerId || !seat
+                        ? undefined
+                        : (ev) => seat.clickPoolCard(id, ev)
+                    }
+                    pickInfo={roto.pickInfo[id]}
+                  />
+                  {queued && (
+                    <span className="absolute top-2 left-2 z-30 pointer-events-none">
+                      <QueueBadge {...queued} />
+                    </span>
+                  )}
+                </div>
+              );
+            })
           )}
         </CardsWrapper>
       )}
@@ -156,6 +171,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           onClick={roto.showMore}
         />
       )}
+      </div>
     </CardContainerWrapper>
   );
 }

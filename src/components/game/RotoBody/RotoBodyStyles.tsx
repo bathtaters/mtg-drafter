@@ -179,7 +179,6 @@ export const SeatHeader = ({
     } ${isSelected ? "underline" : ""}`}
     title={isCurrent ? "On the clock" : undefined}
   >
-    {isCurrent && "⏱ "}
     {name}
     {isMine && " (you)"}
   </th>
@@ -191,6 +190,7 @@ export const BoardCellStyle = ({
   isMine,
   title,
   onClick,
+  onHover,
   children,
 }: {
   bgdClass?: string;
@@ -198,11 +198,15 @@ export const BoardCellStyle = ({
   isMine?: boolean;
   title?: string;
   onClick?: MouseEventHandler;
+  /** Pointer entered (true) / left (false) the cell */
+  onHover?: (over: boolean) => void;
   children: ReactNode;
 }) => (
   <td
     title={title}
     onClick={onClick}
+    onMouseEnter={onHover && (() => onHover(true))}
+    onMouseLeave={onHover && (() => onHover(false))}
     className={`align-top p-1 ${onClick ? "cursor-pointer" : ""}`}
   >
     <div

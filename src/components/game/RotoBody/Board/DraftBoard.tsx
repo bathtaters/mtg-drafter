@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BasicPlayer, CardOptions, GameCardFull } from "types/game";
 import type { RotoPick, RotoState } from "types/roto";
 import { TabLabels } from "types/game";
@@ -32,7 +32,17 @@ export default function DraftBoard({
   cardOptions,
 }: Props) {
   const [seatId, setSeatId] = useState<string>();
-  const [previewId, setPreviewId] = useState<string>();
+  // Hovering previews a card; clicking one keeps it up until it's clicked again
+  const [hoverId, setHoverId] = useState<string>();
+  const [latchedId, setLatchedId] = useState<string>();
+
+  useEffect(() => {
+    if (!latchedId) return;
+    const onKey = (ev: KeyboardEvent) =>
+      ev.key === "Escape" && setLatchedId(undefined);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [latchedId]);
 
   const board = useMemo(
     () => buildBoard(players, picks, roundCount),
@@ -49,7 +59,7 @@ export default function DraftBoard({
           }),
     [seatId, picks, cards],
   );
-  const preview = previewId ? cards.get(previewId) : undefined;
+  const preview = cards.get(latchedId ?? hoverId ?? "");
   const currentPick = state.picksMade + 1;
 
   return (
@@ -89,7 +99,19 @@ export default function DraftBoard({
                     isCurrent={isCurrent}
                     isMine={playerId === selfId}
                     title={card ? card.card.name : `Pick #${n}`}
-                    onClick={card ? () => setPreviewId(pick.cardId) : undefined}
+                    onClick={
+                      card
+                        ? () =>
+                            setLatchedId((cur) =>
+                              cur === pick.cardId ? undefined : pick.cardId,
+                            )
+                        : undefined
+                    }
+                    onHover={
+                      card
+                        ? (over) => setHoverId(over ? pick.cardId : undefined)
+                        : undefined
+                    }
                   >
                     <span className="opacity-50 mr-1">{`#${n}`}</span>
                     {card
@@ -106,16 +128,15 @@ export default function DraftBoard({
       </BoardScroller>
 
       {preview && (
-        <BoardSection title="Card">
+        <div className="fixed bottom-4 left-4 z-40 pointer-events-none">
           <Card
             card={preview.card}
             isFoil={preview.foil}
             showImage={cardOptions.showArt}
             className="w-card h-card text-card"
             container={TabLabels.pack}
-            onClick={() => setPreviewId(undefined)}
           />
-        </BoardSection>
+        </div>
       )}
 
       {seat && (

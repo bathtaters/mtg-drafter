@@ -7,6 +7,8 @@ import {
   moveInSlot,
   cleanQueue,
   isPrimary,
+  toggleInQueue,
+  indexQueue,
 } from "components/game/RotoBody/Queue/queue.utils";
 import { rotoLimits } from "assets/constants";
 
@@ -149,5 +151,24 @@ describe("cleanQueue", () => {
       "A",
       "B",
     ]);
+  });
+});
+
+describe("toggleInQueue", () => {
+  it("queues a card that isn't a pick", () => {
+    expect(toggleInQueue(q(), "D")).toEqual(addToQueue(q(), "D"));
+  });
+  it("removes a card that is a pick, keeping the others in order", () => {
+    expect(toggleInQueue(q(), "B").map(({ card }) => card)).toEqual(["A", "C"]);
+  });
+});
+
+describe("indexQueue", () => {
+  it("numbers picks and backups, preferring the pick", () => {
+    const index = indexQueue([...q(), { card: "a1", backups: [] }]);
+    expect(index.get("A")).toEqual({ slot: 1, backup: undefined });
+    expect(index.get("a2")).toEqual({ slot: 1, backup: 2 });
+    expect(index.get("a1")).toEqual({ slot: 4, backup: undefined });
+    expect(index.get("zzz")).toBeUndefined();
   });
 });

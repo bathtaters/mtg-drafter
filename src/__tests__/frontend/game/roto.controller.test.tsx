@@ -194,3 +194,8 @@ describe("setQueue emitter", () => {
     expect(local.setQueue).not.toHaveBeenCalled();
   });
 });
+
+describe("pool selection", () => {
+  it.todo("keeps the preview on a clicked card until it is clicked again");
+  it.todo("double-click picks on your turn and toggles the queue otherwise");
+});

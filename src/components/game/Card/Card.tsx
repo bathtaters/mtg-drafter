@@ -24,6 +24,8 @@ type Props = {
   isFoil?: boolean;
   container: TabLabels;
   isSelected?: boolean;
+  /** Background of the selection frame (default: the pick color) */
+  selectedClass?: string;
   isHighlighted?: boolean;
   showImage?: boolean;
   onClick?: MouseEventHandler;
@@ -36,6 +38,7 @@ export default function Card({
   card,
   isFoil,
   isSelected,
+  selectedClass,
   isHighlighted,
   container,
   showImage,
@@ -62,6 +65,7 @@ export default function Card({
   return (
     <CardWrapper
       isSelected={isSelected}
+      selectedClass={selectedClass}
       isHighlighted={isHighlighted}
       isFoil={isFoil}
       direction={direction}

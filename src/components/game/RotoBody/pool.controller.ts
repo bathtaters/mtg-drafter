@@ -8,8 +8,9 @@ import type {
   PickInfo,
 } from "types/game";
 import type { RotoClockState, RotoPick } from "types/roto";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTimer } from "components/base/libs/hooks";
+import { useLocalStorage } from "components/base/libs/storage";
 import { packSort, sortKeys } from "components/base/services/cardSort.services";
 import { getRotoState, getPicksUntil } from "../shared/roto.utils";
 import { getTurnSummary } from "./turn.utils";
@@ -50,7 +51,9 @@ export default function usePoolBoard({
   sort,
 }: PoolBoardArgs) {
   const [filters, updateFilters] = useState<PoolFilters>(defaultPoolFilters);
-  const [view, updateView] = useState<PoolView>("list");
+  // (Remembered between visits, like the card toolbar settings)
+  const [hideTaken, setHideTaken] = useLocalStorage<boolean>("rotoHideTaken");
+  const [view, updateView] = useLocalStorage<PoolView>("rotoPoolView");
   const [pages, setPages] = useState(1);
   const [selectedId, setSelectedId] = useState<GameCard["id"]>();
   const [hoverId, setHoverId] = useState<GameCard["id"]>();
@@ -96,10 +99,10 @@ export default function usePoolBoard({
   );
   const sorted = useMemo(
     () =>
-      filterPool(pool, filters).toSorted((a, b) =>
+      filterPool(pool, { ...filters, hideTaken }).toSorted((a, b) =>
         packSort[sort ?? sortKeys[0]](a.card, b.card),
       ),
-    [pool, filters, sort],
+    [pool, filters, hideTaken, sort],
   );
   const visible = useMemo(
     () => sorted.slice(0, pages * POOL_PAGE_SIZE[view]),
@@ -126,22 +129,43 @@ export default function usePoolBoard({
     setPages(1);
     setHoverId(undefined);
   }, []);
+  const toggleHideTaken = useCallback(
+    (hide: boolean) => {
+      setHideTaken(hide);
+      setPages(1);
+      setHoverId(undefined);
+    },
+    [setHideTaken],
+  );
   const clearFilters = useCallback(() => {
     updateFilters(defaultPoolFilters);
     setPages(1);
     setHoverId(undefined);
   }, []);
-  const setView = useCallback((next: PoolView) => {
-    updateView(next);
-    setPages(1);
-    setHoverId(undefined);
-  }, []);
+  const setView = useCallback(
+    (next: PoolView) => {
+      updateView(next);
+      setPages(1);
+      setHoverId(undefined);
+    },
+    [updateView],
+  );
   const showMore = useCallback(() => setPages((count) => count + 1), []);
 
   const selected = useMemo(
     () => pool.find(({ id, playerId }) => id === selectedId && !playerId),
     [pool, selectedId],
   );
+  const deselect = useCallback(() => setSelectedId(undefined), []);
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (ev: KeyboardEvent) =>
+      ev.key === "Escape" &&
+      !(ev.target instanceof HTMLElement && ev.target.matches("input, select")) &&
+      deselect();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected, deselect]);
 
   return {
     state,
@@ -161,6 +185,8 @@ export default function usePoolBoard({
     filters,
     setFilters,
     clearFilters,
+    hideTaken,
+    setHideTaken: toggleHideTaken,
     activeFilters: countActiveFilters(filters),
     filtersOpen,
     setFiltersOpen,
@@ -169,8 +195,10 @@ export default function usePoolBoard({
     pickInfo,
     selected,
     setSelectedId,
+    deselect,
     setHoverId,
-    previewCard: poolById.get(hoverId ?? "") ?? selected,
+    // A selected card stays previewed (hovering doesn't move it); click again to release
+    previewCard: selected ?? poolById.get(hoverId ?? ""),
   };
 }
 

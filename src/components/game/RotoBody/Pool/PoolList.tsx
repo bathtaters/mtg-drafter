@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import { TabLabels } from "types/game";
 import Card from "../../Card/Card";
-import CardLine from "../CardLine";
+import CardLine, { type QueuedAs } from "../CardLine";
 import { NoMatches } from "../RotoBodyStyles";
 
 type Props = {
@@ -12,6 +12,10 @@ type Props = {
   /** The card shown in the preview panel (hovered, else selected) */
   preview?: GameCardFull;
   cardOptions: CardOptions;
+  /** Where cards sit in the player's queue */
+  queuedAs?: Map<string, QueuedAs>;
+  /** It's the player's turn: selecting a card means picking it (else queueing it) */
+  isMyTurn?: boolean;
   /** Only given to players (spectators can't select cards) */
   onCardClick?: (id: string, ev: MouseEvent) => void;
   onHover: (id?: string) => void;
@@ -31,6 +35,8 @@ export default function PoolList({
   selectedId,
   preview,
   cardOptions,
+  queuedAs,
+  isMyTurn,
   onCardClick,
   onHover,
 }: Props) {
@@ -58,7 +64,9 @@ export default function PoolList({
                 }
                 className={`w-full flex items-center gap-2 px-2 py-1 rounded text-left ${
                   selectedId === id
-                    ? "bg-secondary/30"
+                    ? isMyTurn
+                      ? "bg-secondary/30"
+                      : "bg-primary/30"
                     : "hover:bg-base-content/10"
                 } ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : "cursor-default"}`}
               >
@@ -71,6 +79,7 @@ export default function PoolList({
                   card={card}
                   taken={taken}
                   takenBy={`${info?.name ?? ""}${info?.pick ? ` #${info.pick}` : ""}`}
+                  queued={queuedAs?.get(id)}
                 />
               </button>
             </li>
@@ -92,7 +101,7 @@ export default function PoolList({
           />
         ) : (
           <div className="w-card h-card text-card italic opacity-50 flex items-center justify-center text-center p-4">
-            Hover or select a card to preview it
+            Hover a card to preview it; click to keep it
           </div>
         )}
       </aside>

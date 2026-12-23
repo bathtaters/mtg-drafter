@@ -3,14 +3,20 @@ import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type { MouseEvent } from "react";
 import type { BasicPlayer, PickCard, SwapCard, Board } from "types/game";
 import type { QueueSlot } from "types/roto";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotoTabs } from "types/roto";
 import useNotification from "components/base/libs/notifications";
 import { useTabController } from "../GameBody/pick.controller";
 import useCardClick from "../shared/cardClick.hook";
 import { resolveQueue } from "../shared/roto.utils";
 import usePoolBoard, { type PoolBoardArgs } from "./pool.controller";
-import { addBackup, addToQueue, isPrimary } from "./Queue/queue.utils";
+import {
+  addBackup,
+  addToQueue,
+  indexQueue,
+  isPrimary,
+  toggleInQueue,
+} from "./Queue/queue.utils";
 
 const PICK_COOLDOWN_MS = 500;
 
@@ -69,11 +75,6 @@ export default function useRotoController({
     makePick(selected.id);
   }, [selected, makePick, notify]);
 
-  const clickPoolCard = useCardClick(
-    selected?.id,
-    setSelectedId,
-    useCallback(() => canAct && clickPick(), [canAct, clickPick]),
-  );
 
   const clickBoardCard = useCallback(
     (cardBoard: Board) => (id: GameCard["id"], ev: MouseEvent) => {
@@ -98,6 +99,20 @@ export default function useRotoController({
     [queue, isTaken],
   );
 
+  const queuedAs = useMemo(() => indexQueue(queue), [queue]);
+
+  // The queue entry picked in the queue panel (kept by its card, so it lets
+  // go when the entry is picked, removed or promoted)
+  const [slotCard, setSlotCard] = useState<GameCard["id"]>();
+  const selectedSlot = queue.findIndex(({ card }) => card === slotCard);
+  const selectSlot = useCallback(
+    (slotIdx: number) =>
+      setSlotCard((cur) =>
+        queue[slotIdx]?.card === cur ? undefined : queue[slotIdx]?.card,
+      ),
+    [queue],
+  );
+
   const queueSelected = useCallback(() => {
     if (!selected)
       return notify({ message: "Select a card to queue.", theme: "error" });
@@ -112,8 +127,9 @@ export default function useRotoController({
     setQueue(next);
   }, [selected, queue, setQueue, notify]);
 
+  /** Back up the given queue entry (default: the one picked in the queue, else the last) */
   const backupSelected = useCallback(
-    (slotIdx: number) => {
+    (slotIdx = selectedSlot >= 0 ? selectedSlot : queue.length - 1) => {
       if (!selected)
         return notify({ message: "Select a card first.", theme: "error" });
       const next = addBackup(queue, slotIdx, selected.id);
@@ -124,7 +140,25 @@ export default function useRotoController({
         });
       setQueue(next);
     },
-    [selected, queue, setQueue, notify],
+    [selected, queue, selectedSlot, setQueue, notify],
+  );
+
+  // Double-click: pick the card on your turn, otherwise add it to / remove it from the queue
+  const doubleClickCard = useCallback(
+    (cardId: GameCard["id"]) => {
+      if (isMyTurn) return canAct && makePick(cardId);
+      const next = toggleInQueue(queue, cardId);
+      if (next === queue)
+        return notify({ message: "Your queue is full.", theme: "info" });
+      setQueue(next);
+    },
+    [isMyTurn, canAct, makePick, queue, setQueue, notify],
+  );
+  const clickPoolCard = useCardClick(
+    selected?.id,
+    setSelectedId,
+    doubleClickCard,
+    true,
   );
 
   const pickFromQueue = useCallback(() => {
@@ -164,6 +198,9 @@ export default function useRotoController({
     clickPick,
     clickPoolCard,
     clickBoardCard,
+    queuedAs,
+    selectedSlot,
+    selectSlot,
     queueSelected,
     backupSelected,
     pickFromQueue,

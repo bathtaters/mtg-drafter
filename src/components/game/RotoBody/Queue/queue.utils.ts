@@ -22,6 +22,33 @@ export function addToQueue(slots: QueueSlot[], cardId: string): QueueSlot[] {
   return [...slots, { card: cardId, backups: [] }];
 }
 
+/** Remove the card's pick from the queue if it's there, else queue it. */
+export function toggleInQueue(
+  slots: QueueSlot[],
+  cardId: string,
+): QueueSlot[] {
+  return isPrimary(slots, cardId)
+    ? slots.filter(({ card }) => card !== cardId)
+    : addToQueue(slots, cardId);
+}
+
+/** Where each queued card sits: its pick number, and its backup number
+ *  (1-based) when it's a backup. A card that's a pick shows as the pick. */
+export function indexQueue(slots: QueueSlot[]) {
+  const index = new Map<string, { slot: number; backup?: number }>();
+  slots.forEach((slot, slotIdx) =>
+    slotCards(slot).forEach((cardId, cardIdx) => {
+      const prev = index.get(cardId);
+      if (!prev || (prev.backup && !cardIdx))
+        index.set(cardId, {
+          slot: slotIdx + 1,
+          backup: cardIdx || undefined,
+        });
+    }),
+  );
+  return index;
+}
+
 /** Add a card as a backup of an existing pick. A card can back up many picks
  *  (and also be a pick itself), but only once per slot. */
 export function addBackup(
