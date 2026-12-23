@@ -196,6 +196,6 @@ describe("setQueue emitter", () => {
 });
 
 describe("pool selection", () => {
-  it.todo("keeps the preview on a clicked card until it is clicked again");
+  it.todo("keeps the preview on the selected card until the background or Esc releases it");
   it.todo("double-click picks on your turn and toggles the queue otherwise");
 });

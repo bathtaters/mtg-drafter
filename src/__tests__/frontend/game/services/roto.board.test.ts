@@ -1,6 +1,7 @@
 import {
   filterPool,
   matchesText,
+  parseSearch,
   countActiveFilters,
   defaultPoolFilters,
   toggleOption,
@@ -42,6 +43,28 @@ describe("matchesText", () => {
       true,
     );
     expect(matchesText(card({ name: "Lim-Dul's Vault" }), "dûl")).toBe(true);
+  });
+});
+
+describe("search syntax", () => {
+  it("keeps quoted phrases together", () => {
+    expect(parseSearch('t:creature "enters the battlefield"')).toEqual([
+      { field: "type", value: "creature" },
+      { field: undefined, value: "enters the battlefield" },
+    ]);
+  });
+  it("treats an unfinished quote as quoting to the end", () => {
+    expect(parseSearch('o:"3 dam')).toEqual([{ field: "text", value: "3 dam" }]);
+  });
+  it("limits a term to one field", () => {
+    expect(matchesText(card(), "name:instant")).toBe(false);
+    expect(matchesText(card(), "t:instant")).toBe(true);
+    expect(matchesText(card(), "o:damage n:bolt")).toBe(true);
+    expect(matchesText(card(), "o:instant")).toBe(false);
+  });
+  it("matches a quoted phrase only as written", () => {
+    expect(matchesText(card(), '"3 damage"')).toBe(true);
+    expect(matchesText(card(), '"damage 3"')).toBe(false);
   });
 });
 

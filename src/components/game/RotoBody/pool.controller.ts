@@ -115,12 +115,12 @@ export default function usePoolBoard({
   );
   const pickInfo = useMemo(() => {
     const numbers = new Map(picks.map(({ cardId, n }) => [cardId, n]));
-    return visible.reduce<PickInfo>((info, { id, playerId }) => {
+    return pool.reduce<PickInfo>((info, { id, playerId }) => {
       if (playerId)
         info[id] = { name: owners.get(playerId), pick: numbers.get(id) };
       return info;
     }, {});
-  }, [visible, picks, owners]);
+  }, [pool, picks, owners]);
 
   // Changing what's listed also resets the page and the hover preview (which
   // would otherwise stay stuck on a row that is no longer under the pointer)

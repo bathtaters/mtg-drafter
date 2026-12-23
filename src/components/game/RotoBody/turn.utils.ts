@@ -51,3 +51,18 @@ export function getTurnSummary(
     isMine,
   };
 }
+
+/** The status on one line for the game header (empty before the start and after the end). */
+export function getTurnLabel(
+  state: RotoState,
+  roundCount: number,
+  currentName: string | null | undefined,
+  isMine: boolean,
+  currentAutopick = false,
+) {
+  if (!state.started || state.ended) return "";
+  const who = isMine
+    ? "You're on the clock!"
+    : `${currentName || "A player"} is on the clock`;
+  return `Round ${state.round}/${roundCount} · Pick ${state.picksMade + 1}/${state.picksTotal} · ${who}${currentAutopick ? " (autopick)" : ""}`;
+}

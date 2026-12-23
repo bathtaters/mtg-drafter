@@ -4,10 +4,7 @@ import ModalWrapper, { ModalButton } from "components/base/common/Modal";
 import Loader from "components/base/Loader";
 import Moderation from "./HostModeration";
 import PlayerEntry from "./PlayerEntry";
-import RotoOrderControls, {
-  AutopickControls,
-  ForcePickButton,
-} from "./RotoOrderControls";
+import RotoOrderControls, { ForcePickButton } from "./RotoOrderControls";
 import PasswordForm from "components/base/common/FormElements/PasswordForm";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import {
@@ -156,12 +153,6 @@ export default function HostModal({
               shuffleOrder={roto.shuffleOrder}
             />
           )}
-          {roto && (
-            <AutopickControls
-              players={players}
-              setAutopick={roto.setAutopick}
-            />
-          )}
           <PlayersWrapper>
             {players.map((player) => (
               <PlayerEntry
@@ -171,6 +162,7 @@ export default function HostModal({
                 renamePlayer={renamePlayer}
                 setStatus={setStatus}
                 setHost={setHost}
+                setAutopick={roto?.setAutopick}
               />
             ))}
           </PlayersWrapper>

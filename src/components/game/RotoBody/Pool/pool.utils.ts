@@ -2,7 +2,7 @@
 
 /** Within one group, selected options are OR'd; groups are AND'd. */
 export type PoolFilters = {
-  /** Space-separated words; every word must appear in the name, type line or rules text */
+  /** Words, "quoted phrases" and name:/type:/text: terms; every term must match (see parseSearch) */
   text: string;
   /** Hide cards that have already been picked */
   hideTaken: boolean;
@@ -69,34 +69,72 @@ const COMBINING_MARKS = /[\u0300-\u036f]/g;
 const normalize = (text: string) =>
   text.normalize("NFD").replace(COMBINING_MARKS, "").toLowerCase();
 
-const haystacks = new WeakMap<object, string>();
+type Fields = { name: string; type: string; text: string; all: string };
+const haystacks = new WeakMap<object, Fields>();
 
-/** All searchable text of a card (name, type line, rules text, other faces). */
-export function getSearchText(card: Searchable): string {
+/** The searchable text of a card by field (other faces included). */
+export function getSearchText(card: Searchable): Fields {
   const cached = haystacks.get(card);
-  if (cached !== undefined) return cached;
+  if (cached) return cached;
 
-  const text = normalize(
-    [
-      card.name,
-      card.flavorName,
-      card.faceName,
-      card.type,
-      card.text,
-      ...(card.otherFaces ?? []).map(({ card: face }) => getSearchText(face)),
-    ]
-      .filter(Boolean)
-      .join("\n"),
+  const faces = (card.otherFaces ?? []).map(({ card: face }) =>
+    getSearchText(face),
   );
-  haystacks.set(card, text);
-  return text;
+  const join = (own: (string | null | undefined)[], other: string[]) =>
+    normalize([...own, ...other].filter(Boolean).join("\n"));
+  const fields = {
+    name: join(
+      [card.name, card.flavorName, card.faceName],
+      faces.map(({ name }) => name),
+    ),
+    type: join([card.type], faces.map(({ type }) => type)),
+    text: join([card.text], faces.map(({ text }) => text)),
+  };
+  const found = {
+    ...fields,
+    all: [fields.name, fields.type, fields.text].join("\n"),
+  };
+  haystacks.set(card, found);
+  return found;
+}
+
+const searchFields = {
+  name: "name",
+  n: "name",
+  type: "type",
+  t: "type",
+  text: "text",
+  o: "text",
+  oracle: "text",
+} as const;
+
+/** Split a search into terms. Words are separate terms (all must match), a
+ *  "quoted phrase" is one, and `name:`/`type:`/`text:` (or `n:`/`t:`/`o:`)
+ *  limit a term to that field, e.g. `t:creature o:"enters the battlefield"`. */
+export function parseSearch(text: string) {
+  const terms: { field?: "name" | "type" | "text"; value: string }[] = [];
+  for (const [, prefix, quoted, word] of text.matchAll(
+    /(?:([a-z]+):)?(?:"([^"]*)(?:"|$)|(\S+))/gi,
+  )) {
+    const field = prefix
+      ? searchFields[prefix.toLowerCase() as keyof typeof searchFields]
+      : undefined;
+    // (An unknown prefix is just part of the word)
+    const value = normalize(
+      (prefix && !field ? `${prefix}:` : "") + (quoted ?? word ?? ""),
+    ).trim();
+    if (value) terms.push({ field, value });
+  }
+  return terms;
 }
 
 export const matchesText = (card: Searchable, text: string) => {
-  const words = normalize(text).split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
+  const terms = parseSearch(text);
+  if (!terms.length) return true;
   const haystack = getSearchText(card);
-  return words.every((word) => haystack.includes(word));
+  return terms.every(({ field, value }) =>
+    haystack[field ?? "all"].includes(value),
+  );
 };
 
 const mainTypes = new Set<string>(typeOptions.filter((t) => t !== "Other"));

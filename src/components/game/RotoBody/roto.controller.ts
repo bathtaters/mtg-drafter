@@ -132,6 +132,8 @@ export default function useRotoController({
     (slotIdx = selectedSlot >= 0 ? selectedSlot : queue.length - 1) => {
       if (!selected)
         return notify({ message: "Select a card first.", theme: "error" });
+      if (!queue[slotIdx])
+        return notify({ message: "Queue a pick to back up first.", theme: "info" });
       const next = addBackup(queue, slotIdx, selected.id);
       if (next === queue)
         return notify({
@@ -154,11 +156,14 @@ export default function useRotoController({
     },
     [isMyTurn, canAct, makePick, queue, setQueue, notify],
   );
+  // Same clicks as the booster pack: click selects, double-click acts on the selected card
   const clickPoolCard = useCardClick(
     selected?.id,
     setSelectedId,
-    doubleClickCard,
-    true,
+    useCallback(
+      () => selected && doubleClickCard(selected.id),
+      [selected, doubleClickCard],
+    ),
   );
 
   const pickFromQueue = useCallback(() => {
@@ -206,6 +211,7 @@ export default function useRotoController({
     pickFromQueue,
     isTaken,
     nextQueuedCard: nextQueued?.card,
+    backupDefault: selectedSlot >= 0 ? selectedSlot : queue.length - 1,
     backupTargets: queue.map(
       ({ card }) => poolById.get(card)?.card.name ?? "Card",
     ),

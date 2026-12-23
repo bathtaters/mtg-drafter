@@ -48,6 +48,7 @@ export default function CardToolbar(props: ToolbarProps) {
             />
           </CardArtWrapper>
         </ToolbarContainer>
+        {props.children}
       </ToolbarCollapse>
     </>
   );

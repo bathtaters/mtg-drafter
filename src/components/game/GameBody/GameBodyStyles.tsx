@@ -69,15 +69,17 @@ export const TabStyle = ({
   label,
   badge,
   isSelected,
+  className = "",
   onClick,
 }: {
   label: string;
   badge?: string;
   isSelected?: boolean;
+  className?: string;
   onClick?: MouseEventHandler;
 }) => (
   <div
-    className={`indicator flex-nowrap tab ${primaryTabs.includes(label) ? " tab-secondary" : " tab-primary"}${isSelected ? " tab-active" : ""}`}
+    className={`indicator flex-nowrap tab ${primaryTabs.includes(label) ? " tab-secondary" : " tab-primary"}${isSelected ? " tab-active" : ""} ${className}`}
     onClick={onClick}
   >
     {containerIcon[label as keyof typeof containerIcon]}

@@ -9,6 +9,7 @@ import CardIcon from "components/svgs/CardIcon";
 import PackIcon from "components/svgs/PackIcon";
 import { camelToTitle } from "components/base/services/common.services";
 import BotIcon from "components/svgs/BotIcon";
+import TimerIcon from "components/svgs/TimerIcon";
 
 const statsIcon = { pick: CardIcon, holding: PackIcon };
 
@@ -32,6 +33,14 @@ export const BotMarker = () => (
     data-tip="Bot"
   >
     <BotIcon className="fill-current stroke-current opacity-70 h-4 md:h-5 w-auto" />
+  </span>
+);
+export const ClockMarker = () => (
+  <span
+    className="inline-block mr-1 tooltip tooltip-left"
+    data-tip="On the clock"
+  >
+    <TimerIcon className="fill-secondary animate-pulse h-4 md:h-5 w-auto" />
   </span>
 );
 export const HostMarker = () => (

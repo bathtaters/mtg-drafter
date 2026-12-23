@@ -115,10 +115,13 @@ export type IconType =
   | "player"
   | "kick"
   | "ban"
-  | "unban";
+  | "unban"
+  | "autopick";
 export type SetHost = (hostId: string) => void;
 export type PlayerButtonData = {
   icon: IconType;
   tooltip?: string;
   action?: () => void;
+  /** Shown pressed (e.g. a mode that is on) */
+  active?: boolean;
 };

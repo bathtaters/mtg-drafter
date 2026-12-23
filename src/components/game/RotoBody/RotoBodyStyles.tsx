@@ -32,7 +32,7 @@ export const TurnStripStyle = ({
 // -- POOL -- \\
 
 export const PoolControls = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+  <div className="flex flex-wrap items-center gap-2 pt-3">
     {children}
   </div>
 );
@@ -51,24 +51,27 @@ export const PoolSearch = ({
       ((ev) =>
         onChange(ev.target.value)) as ChangeEventHandler<HTMLInputElement>
     }
-    placeholder="Search name, type or text"
+    placeholder={`Search: words, "a phrase", t:creature, o:flying`}
     aria-label="Search the pool"
-    className="input input-bordered input-secondary input-sm w-full max-w-xs"
+    className="input input-bordered input-secondary input-sm flex-grow max-w-sm"
   />
 );
 
+/** Picking is secondary-colored, queueing primary (the selection follows suit) */
 export const PoolActionButton = ({
   label,
   disabled,
+  queue,
   onClick,
 }: {
   label: string;
   disabled?: boolean;
+  queue?: boolean;
   onClick: MouseEventHandler;
 }) => (
   <button
     type="button"
-    className="btn btn-secondary btn-sm md:btn-md"
+    className={`btn btn-sm md:btn-md ${queue ? "btn-primary" : "btn-secondary"}`}
     disabled={disabled}
     onClick={onClick}
   >
@@ -76,31 +79,50 @@ export const PoolActionButton = ({
   </button>
 );
 
-export const BackupSelect = ({
+/** "Backup for #N Name" plus a menu to back up a different queue entry */
+export const BackupSplitButton = ({
   targets,
+  defaultIdx,
   disabled,
   onSelect,
 }: {
   targets: string[];
+  defaultIdx: number;
   disabled?: boolean;
   onSelect: (slotIdx: number) => void;
 }) => (
-  <select
-    aria-label="Add as a backup for a queued pick"
-    className="select select-bordered select-secondary select-sm max-w-xs"
-    value=""
-    disabled={disabled || !targets.length}
-    onChange={(ev) => ev.target.value !== "" && onSelect(+ev.target.value)}
-  >
-    <option value="" disabled>
-      {targets.length ? "Backup for…" : "Backup for… (queue is empty)"}
-    </option>
-    {targets.map((name, idx) => (
-      <option key={idx} value={idx}>
-        {`${idx + 1}. ${name}`}
-      </option>
-    ))}
-  </select>
+  <span className="join">
+    <button
+      type="button"
+      className="btn btn-primary btn-sm md:btn-md join-item max-w-48 truncate"
+      disabled={disabled || !targets.length}
+      onClick={() => onSelect(defaultIdx)}
+    >
+      {targets.length
+        ? `Backup for #${defaultIdx + 1} ${targets[defaultIdx]}`
+        : "Backup for… (queue is empty)"}
+    </button>
+    <span className="dropdown dropdown-end join-item">
+      <button
+        type="button"
+        tabIndex={0}
+        aria-label="Choose which queued pick to back up"
+        className="btn btn-primary btn-sm md:btn-md rounded-l-none border-l border-primary-content/30 px-2"
+        disabled={disabled || !targets.length}
+      >
+        ▾
+      </button>
+      <ul className="dropdown-content menu menu-sm z-40 w-64 max-h-64 overflow-y-auto flex-nowrap rounded-box bg-base-200 shadow">
+        {targets.map((name, idx) => (
+          <li key={idx}>
+            <a onClick={() => onSelect(idx)} className="truncate block">
+              {`${idx + 1}. ${name}`}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </span>
+  </span>
 );
 
 export const ViewToggle = ({

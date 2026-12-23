@@ -13,6 +13,7 @@ import {
 } from "./GameHeaderStyles";
 import { getPlayerColor } from "../PlayerSidebar/playersidebar.controller";
 import { getRotoState, getUpNextIdx, isRoto } from "../shared/roto.utils";
+import { getTurnLabel } from "../RotoBody/turn.utils";
 import useGameHeader from "./header.controller";
 import { roundCounter } from "assets/strings";
 import { BOT } from "assets/constants";
@@ -63,6 +64,18 @@ export default function GameHeader({
   // Rotisserie has no neighbors to pass to: show who's on the clock and who's next
   const roto = isRoto(game) ? getRotoState(players, game) : undefined;
   const upNextIdx = roto ? getUpNextIdx(roto, players.length) : -1;
+  // Small drafts list every seat; bigger ones just who's up now and next
+  const showAllSeats = !!roto && players.length <= 4;
+  const turnLabel =
+    roto && isRoto(game) && showDetail
+      ? getTurnLabel(
+          roto,
+          game.roundCount,
+          players[roto.currentIdx]?.name,
+          roto.currentIdx === playerIdx,
+          !!players[roto.currentIdx]?.autopick,
+        )
+      : "";
 
   const playerProps = {
     game,
@@ -86,8 +99,10 @@ export default function GameHeader({
       }
       right={
         <RoundCounter
-          label={roundCounter(gameStatus, game, !showDetail)}
+          label={turnLabel || roundCounter(gameStatus, game, !showDetail)}
           status={gameStatus}
+          emphasis={!!turnLabel && roto?.currentIdx === playerIdx}
+          wrap={!!turnLabel}
         />
       }
     >
@@ -114,11 +129,24 @@ export default function GameHeader({
             className={players.length > 1 ? "sm:flex-grow" : "min-w-96"}
           />
 
-          {roto ? (
+          {showAllSeats ? (
+            players.map(
+              (_, idx) =>
+                idx !== playerIdx && (
+                  <HeaderPlayerContainer
+                    key={idx}
+                    idx={idx}
+                    isActive={idx === roto?.currentIdx}
+                    hideStats
+                    {...playerProps}
+                  />
+                ),
+            )
+          ) : roto ? (
             <>
               {roto.currentIdx >= 0 && roto.currentIdx !== playerIdx && (
                 <>
-                  <PlayerSeperator alt="⏱" />
+                  <PlayerSeperator alt="on the clock" isLabel />
                   <HeaderPlayerContainer
                     idx={roto.currentIdx}
                     isActive
@@ -132,7 +160,7 @@ export default function GameHeader({
                 upNextIdx !== playerIdx &&
                 upNextIdx !== roto.currentIdx && (
                   <>
-                    <PlayerSeperator alt="⏭" />
+                    <PlayerSeperator alt="next" isLabel />
                     <HeaderPlayerContainer
                       idx={upNextIdx}
                       hideStats

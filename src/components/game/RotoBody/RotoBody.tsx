@@ -20,11 +20,9 @@ import {
   RoundButton,
   TimerStyle,
 } from "../GameBody/GameBodyStyles";
-import PoolBrowser from "./Pool/PoolBrowser";
+import PoolBrowser, { PoolViewOptions } from "./Pool/PoolBrowser";
 import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
-import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
-import { TurnStripStyle } from "./RotoBodyStyles";
 import useRotoController from "./roto.controller";
 import { getBoard, getGameStatus } from "../shared/game.utils";
 
@@ -77,48 +75,48 @@ export default function RotoBody({
           selectedTab={selectedTab}
           selectTab={roto.selectTab}
           badges={badges}
+          tabClass={{ [RotoTabs.queue]: "lg:hidden" }}
         />
         <CardToolbar
           setCardOptions={roto.setCardOptions}
           clickReload={clickReload}
           notify={notify}
-        />
+        >
+          <div className="flex flex-wrap items-center gap-4 px-2 pb-2">
+            <PoolViewOptions roto={roto} />
+          </div>
+        </CardToolbar>
       </GameBodyHeader>
-
-      <TurnStripStyle
-        {...roto.turn}
-        action={
-          !roto.state.ended && (
-            <span title="Pick automatically (from your queue, else the best card for your colors) after a couple of seconds on the clock">
-              <ToggleSwitch
-                label="Autopick"
-                value={roto.autopick}
-                setValue={roto.toggleAutopick}
-                wrapperClass="gap-2 p-0"
-                className="toggle-sm toggle-accent"
-              />
-            </span>
-          )
-        }
-      />
 
       {clickRoundBtn && (
         <RoundButton onClick={clickRoundBtn} label={getGameStatus(game)} />
       )}
 
-      {selectedTab === RotoTabs.pool ? (
-        <PoolBrowser roto={roto} seat={roto} cardOptions={cardOptions} />
-      ) : selectedTab === RotoTabs.queue ? (
-        <QueuePanel
-          slots={props.queue}
-          cards={roto.poolById}
-          owners={roto.owners}
-          isTaken={roto.isTaken}
-          nextCardId={roto.nextQueuedCard}
-          canPickFromQueue={roto.canAct && !!roto.nextQueuedCard}
-          onChange={props.setQueue}
-          onPickFromQueue={roto.pickFromQueue}
-        />
+      {selectedTab === RotoTabs.pool || selectedTab === RotoTabs.queue ? (
+        // Side by side on wide screens, one tab at a time on narrow ones
+        <div className="flex gap-4 items-start">
+          <div
+            className={`flex-grow min-w-0 ${selectedTab === RotoTabs.queue ? "hidden lg:block" : ""}`}
+          >
+            <PoolBrowser roto={roto} seat={roto} cardOptions={cardOptions} />
+          </div>
+          <div
+            className={`w-full lg:w-1/4 lg:min-w-72 shrink-0 lg:sticky lg:top-4 ${selectedTab === RotoTabs.pool ? "hidden lg:block" : ""}`}
+          >
+            <QueuePanel
+              slots={props.queue}
+              cards={roto.poolById}
+              pickInfo={roto.pickInfo}
+              isTaken={roto.isTaken}
+              nextCardId={roto.nextQueuedCard}
+              canPickFromQueue={roto.canAct && !!roto.nextQueuedCard}
+              selectedSlot={roto.selectedSlot}
+              onSelectSlot={roto.selectSlot}
+              onChange={props.setQueue}
+              onPickFromQueue={roto.pickFromQueue}
+            />
+          </div>
+        </div>
       ) : selectedTab === RotoTabs.board ? (
         <DraftBoard
           players={players}
@@ -140,7 +138,9 @@ export default function RotoBody({
         />
       )}
 
-      {typeof roto.countdown === "number" && (
+      {/* (On your own autopick turn the header says so instead) */}
+      {typeof roto.countdown === "number" &&
+        !(roto.autopick && roto.isMyTurn) && (
         <TimerStyle seconds={roto.countdown} paused={roto.paused} />
       )}
     </GameBodyWrapper>

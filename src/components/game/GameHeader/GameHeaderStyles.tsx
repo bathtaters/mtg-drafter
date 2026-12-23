@@ -89,12 +89,22 @@ export const GameTitle = ({
 export const RoundCounter = ({
   label,
   status,
+  emphasis,
+  wrap,
 }: {
   label: ReactNode;
   status?: GameStatus;
+  /** Highlight the label (e.g. it's your turn) */
+  emphasis?: boolean;
+  /** Allow a long label to wrap */
+  wrap?: boolean;
 }) => (
-  <div className="flex gap-2 justify-self-end items-center opacity-80">
-    <span className="text-xs sm:text-base text-nowrap whitespace-nowrap">
+  <div
+    className={`flex gap-2 justify-self-end items-center ${emphasis ? "text-secondary" : "opacity-80"}`}
+  >
+    <span
+      className={`text-xs sm:text-base ${wrap ? "text-right" : "text-nowrap whitespace-nowrap"}`}
+    >
       {label}
     </span>
     {status && statusIcon[status]}
@@ -142,12 +152,17 @@ export const PlayerSeperator = ({
   passRight,
   bothWays,
   alt = "",
+  isLabel,
 }: {
   passRight?: boolean;
   bothWays?: boolean;
   alt?: string;
+  /** `alt` is a word, not a symbol */
+  isLabel?: boolean;
 }) => (
-  <div className={`text-lg opacity-70 hidden ${alt ? "lg:block" : "sm:block"}`}>
+  <div
+    className={`opacity-70 hidden ${isLabel ? "text-xs uppercase tracking-wide" : "text-lg"} ${alt ? "lg:block" : "sm:block"}`}
+  >
     {bothWays ? "↔" : passRight === undefined ? alt : passRight ? "→" : "←"}
   </div>
 );

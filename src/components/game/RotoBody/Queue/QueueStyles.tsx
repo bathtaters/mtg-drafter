@@ -44,7 +44,9 @@ export const QueueRowStyle = ({
 );
 
 export const RowButtons = ({ children }: { children: ReactNode }) => (
-  <span className="join shrink-0">{children}</span>
+  <span className="join shrink-0" onClick={(ev) => ev.stopPropagation()}>
+    {children}
+  </span>
 );
 
 export const RowButton = ({

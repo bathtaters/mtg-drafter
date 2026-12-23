@@ -8,7 +8,7 @@ import {
 } from "../../CardContainer/CardContainerStyles";
 import { containerIcon } from "../../GameBody/GameBodyStyles";
 import {
-  BackupSelect,
+  BackupSplitButton,
   NoMatches,
   PoolActionButton,
   PoolControls,
@@ -29,6 +29,20 @@ type Props = {
   /** The player's pick / queue controls (spectators just browse) */
   seat?: RotoController;
 };
+
+/** Hide taken cards and list/grid view (players find these under the card toolbar's cog) */
+export const PoolViewOptions = ({ roto }: { roto: PoolBoard }) => (
+  <>
+    <ToggleSwitch
+      label="Hide taken"
+      value={roto.hideTaken}
+      setValue={roto.setHideTaken}
+      wrapperClass="gap-2 py-0"
+      className="toggle-secondary toggle-sm"
+    />
+    <ViewToggle view={roto.view} setView={roto.setView} />
+  </>
+);
 
 /** The card pool: search + filters, list or grid view, and (for players) pick/queue actions. */
 export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
@@ -52,16 +66,6 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                 }
               />
             </span>
-            <span className="flex items-center gap-2">
-              <ViewToggle view={view} setView={roto.setView} />
-              {seat && (
-                <PoolActionButton
-                  label={roto.isMyTurn ? "Pick Card" : "Not your turn"}
-                  disabled={!seat.canPick}
-                  onClick={seat.clickPick}
-                />
-              )}
-            </span>
           </div>
 
           <PoolControls>
@@ -69,25 +73,17 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
               value={filters.text}
               onChange={(text) => roto.setFilters({ text })}
             />
-            <span className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-expanded={roto.filtersOpen}
-                className="btn btn-sm btn-outline btn-secondary"
-                onClick={() => roto.setFiltersOpen((open) => !open)}
-              >
-                {roto.activeFilters > 0
-                  ? `Filters (${roto.activeFilters})`
-                  : "Filters"}
-              </button>
-              <ToggleSwitch
-                label="Hide taken"
-                value={roto.hideTaken}
-                setValue={roto.setHideTaken}
-                wrapperClass="gap-2 py-0"
-                className="toggle-secondary toggle-sm"
-              />
-            </span>
+            <button
+              type="button"
+              aria-expanded={roto.filtersOpen}
+              className="btn btn-sm btn-outline btn-secondary"
+              onClick={() => roto.setFiltersOpen((open) => !open)}
+            >
+              {roto.activeFilters > 0
+                ? `Filters (${roto.activeFilters})`
+                : "Filters"}
+            </button>
+            {!seat && <PoolViewOptions roto={roto} />}
           </PoolControls>
 
           {roto.filtersOpen && (
@@ -102,15 +98,36 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           {seat && (
             <PoolControls>
               <PoolActionButton
+                label={roto.isMyTurn ? "Pick Card" : "Not your turn"}
+                disabled={!seat.canPick}
+                onClick={seat.clickPick}
+              />
+              <PoolActionButton
+                queue
                 label="Add to queue"
                 disabled={!selectedId}
                 onClick={seat.queueSelected}
               />
-              <BackupSelect
+              <BackupSplitButton
                 targets={seat.backupTargets}
+                defaultIdx={seat.backupDefault}
                 disabled={!selectedId}
                 onSelect={seat.backupSelected}
               />
+              {!roto.state.ended && (
+                <span
+                  className="ml-auto"
+                  title="Pick for you from your queue, else the best card for your colors"
+                >
+                  <ToggleSwitch
+                    label="Autopick"
+                    value={roto.autopick}
+                    setValue={seat.toggleAutopick}
+                    wrapperClass="gap-2 p-0"
+                    className="toggle-sm toggle-accent"
+                  />
+                </span>
+              )}
             </PoolControls>
           )}
         </>

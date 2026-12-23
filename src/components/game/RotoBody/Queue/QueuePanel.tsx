@@ -1,4 +1,4 @@
-import type { GameCardFull } from "types/game";
+import type { GameCardFull, PickInfo } from "types/game";
 import type { QueueSlot } from "types/roto";
 import { CardCounter } from "../../CardContainer/CardContainerStyles";
 import { CardContainerWrapper } from "../../CardContainer/CardContainerStyles";
@@ -21,7 +21,12 @@ import { slotCards } from "../../shared/roto.utils";
 type Props = {
   slots: QueueSlot[];
   cards: Map<string, GameCardFull>;
-  owners: Map<string, string | null>;
+  /** Who took each taken card, and at which pick */
+  pickInfo: PickInfo;
+  /** The entry picked in the queue (the next "Backup for" goes to it) */
+  selectedSlot: number;
+  onSelectSlot: (slotIdx: number) => void;
+  className?: string;
   isTaken: (cardId: string) => boolean;
   /** The card that would be picked from the queue right now (if any) */
   nextCardId?: string;
@@ -33,7 +38,10 @@ type Props = {
 export default function QueuePanel({
   slots,
   cards,
-  owners,
+  pickInfo,
+  selectedSlot,
+  onSelectSlot,
+  className,
   isTaken,
   nextCardId,
   canPickFromQueue,
@@ -44,7 +52,8 @@ export default function QueuePanel({
 
   return (
     <CardContainerWrapper
-      isPrimary={false}
+      isPrimary
+      className={className}
       title={
         <>
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -52,7 +61,7 @@ export default function QueuePanel({
               Queue
               <CardCounter text={`${slots.length}`} />
             </span>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <QueueButton
                 primary
                 label={
@@ -76,9 +85,9 @@ export default function QueuePanel({
             </div>
           </div>
           <QueueHelp>
-            Cards here are picked for you, top to bottom, when your timer runs
-            out. If a card is taken, its backups are tried in order. Once a pick
-            is made the whole entry — backups included — is removed.
+            Picked for you, top to bottom, when your timer runs out. A taken
+            card falls back to its backups in order; once a pick is made the
+            whole entry goes. Select an entry to add backups to it.
           </QueueHelp>
         </>
       }
@@ -93,7 +102,10 @@ export default function QueuePanel({
           {slots.map((slot, slotIdx) => (
             <li
               key={`${slotIdx}-${slot.card}`}
-              className="rounded-lg bg-base-300/60 p-2 flex flex-col gap-1"
+              onClick={() => onSelectSlot(slotIdx)}
+              className={`rounded-lg bg-base-300/60 p-2 flex flex-col gap-1 cursor-pointer ${
+                selectedSlot === slotIdx ? "ring-2 ring-primary" : ""
+              }`}
             >
               {slotCards(slot).map((cardId, cardIdx) => {
                 const card = cards.get(cardId);
@@ -114,10 +126,8 @@ export default function QueuePanel({
                     <CardLine
                       card={card?.card}
                       taken={taken}
-                      takenBy={`Taken${
-                        owners.get(card?.playerId ?? "")
-                          ? ` by ${owners.get(card?.playerId ?? "")}`
-                          : ""
+                      takenBy={`${pickInfo[cardId]?.name ?? "Taken"}${
+                        pickInfo[cardId]?.pick ? ` #${pickInfo[cardId]?.pick}` : ""
                       }`}
                     />
                     <RowButtons>

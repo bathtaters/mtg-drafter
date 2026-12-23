@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   BotMarker,
+  ClockMarker,
   HostMarker,
   OppMarker,
   UserMarker,
@@ -82,6 +83,7 @@ export default function PlayerContainerStyle({
           >
             {title}
           </span>
+          {isMini && isActive && <ClockMarker />}
         </div>
 
         {subtitle && (

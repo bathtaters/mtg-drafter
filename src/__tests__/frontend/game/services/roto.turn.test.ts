@@ -1,4 +1,4 @@
-import { getTurnSummary } from "components/game/RotoBody/turn.utils";
+import { getTurnSummary, getTurnLabel } from "components/game/RotoBody/turn.utils";
 import { getRotoState, getPicksUntil } from "components/game/shared/roto.utils";
 
 const game = { round: 1, roundCount: 3 };
@@ -86,5 +86,22 @@ describe("getTurnSummary: autopick", () => {
     expect(getTurnSummary(state(1), 3, "Bob", false, 2).title).toBe(
       "Bob is on the clock",
     );
+  });
+});
+
+describe("getTurnLabel", () => {
+  it("is one line with round, pick and who's up", () => {
+    expect(getTurnLabel(state(5), 3, "Ann", false)).toBe(
+      "Round 2/3 · Pick 6/12 · Ann is on the clock",
+    );
+    expect(getTurnLabel(state(0), 3, "Ann", true, true)).toBe(
+      "Round 1/3 · Pick 1/12 · You're on the clock! (autopick)",
+    );
+  });
+  it("is empty when nothing is on the clock", () => {
+    expect(getTurnLabel(state(12), 3, null, false)).toBe("");
+    expect(
+      getTurnLabel(getRotoState([{ pick: 0 }], { round: 0, roundCount: 3 }), 3, null, false),
+    ).toBe("");
   });
 });

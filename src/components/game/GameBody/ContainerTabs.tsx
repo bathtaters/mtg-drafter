@@ -9,6 +9,8 @@ type Props<Tabs extends string> = {
   selectTab: (tab: Tabs) => void;
   hideTabs?: Tabs[];
   badges?: Partial<Record<Tabs, string>>;
+  /** Extra classes per tab (e.g. to hide one at some screen sizes) */
+  tabClass?: Partial<Record<Tabs, string>>;
 };
 
 export const getTabBadges = (player?: PlayerFull, packCount?: number) =>
@@ -30,6 +32,7 @@ export default function ContainerTabs<Tabs extends string>({
   selectTab,
   hideTabs,
   badges,
+  tabClass,
 }: Props<Tabs>) {
   const visibleTabs = !hideTabs
     ? Object.values(tabs)
@@ -44,6 +47,7 @@ export default function ContainerTabs<Tabs extends string>({
           isSelected={selectedTab === label}
           onClick={() => selectTab(label)}
           badge={badges?.[label]}
+          className={tabClass?.[label]}
         />
       ))}
     </TabsWrapper>
