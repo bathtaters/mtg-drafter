@@ -150,9 +150,7 @@ export default function RotoBody({
         />
       )}
 
-      {/* (On your own autopick turn the header says so instead) */}
-      {typeof roto.countdown === "number" &&
-        !(roto.autopick && roto.isMyTurn) && (
+      {typeof roto.countdown === "number" && (
         <TimerStyle seconds={roto.countdown} paused={roto.paused} />
       )}
     </GameBodyWrapper>

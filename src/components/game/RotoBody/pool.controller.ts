@@ -20,7 +20,7 @@ import {
   filterPool,
   type PoolFilters,
 } from "./Pool/pool.utils";
-import { redTimerSeconds } from "assets/constants";
+import { BOT, redTimerSeconds } from "assets/constants";
 
 /** Cards shown per page of the pool (a grid card is an image, a list row is text). */
 const POOL_PAGE_SIZE = { grid: 60, list: 200 };
@@ -78,10 +78,13 @@ export default function usePoolBoard({
     !!current?.autopick,
   );
 
-  // In autopick mode the clock is only a couple of seconds: no warnings for it
+  // Autopick (and bot) turns only last a couple of seconds: no countdown for them
   const autopick = !!player?.autopick;
+  const currentAutopicks = !!current?.autopick || current?.sessionId === BOT;
   const countdown = useTimer(
-    clock && clock.playerId === current?.id ? clock.at : undefined,
+    clock && clock.playerId === current?.id && !currentAutopicks
+      ? clock.at
+      : undefined,
     game.pause,
     noop,
     isMyTurn && !autopick ? redTimerSeconds : 0,
