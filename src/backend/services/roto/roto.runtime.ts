@@ -1,21 +1,22 @@
 import type { Game, Player } from "@prisma/client";
 import type { GameNamespace } from "backend/controllers/game.socket.d";
 import type { ClaimUpdate } from "types/roto";
+import { BOT } from "assets/constants";
 import prisma from "backend/libs/db";
 import { metrics } from "backend/libs/metrics";
 import {
   RotoError,
   getPickDeadline,
   getRotoPickSeconds,
+  isAutopicking,
 } from "backend/utils/roto/roto.utils";
 import {
   autoPickFor,
   getRotoSnapshot,
   type RotoPickResult,
 } from "./roto.services";
-import { BOT } from "assets/constants";
 
-// Live (in-memory) side of a rotisserie draft: pick timers + bot turns.
+// Live (in-memory) side of a rotisserie draft: pick timers.
 // Stored on globalThis so dev hot-reloads don't orphan running timers.
 
 type Flight = { rerun: boolean; reset: boolean; done: Promise<void> };
@@ -35,8 +36,6 @@ const recoveries = (globalThis.__rotoRecoveries ??= new Map());
 
 /** Wait this long past a deadline so a pick sent right at 0:00 still counts. */
 const GRACE_MS = 1000;
-/** Safety cap on consecutive bot picks in one pass. */
-const MAX_BOT_PICKS = 10_000;
 /** Delays (ms) before re-trying after the engine fails to advance the draft. */
 const RECOVER_DELAYS = [1000, 3000, 10_000, 30_000, 60_000];
 /** Failures this far apart are unrelated: start counting from zero again. */
@@ -82,17 +81,32 @@ async function armTimer(io: GameNamespace, gameId: Game["id"], reset: boolean) {
   if (!game || game.type !== "rotisserie" || !game.current) return;
   const { current } = game;
 
+  // Players on autopick (and bots) pick after a short fixed delay
+  const auto = isAutopicking(current);
+  const autoDeadline = getPickDeadline(
+    game.timerBase,
+    game.pause,
+    undefined,
+    true,
+  );
+
   let deadline = reset ? null : current.timer;
+  if (
+    auto &&
+    deadline != null &&
+    autoDeadline != null &&
+    deadline > autoDeadline
+  )
+    deadline = null;
   if (deadline == null) {
-    deadline = getPickDeadline(game.timerBase, game.pause);
+    deadline = getPickDeadline(game.timerBase, game.pause, undefined, auto);
     if (deadline !== current.timer)
       await prisma.player.update({
         where: { id: current.id },
         data: { timer: deadline == null ? null : BigInt(deadline) },
       });
   }
-  if (deadline == null || game.pause != null || current.sessionId === BOT)
-    return;
+  if (deadline == null || game.pause != null) return;
 
   const handle: NodeJS.Timeout = setTimeout(
     () => void onExpire(io, gameId, current.id, deadline, handle),
@@ -121,24 +135,11 @@ async function onExpire(
       return;
 
     const result = await autoPickFor(playerId);
-    broadcastClaim(io, result, "auto");
+    broadcastClaim(io, result, game.current.sessionId === BOT ? "bot" : "auto");
   } catch (err) {
     return recover(io, gameId, err);
   }
   await continueDraft(io, gameId);
-}
-
-// -- BOTS -- \\
-
-/** While a bot is on the clock, pick for it. */
-async function runBots(io: GameNamespace, gameId: Game["id"]) {
-  for (let i = 0; i < MAX_BOT_PICKS; i++) {
-    const game = await getRotoSnapshot({ id: gameId });
-    if (!game?.current || game.current.sessionId !== BOT || game.pause != null)
-      return;
-
-    broadcastClaim(io, await autoPickFor(game.current.id), "bot");
-  }
 }
 
 // -- COMBINED -- \\
@@ -214,7 +215,6 @@ export function continueDraft(
         const reset = flight.reset;
         flight.rerun = flight.reset = false;
         try {
-          await runBots(io, gameId);
           await armTimer(io, gameId, reset);
         } catch (err) {
           recover(io, gameId, err, reset || flight.reset);
@@ -237,7 +237,7 @@ export async function ensureRunning(io: GameNamespace, gameId: Game["id"]) {
   const game = await getRotoSnapshot({ id: gameId });
   if (!game?.current || game.pause != null) return;
 
-  const botTurn = game.current.sessionId === BOT;
-  const needsTimer = !botTurn && getRotoPickSeconds(game.timerBase) > 0;
-  if (botTurn || needsTimer) await continueDraft(io, gameId);
+  const auto = isAutopicking(game.current);
+  if (getRotoPickSeconds(game.timerBase, auto) > 0)
+    await continueDraft(io, gameId);
 }

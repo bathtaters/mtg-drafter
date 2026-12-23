@@ -5,11 +5,12 @@ import type { RotoClock, RotoPick } from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
 import { shuffle } from "backend/libs/random";
-import { retryDefaults } from "assets/constants";
+import { BOT, retryDefaults } from "assets/constants";
 import { adaptDbPlayer } from "backend/utils/game/game.utils";
 import {
   RotoError,
   getPickDeadline,
+  isAutopicking,
   rowsToSlots,
   slotRowIdsContaining,
 } from "backend/utils/roto/roto.utils";
@@ -95,7 +96,14 @@ const snapshotSelect = {
   pause: true,
   timerBase: true,
   players: {
-    select: { id: true, name: true, sessionId: true, pick: true, timer: true },
+    select: {
+      id: true,
+      name: true,
+      sessionId: true,
+      pick: true,
+      timer: true,
+      autopick: true,
+    },
     orderBy: { index: "asc" as const },
   },
 };
@@ -162,7 +170,7 @@ export const rotoPick = (
             pause: true,
             timerBase: true,
             players: {
-              select: { id: true, pick: true },
+              select: { id: true, pick: true, autopick: true, sessionId: true },
               orderBy: { index: "asc" },
             },
           },
@@ -207,7 +215,12 @@ export const rotoPick = (
 
         // Start the next picker's clock
         const timer = nextPlayerId
-          ? getPickDeadline(game.timerBase, game.pause)
+          ? getPickDeadline(
+              game.timerBase,
+              game.pause,
+              undefined,
+              isAutopicking(players[next.currentIdx]),
+            )
           : null;
         if (nextPlayerId && timer)
           await tx.player.update({
@@ -316,6 +329,61 @@ export async function autoPickFor(
   return rotoPick(playerId, cardId, options);
 }
 
+// -- AUTOPICK MODE -- \\
+
+/** Switch a seat's autopick mode (the pick clock shrinks to a few seconds).
+ *  Bots already pick instantly, so they can't be toggled. */
+export async function setAutopick(
+  playerId: Player["id"],
+  enabled: boolean,
+  {
+    sessionId = null,
+    hostId = null,
+  }: Pick<RotoPickOptions, "sessionId" | "hostId"> = {},
+) {
+  const seat = await prisma.player.findUnique({
+    where: { id: playerId },
+    select: { gameId: true, sessionId: true, autopick: true },
+  });
+  if (!seat) throw new RotoError("Player not found");
+  if (seat.sessionId === BOT) throw new RotoError("Bots always autopick");
+
+  await retry(() =>
+    prisma.$transaction([
+      prisma.player.update({
+        where: { id: playerId },
+        data: { autopick: enabled },
+      }),
+      prisma.logEntry.create({
+        data: {
+          gameId: seat.gameId,
+          playerId,
+          sessionId,
+          hostId,
+          action: "settings",
+          data: JSON.stringify({ autopick: enabled }),
+        },
+      }),
+    ]),
+  );
+  return {
+    id: playerId,
+    gameId: seat.gameId,
+    autopick: enabled,
+    changed: seat.autopick !== enabled,
+  };
+}
+
+/** Turn autopick off when a seat changes hands (the setting belongs to the
+ *  person, like their queue). Returns whether it had been on. */
+export const clearAutopick = (playerId: Player["id"]) =>
+  prisma.player
+    .updateMany({
+      where: { id: playerId, autopick: true },
+      data: { autopick: false },
+    })
+    .then(({ count }) => count > 0);
+
 // -- STARTING & SEAT ORDER -- \\
 
 /** Begin the draft: round 1, every pick counter at 1, first picker's clock set. */
@@ -328,7 +396,7 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
       timerBase: true,
       pause: true,
       players: {
-        select: { id: true, sessionId: true },
+        select: { id: true, sessionId: true, autopick: true },
         orderBy: { index: "asc" },
       },
     },
@@ -340,7 +408,12 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
     throw new RotoError("Every seat must be filled before starting");
 
   const first = game.players[0].id;
-  const timer = getPickDeadline(game.timerBase, game.pause);
+  const timer = getPickDeadline(
+    game.timerBase,
+    game.pause,
+    undefined,
+    isAutopicking(game.players[0]),
+  );
 
   await rotoRetry(() =>
     prisma.$transaction(async (tx) => {

@@ -9,7 +9,14 @@ import {
 } from "../../utils/game/game.utils";
 
 const basicPlayer /* Prisma.Game$playersArgs */ = {
-  select: { id: true, name: true, sessionId: true, pick: true, index: true },
+  select: {
+    id: true,
+    name: true,
+    sessionId: true,
+    pick: true,
+    index: true,
+    autopick: true,
+  },
   orderBy: { index: "asc" as const },
 };
 const basicGame /* Prisma.GameArgs */ = {

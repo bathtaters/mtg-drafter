@@ -6,9 +6,11 @@ import type {
 import prisma, { isDbErr } from "backend/libs/db";
 import {
   autoPickFor,
+  clearAutopick,
   getDraftType,
   getRotoSnapshot,
   rotoPick,
+  setAutopick,
   setOrder,
   shuffleOrder,
   startRoto,
@@ -68,6 +70,41 @@ export async function assertHost(
   if (!game || game.url !== getNsUrl(io)) throw new RotoError("Game not found");
   if (!sessionId || game.hostId !== sessionId)
     throw new RotoError("Only the host can do that");
+}
+
+/** The seat's game id, checked to belong to this namespace's game. */
+async function getSeatGameId(io: GameNamespace, playerId: Player["id"]) {
+  const seat = await prisma.player.findUnique({
+    where: { id: playerId },
+    select: { gameId: true, game: { select: { url: true } } },
+  });
+  if (!seat || seat.game.url !== getNsUrl(io))
+    throw new RotoError("Player not found");
+  return seat.gameId;
+}
+
+/** If this player is on the clock, restart their clock (e.g. after their
+ *  autopick mode changed) and tell clients to fetch the new deadline. */
+async function restartClockIfCurrent(
+  io: GameNamespace,
+  gameId: Game["id"],
+  playerId: Player["id"],
+) {
+  const game = await getRotoSnapshot({ id: gameId });
+  if (game?.current?.id !== playerId) return;
+  await continueDraft(io, gameId, true);
+  io.emit("updateTimer");
+}
+
+/** A seat changed hands: its new occupant starts with autopick off. */
+export async function resetAutopick(
+  io: GameNamespace,
+  gameId: Game["id"],
+  playerId: Player["id"],
+) {
+  if (!(await clearAutopick(playerId))) return;
+  io.emit("updateAutopick", playerId, false);
+  await restartClockIfCurrent(io, gameId, playerId);
 }
 
 // -- HANDLERS CALLED FROM THE SHARED GAME LISTENERS -- \\
@@ -173,6 +210,30 @@ export default function addRotoListeners(
       io.emit("updateOrder", await shuffleOrder(gameId, currentSessionId));
     } catch (err: any) {
       socket.emit("errorMsg", `Error shuffling seats: ${errorText(err)}`);
+    }
+  });
+
+  socket.on("setAutopick", async (playerId, enabled, byHost) => {
+    try {
+      playerId = validation.id.parse(playerId);
+      enabled = validation.bool.parse(enabled);
+      if (!(await isRotoNamespace(io)))
+        throw new RotoError("This is not a rotisserie draft");
+
+      // A player switches their own seat; the host can switch anyone's
+      const gameId = await getSeatGameId(io, playerId);
+      if (byHost) await assertHost(io, gameId, currentSessionId);
+      else await assertOwnSeat(io, playerId, currentSessionId);
+
+      const result = await setAutopick(playerId, enabled, {
+        sessionId: currentSessionId,
+        hostId: byHost ? currentSessionId : null,
+      });
+      io.emit("updateAutopick", playerId, enabled);
+      // A repeated request must not hand out a fresh clock
+      if (result.changed) await restartClockIfCurrent(io, gameId, playerId);
+    } catch (err: any) {
+      socket.emit("errorMsg", `Error setting autopick: ${errorText(err)}`);
     }
   });
 

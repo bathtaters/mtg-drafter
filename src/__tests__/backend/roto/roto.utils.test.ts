@@ -1,5 +1,6 @@
 import {
   getRotoPickSeconds,
+  isAutopicking,
   getPickDeadline,
   rowsToSlots,
   slotRowIdsContaining,
@@ -7,7 +8,12 @@ import {
   RotoError,
 } from "backend/utils/roto/roto.utils";
 import { queueSlots, playerOrder } from "types/roto.validation";
-import { rotoLimits, rotoTimerSeconds } from "assets/constants";
+import {
+  BOT,
+  rotoAutopickSeconds,
+  rotoLimits,
+  rotoTimerSeconds,
+} from "assets/constants";
 
 // 24-char lowercase ids that satisfy cuid2 validation
 const id = (n: number) => `c${String(n).padStart(23, "a")}`;
@@ -131,5 +137,63 @@ describe("validation", () => {
     expect(playerOrder.safeParse([id(1), id(2)]).success).toBe(true);
     expect(playerOrder.safeParse([]).success).toBe(false);
     expect(playerOrder.safeParse(["BAD ID"]).success).toBe(false);
+  });
+});
+
+describe("autopick mode", () => {
+  it("shrinks the pick clock to the short autopick delay", () => {
+    expect(getRotoPickSeconds(3, true)).toBe(rotoAutopickSeconds);
+    expect(getRotoPickSeconds(3, false)).toBe(rotoTimerSeconds[3]);
+    expect(rotoAutopickSeconds).toBeGreaterThan(0);
+    expect(rotoAutopickSeconds).toBeLessThan(rotoTimerSeconds[1]); // shorter than any real timer
+  });
+  it("applies even when the game has no pick timer", () => {
+    expect(getRotoPickSeconds(null, true)).toBe(rotoAutopickSeconds);
+    expect(getRotoPickSeconds(0, true)).toBe(rotoAutopickSeconds);
+    expect(getRotoPickSeconds(0, false)).toBe(0);
+    expect(getRotoPickSeconds(99, true)).toBe(rotoAutopickSeconds);
+  });
+  it("gives a deadline of now + the autopick delay", () => {
+    expect(getPickDeadline(3, null, 1000, true)).toBe(
+      1000 + rotoAutopickSeconds * 1000,
+    );
+    expect(getPickDeadline(null, null, 1000, true)).toBe(
+      1000 + rotoAutopickSeconds * 1000,
+    );
+    expect(getPickDeadline(null, null, 1000, false)).toBeNull();
+  });
+  it("measures from the pause time while paused, like any other deadline", () => {
+    expect(getPickDeadline(1, 500, 99_999, true)).toBe(
+      500 + rotoAutopickSeconds * 1000,
+    );
+  });
+});
+
+describe("isAutopicking", () => {
+  it("is true for a player who switched autopick on", () => {
+    expect(isAutopicking({ autopick: true, sessionId: "someone" })).toBe(true);
+    expect(isAutopicking({ autopick: true })).toBe(true);
+  });
+  it("is true for bots, which are always on autopick", () => {
+    expect(isAutopicking({ autopick: false, sessionId: BOT })).toBe(true);
+    expect(isAutopicking({ sessionId: BOT })).toBe(true);
+  });
+  it("is false for ordinary players and empty seats", () => {
+    expect(isAutopicking({ autopick: false, sessionId: "someone" })).toBe(
+      false,
+    );
+    expect(isAutopicking({ autopick: false, sessionId: null })).toBe(false);
+    expect(isAutopicking({})).toBe(false);
+    expect(isAutopicking({ autopick: null })).toBe(false);
+  });
+  it("puts bots on the same short clock as autopick players, even in an untimed game", () => {
+    const seconds = (
+      seat: Parameters<typeof isAutopicking>[0],
+      timerBase: number | null,
+    ) => getRotoPickSeconds(timerBase, isAutopicking(seat));
+    expect(seconds({ sessionId: BOT }, null)).toBe(rotoAutopickSeconds);
+    expect(seconds({ autopick: true }, 5)).toBe(rotoAutopickSeconds);
+    expect(seconds({ sessionId: "human" }, 5)).toBe(rotoTimerSeconds[5]);
+    expect(seconds({ sessionId: "human" }, null)).toBe(0);
   });
 });

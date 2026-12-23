@@ -4,6 +4,9 @@ CREATE TYPE "DraftType" AS ENUM ('cube', 'booster', 'rotisserie');
 -- AlterTable
 ALTER TABLE "Game" ADD COLUMN "type" "DraftType";
 
+-- AlterTable
+ALTER TABLE "Player" ADD COLUMN "autopick" BOOL NOT NULL DEFAULT false;
+
 -- CreateTable
 -- (Foreign keys and the index are declared inline: CockroachDB 26+ locks a new
 --  table's schema, so separate ALTER TABLE / CREATE INDEX statements would fail.)

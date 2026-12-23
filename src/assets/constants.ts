@@ -54,7 +54,9 @@ export const storageDefaults = Object.freeze({
   // !! If you update the above table, set this to the index of the official rules in timerOptions !! //
   officialRulesIdx = 7, // Fixes timer to match official rules on this timerOptions index (Force pick 4 = 25 sec)
   // Rotisserie: seconds per pick, indexed by Game.timerBase (See strings: rotoTimerText for labels)
-  rotoTimerSeconds = [0, 30, 60, 120, 300, 900, 3600, 24 * 60 * 60];
+  rotoTimerSeconds = [0, 30, 60, 120, 300, 900, 3600, 24 * 60 * 60],
+  // Rotisserie: pick clock (seconds) for a player in "autopick" mode
+  rotoAutopickSeconds = 2;
 
 // Setup validation
 
@@ -102,7 +104,7 @@ const meldDirection: { [setCode: string]: Direction } = {
 export const layoutDirection: {
   [layout in Layout]?: (
     card: CardFull,
-    showImages: boolean
+    showImages: boolean,
   ) => Direction | undefined;
 } = {
   /* Rotate otherFace */

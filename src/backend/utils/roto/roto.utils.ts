@@ -1,6 +1,6 @@
 import type { Game } from "@prisma/client";
 import type { QueueSlot } from "types/roto";
-import { rotoTimerSeconds } from "assets/constants";
+import { BOT, rotoAutopickSeconds, rotoTimerSeconds } from "assets/constants";
 
 export type QueueRow = {
   id: string;
@@ -23,9 +23,17 @@ export class RotoError extends Error {
   }
 }
 
+/** Seats that autopick on the short clock: autopick players & bots. */
+export const isAutopicking = (seat: {
+  autopick?: boolean | null;
+  sessionId?: string | null;
+}) => !!seat.autopick || seat.sessionId === BOT;
+
 /** Seconds allowed per pick for a `Game.timerBase` (0 = no timer). */
-export const getRotoPickSeconds = (timerBase: Game["timerBase"]) =>
-  rotoTimerSeconds[timerBase ?? 0] ?? 0;
+export const getRotoPickSeconds = (
+  timerBase: Game["timerBase"],
+  autopick = false,
+) => (autopick ? rotoAutopickSeconds : (rotoTimerSeconds[timerBase ?? 0] ?? 0));
 
 /** Absolute deadline (ms) for a pick starting now. While the game is paused the
  *  deadline is measured from the pause time, because `resumeGame` pushes every
@@ -34,8 +42,9 @@ export const getPickDeadline = (
   timerBase: Game["timerBase"],
   pause: number | bigint | null,
   now = Date.now(),
+  autopick = false,
 ) => {
-  const seconds = getRotoPickSeconds(timerBase);
+  const seconds = getRotoPickSeconds(timerBase, autopick);
   return !seconds
     ? null
     : (pause != null ? Number(pause) : now) + seconds * 1000;

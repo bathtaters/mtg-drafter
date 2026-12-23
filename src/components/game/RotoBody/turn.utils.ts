@@ -18,6 +18,7 @@ export function getTurnSummary(
   currentName: string | null | undefined,
   isMine: boolean,
   picksUntil: number,
+  currentAutopick = false,
 ): TurnSummary {
   if (!state.started)
     return {
@@ -40,10 +41,12 @@ export function getTurnSummary(
         ? " · You're up next"
         : ` · ${picksUntil} picks until your turn`;
 
+  const title = isMine
+    ? "You're on the clock!"
+    : `${currentName || "A player"} is on the clock`;
+
   return {
-    title: isMine
-      ? "You're on the clock!"
-      : `${currentName || "A player"} is on the clock`,
+    title: currentAutopick ? `${title} (autopick)` : title,
     detail: progress + until,
     isMine,
   };

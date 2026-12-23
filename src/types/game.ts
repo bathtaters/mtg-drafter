@@ -62,7 +62,8 @@ export interface Player extends Omit<DbPlayer, "timer"> {
 export type BasicPlayer = Pick<
   Player,
   "id" | "name" | "sessionId" | "pick" | "index"
->;
+> &
+  Partial<Pick<Player, "autopick">>;
 export type BasicWatcher = Pick<Watcher, "sessionId" | "name">;
 
 export interface Game extends Omit<DbGame, "pause"> {
@@ -210,6 +211,7 @@ export namespace Local {
   export type ClaimCard = (claim: ClaimUpdate) => void;
   export type SetQueue = (slots: QueueSlot[]) => void;
   export type ReorderPlayers = (playerIds: Player["id"][]) => void;
+  export type SetAutopick = (playerId: Player["id"], enabled: boolean) => void;
   export type NextRound = (round: Game["round"]) => void;
   export type PauseGame = (pauseTime?: Game["pause"]) => void;
   export type RenamePlayer = (
@@ -248,6 +250,11 @@ export namespace Socket {
   export type SetLands = (lands: BasicLands) => void;
   export type SetQueue = (slots: QueueSlot[]) => void;
   export type SetOrder = (playerIds: Player["id"][]) => void;
+  export type SetAutopick = (
+    playerId: Player["id"],
+    enabled: boolean,
+    byHost?: boolean,
+  ) => void;
   export type ShuffleOrder = () => void;
   export type ForcePick = () => void;
   export type SetStatus = (
@@ -276,6 +283,7 @@ export type SwapCard = Socket.SwapCard;
 export type SetLands = Socket.SetLands;
 export type SetQueue = Socket.SetQueue;
 export type SetOrder = Socket.SetOrder;
+export type SetAutopick = Socket.SetAutopick;
 export type ShuffleOrder = Socket.ShuffleOrder;
 export type ForcePick = Socket.ForcePick;
 export type SetStatus = Socket.SetStatus;
