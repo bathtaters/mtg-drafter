@@ -1,4 +1,5 @@
 import type { MouseEventHandler } from "react";
+import { useEffect } from "react";
 import type {
   BasicPlayer,
   Game,
@@ -54,6 +55,17 @@ export default function RotoBody({
   const { game, player, players, notify } = props;
   const roto = useRotoController(props);
   const { selectedTab, cardOptions } = roto;
+
+  // The Queue tab only exists on narrow screens: going wide shows it beside the pool
+  const { selectTab } = roto;
+  useEffect(() => {
+    if (selectedTab !== RotoTabs.queue) return;
+    const wide = window.matchMedia("(min-width: 1024px)"); // (Tailwind's lg)
+    const onWide = () => wide.matches && selectTab(RotoTabs.pool);
+    onWide();
+    wide.addEventListener("change", onWide);
+    return () => wide.removeEventListener("change", onWide);
+  }, [selectedTab, selectTab]);
 
   const deckBoard = selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side;
   const badges = {
