@@ -1,4 +1,5 @@
 import type { ChangeEventHandler, MouseEventHandler, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // -- STATUS STRIP -- \\
 
@@ -117,7 +118,7 @@ export const PoolActionButton = ({
 );
 
 /** "Backup for #N" (+ the card, shortened) plus a menu to back up a different queue entry */
-export const BackupSplitButton = ({
+export function BackupSplitButton({
   targets,
   defaultIdx,
   disabled,
@@ -127,52 +128,80 @@ export const BackupSplitButton = ({
   defaultIdx: number;
   disabled?: boolean;
   onSelect: (slotIdx: number) => void;
-}) => (
-  <span className="join">
-    <button
-      type="button"
-      className="btn btn-primary btn-sm md:btn-md join-item flex-nowrap"
-      title={
-        targets.length
-          ? `Add as a backup for #${defaultIdx + 1} ${targets[defaultIdx]}`
-          : "Queue a pick first"
-      }
-      disabled={disabled || !targets.length}
-      onClick={() => onSelect(defaultIdx)}
-    >
-      {targets.length ? (
-        <>
-          <span className="whitespace-nowrap">{`Backup for #${defaultIdx + 1}`}</span>
-          <span className="max-w-32 truncate font-normal">
-            {targets[defaultIdx]}
-          </span>
-        </>
-      ) : (
-        "Backup for…"
-      )}
-    </button>
-    <span className="dropdown dropdown-end join-item">
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const off = disabled || !targets.length;
+
+  // Close the menu on a click elsewhere or Esc
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (ev: MouseEvent) =>
+      !ref.current?.contains(ev.target as Node) && setOpen(false);
+    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <span className="join relative" ref={ref}>
       <button
         type="button"
-        tabIndex={0}
+        className="btn btn-primary btn-sm md:btn-md join-item flex-nowrap"
+        title={
+          targets.length
+            ? `Add as a backup for #${defaultIdx + 1} ${targets[defaultIdx]}`
+            : "Queue a pick first"
+        }
+        disabled={off}
+        onClick={() => onSelect(defaultIdx)}
+      >
+        {targets.length ? (
+          <>
+            <span className="whitespace-nowrap">{`Backup for #${defaultIdx + 1}`}</span>
+            <span className="max-w-32 truncate font-normal">
+              {targets[defaultIdx]}
+            </span>
+          </>
+        ) : (
+          "Backup for…"
+        )}
+      </button>
+      <button
+        type="button"
         aria-label="Choose which queued pick to back up"
-        className="btn btn-primary btn-sm md:btn-md rounded-l-none border-l border-primary-content/30 px-2"
-        disabled={disabled || !targets.length}
+        aria-expanded={open && !off}
+        className="btn btn-primary btn-sm md:btn-md join-item border-l border-primary-content/30 px-2"
+        disabled={off}
+        onClick={() => setOpen((isOpen) => !isOpen)}
       >
         ▾
       </button>
-      <ul className="dropdown-content menu menu-sm z-40 w-64 max-h-64 overflow-y-auto flex-nowrap rounded-box bg-base-200 shadow">
-        {targets.map((name, idx) => (
-          <li key={idx}>
-            <a onClick={() => onSelect(idx)} className="truncate block">
-              {`${idx + 1}. ${name}`}
-            </a>
-          </li>
-        ))}
-      </ul>
+      {open && !off && (
+        <ul className="absolute right-0 top-full mt-1 menu menu-sm z-40 w-64 max-h-64 overflow-y-auto flex-nowrap rounded-box bg-base-200 text-base-content shadow">
+          {targets.map((name, idx) => (
+            <li key={idx}>
+              <button
+                type="button"
+                className="truncate block text-left"
+                onClick={() => {
+                  onSelect(idx);
+                  setOpen(false);
+                }}
+              >
+                {`${idx + 1}. ${name}`}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </span>
-  </span>
-);
+  );
+}
 
 export const ViewToggle = ({
   view,
