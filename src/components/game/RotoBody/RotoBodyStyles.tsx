@@ -79,7 +79,7 @@ export const PoolActionButton = ({
   </button>
 );
 
-/** "Backup for #N Name" plus a menu to back up a different queue entry */
+/** "Backup for #N" (+ the card, shortened) plus a menu to back up a different queue entry */
 export const BackupSplitButton = ({
   targets,
   defaultIdx,
@@ -94,13 +94,25 @@ export const BackupSplitButton = ({
   <span className="join">
     <button
       type="button"
-      className="btn btn-primary btn-sm md:btn-md join-item max-w-48 truncate"
+      className="btn btn-primary btn-sm md:btn-md join-item flex-nowrap"
+      title={
+        targets.length
+          ? `Add as a backup for #${defaultIdx + 1} ${targets[defaultIdx]}`
+          : "Queue a pick first"
+      }
       disabled={disabled || !targets.length}
       onClick={() => onSelect(defaultIdx)}
     >
-      {targets.length
-        ? `Backup for #${defaultIdx + 1} ${targets[defaultIdx]}`
-        : "Backup for… (queue is empty)"}
+      {targets.length ? (
+        <>
+          <span className="whitespace-nowrap">{`Backup for #${defaultIdx + 1}`}</span>
+          <span className="max-w-32 truncate font-normal">
+            {targets[defaultIdx]}
+          </span>
+        </>
+      ) : (
+        "Backup for…"
+      )}
     </button>
     <span className="dropdown dropdown-end join-item">
       <button
