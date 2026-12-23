@@ -90,12 +90,12 @@ describe("getTurnSummary: autopick", () => {
 });
 
 describe("getTurnLabel", () => {
-  it("is one line with round, pick and who's up", () => {
+  it("is one line with the round and who's up", () => {
     expect(getTurnLabel(state(5), 3, "Ann", false)).toBe(
-      "Round 2/3 · Pick 6/12 · Ann is on the clock",
+      "Round 2/3 · Ann is on the clock",
     );
     expect(getTurnLabel(state(0), 3, "Ann", true, true)).toBe(
-      "Round 1/3 · Pick 1/12 · You're on the clock! (autopick)",
+      "Round 1/3 · You're on the clock! (autopick)",
     );
   });
   it("is empty when nothing is on the clock", () => {
