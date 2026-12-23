@@ -28,8 +28,6 @@ type Props = {
   onSelectSlot: (slotIdx: number) => void;
   className?: string;
   isTaken: (cardId: string) => boolean;
-  /** The card that would be picked from the queue right now (if any) */
-  nextCardId?: string;
   canPickFromQueue: boolean;
   onChange: (slots: QueueSlot[]) => void;
   onPickFromQueue: () => void;
@@ -43,7 +41,6 @@ export default function QueuePanel({
   onSelectSlot,
   className,
   isTaken,
-  nextCardId,
   canPickFromQueue,
   onChange,
   onPickFromQueue,
@@ -64,11 +61,7 @@ export default function QueuePanel({
             <div className="flex flex-wrap items-center gap-2">
               <QueueButton
                 primary
-                label={
-                  nextCardId
-                    ? `Pick ${cards.get(nextCardId)?.card.name ?? "from queue"}`
-                    : "Pick from queue"
-                }
+                label="Pick next in queue"
                 disabled={!canPickFromQueue}
                 onClick={onPickFromQueue}
               />
