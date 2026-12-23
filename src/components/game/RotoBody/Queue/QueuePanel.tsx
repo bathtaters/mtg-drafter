@@ -102,7 +102,16 @@ export default function QueuePanel({
           {slots.map((slot, slotIdx) => (
             <li
               key={`${slotIdx}-${slot.card}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={selectedSlot === slotIdx}
               onClick={() => onSelectSlot(slotIdx)}
+              onKeyDown={(ev) => {
+                if (ev.target !== ev.currentTarget) return; // (Row buttons)
+                if (ev.key !== "Enter" && ev.key !== " ") return;
+                ev.preventDefault();
+                onSelectSlot(slotIdx);
+              }}
               className={`rounded-lg bg-base-300/60 p-2 flex flex-col gap-1 cursor-pointer ${
                 selectedSlot === slotIdx ? "ring-2 ring-primary" : ""
               }`}
