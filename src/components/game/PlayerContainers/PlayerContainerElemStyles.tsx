@@ -10,8 +10,22 @@ import PackIcon from "components/svgs/PackIcon";
 import { camelToTitle } from "components/base/services/common.services";
 import BotIcon from "components/svgs/BotIcon";
 import TimerIcon from "components/svgs/TimerIcon";
+import HistoryIcon from "components/svgs/HistoryIcon";
 
-const statsIcon = { pick: CardIcon, holding: PackIcon };
+// (drafted/upIn are the rotisserie stats: cards drafted, picks until your turn)
+const statsIcon = {
+  pick: CardIcon,
+  holding: PackIcon,
+  drafted: PackIcon,
+  upIn: HistoryIcon,
+};
+const statsLabel: Partial<Record<keyof typeof statsIcon, string>> = {
+  drafted: "Drafted",
+  upIn: "Up in",
+};
+// HistoryIcon is a filled shape, the others are outlines
+const iconColor = (type: keyof typeof statsIcon) =>
+  type === "upIn" ? "fill-current" : "stroke-current fill-base-100";
 
 export const EmptyPlayerContainer = ({
   className = "h-20",
@@ -106,7 +120,7 @@ export const StatsStyle = ({
 }: {
   type?: keyof typeof statsIcon;
   isMini?: boolean;
-  count?: number;
+  count?: number | string;
 }) => {
   if (!type) return <div className="h-5" />;
 
@@ -115,13 +129,13 @@ export const StatsStyle = ({
   return isMini ? (
     <>
       <span
-        data-tip={camelToTitle(type)}
+        data-tip={statsLabel[type] ?? camelToTitle(type)}
         className="w-full h-full tooltip tooltip-left"
       >
         <Icon
           className={`${
             type === "pick" ? "h-3 mr-0.5 mt-0.5" : "h-4 mb-0.5"
-          } stroke-current fill-base-100 ml-auto opacity-70`}
+          } ${iconColor(type)} ml-auto opacity-70`}
         />
       </span>
       <span className="text-xs min-w-[1.1em] text-left mr-auto opacity-70">
@@ -131,9 +145,9 @@ export const StatsStyle = ({
   ) : (
     <>
       <Icon
-        className={`inline-block ${type === "pick" ? "h-4 pr-0.5" : "h-5"} stroke-current fill-base-100`}
+        className={`inline-block ${type === "pick" ? "h-4 pr-0.5" : "h-5"} ${iconColor(type)}`}
       />
-      <span className="">{`${camelToTitle(type)} ${count ?? "-"}`}</span>
+      <span className="">{`${statsLabel[type] ?? camelToTitle(type)} ${count ?? "-"}`}</span>
     </>
   );
 };

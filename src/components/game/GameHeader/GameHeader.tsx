@@ -12,7 +12,13 @@ import {
   PlayerSeperator,
 } from "./GameHeaderStyles";
 import { getPlayerColor } from "../PlayerSidebar/playersidebar.controller";
-import { getRotoState, getUpNextIdx, isRoto } from "../shared/roto.utils";
+import {
+  getRotoSeatStats,
+  getRotoState,
+  type RotoSeatStats,
+  getUpNextIdx,
+  isRoto,
+} from "../shared/roto.utils";
 import { getTurnLabel } from "../RotoBody/turn.utils";
 import useGameHeader from "./header.controller";
 import { roundCounter } from "assets/strings";
@@ -64,6 +70,7 @@ export default function GameHeader({
   // Rotisserie has no neighbors to pass to: show who's on the clock and who's next
   const roto = isRoto(game) ? getRotoState(players, game) : undefined;
   const upNextIdx = roto ? getUpNextIdx(roto, players.length) : -1;
+  const rotoStats = isRoto(game) ? getRotoSeatStats(players, game) : undefined;
   // Small drafts list every seat; bigger ones just who's up now and next
   const showAllSeats = !!roto && players.length <= 4;
   const turnLabel =
@@ -85,6 +92,7 @@ export default function GameHeader({
     packSize,
     playerIdx,
     opp: indexes?.opp,
+    rotoStats,
   };
 
   return (
@@ -126,6 +134,7 @@ export default function GameHeader({
             setEditing={setEditingName}
             renamePlayer={renamePlayer}
             hideStats={hideStats}
+            rotoStats={rotoStats?.[playerIdx]}
             className={players.length > 1 ? "sm:flex-grow" : "min-w-96"}
           />
 
@@ -137,7 +146,6 @@ export default function GameHeader({
                     key={idx}
                     idx={idx}
                     isActive={idx === roto?.currentIdx}
-                    hideStats
                     {...playerProps}
                   />
                 ),
@@ -150,7 +158,6 @@ export default function GameHeader({
                   <HeaderPlayerContainer
                     idx={roto.currentIdx}
                     isActive
-                    hideStats
                     {...playerProps}
                   />
                 </>
@@ -163,7 +170,6 @@ export default function GameHeader({
                     <PlayerSeperator alt="next" isLabel />
                     <HeaderPlayerContainer
                       idx={upNextIdx}
-                      hideStats
                       {...playerProps}
                     />
                   </>
@@ -212,6 +218,7 @@ const HeaderPlayerContainer = ({
   isOpp,
   isActive,
   hideStats,
+  rotoStats,
 }: PlayerContainerProps) =>
   idx != null && (
     <PlayerContainerSmall
@@ -225,6 +232,7 @@ const HeaderPlayerContainer = ({
       hideStats={
         hideStats || gameStatus === "end" || gameStatus === "start"
       }
+      rotoStats={idx == null ? undefined : rotoStats?.[idx]}
       className={`flex-grow hidden ${isOpp ? "lg:grid" : "sm:grid"}`}
     />
   );
@@ -241,4 +249,5 @@ type PlayerContainerProps = {
   isOpp?: boolean;
   isActive?: boolean;
   hideStats?: boolean;
+  rotoStats?: RotoSeatStats[];
 };

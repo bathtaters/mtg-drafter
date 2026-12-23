@@ -88,6 +88,20 @@ export function getPicksUntil(
   return -1;
 }
 
+/** Per seat: cards drafted so far, and how many picks until their next turn
+ *  (0 = on the clock now, -1 = no turns left). */
+export const getRotoSeatStats = (
+  players: Pick<BasicPlayer, "pick">[],
+  game: Pick<Game, "round" | "roundCount">,
+): RotoSeatStats[] => {
+  const state = getRotoState(players, game);
+  return players.map(({ pick }, idx) => ({
+    drafted: Math.max(pick - 1, 0),
+    upIn: getPicksUntil(state, idx, players.length, game.roundCount),
+  }));
+};
+export type RotoSeatStats = { drafted: number; upIn: number };
+
 /** Every card of a queue slot in preference order: the pick, then its backups. */
 export const slotCards = ({ card, backups }: QueueSlot) => [card, ...backups];
 

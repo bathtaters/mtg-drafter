@@ -9,7 +9,11 @@ import {
   SidebarButton,
 } from "./PlayerSidebarStyles";
 import usePlayerSidebar, { getPlayerColor } from "./playersidebar.controller";
-import { getRotoState, isRoto } from "../shared/roto.utils";
+import {
+  getRotoSeatStats,
+  getRotoState,
+  isRoto,
+} from "../shared/roto.utils";
 import { BOT } from "assets/constants";
 
 type Props = {
@@ -45,6 +49,7 @@ export default function PlayerSidebar({
 
   // Rotisserie: show who's on the clock instead of pack-passing stats
   const roto = isRoto(game) ? getRotoState(players, game) : undefined;
+  const rotoStats = isRoto(game) ? getRotoSeatStats(players, game) : undefined;
 
   return (
     <SidebarDrawerStyle
@@ -78,7 +83,8 @@ export default function PlayerSidebar({
                 isActive={roto?.currentIdx === idx}
                 holding={holding[idx]}
                 packSize={packSize}
-                hideStats={hideStats || !!roto}
+                hideStats={hideStats}
+                rotoStats={rotoStats?.[idx]}
                 className="flex-shrink-0"
               />
             ))}

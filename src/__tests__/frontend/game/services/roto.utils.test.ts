@@ -13,6 +13,7 @@ import {
   toClientDeadline,
   getUpNextIdx,
   reorderPlayers,
+  getRotoSeatStats,
 } from "components/game/shared/roto.utils";
 
 // Build players whose pick counters correspond to `made` picks having happened
@@ -292,6 +293,19 @@ describe("reorderPlayers", () => {
       { id: "c", index: 0 },
       { id: "a", index: 1 },
       { id: "b", index: 2 },
+    ]);
+  });
+});
+
+describe("getRotoSeatStats", () => {
+  it("counts cards drafted and picks until each seat is up", () => {
+    // 3 seats, 4 picks made: seat 2 just made the first pick of round 2
+    expect(
+      getRotoSeatStats(playersAfter(3, 4), { round: 2, roundCount: 3 }),
+    ).toEqual([
+      { drafted: 1, upIn: 1 },
+      { drafted: 1, upIn: 0 },
+      { drafted: 2, upIn: 4 },
     ]);
   });
 });

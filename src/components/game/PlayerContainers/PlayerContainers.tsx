@@ -8,7 +8,11 @@ import {
   FullStatsWrapper,
   FullStatsDivider,
 } from "./PlayerContainerElemStyles";
+import type { RotoSeatStats } from "../shared/roto.utils";
 import { setupLimits } from "assets/constants";
+
+/** Picks until your turn: "now" when on the clock, "-" when there are no more */
+const upInText = (upIn: number) => (upIn < 0 ? undefined : upIn || "now");
 
 export const PlayerContainerSmall = ({
   player,
@@ -19,6 +23,7 @@ export const PlayerContainerSmall = ({
   isHost,
   isActive,
   hideStats,
+  rotoStats,
   className,
 }: ContainerSmallProps) => (
   <PlayerContainerStyle
@@ -33,6 +38,11 @@ export const PlayerContainerSmall = ({
   >
     {hideStats ? (
       <StatsStyle />
+    ) : rotoStats ? (
+      <>
+        <StatsStyle isMini={true} type="drafted" count={rotoStats.drafted} />
+        <StatsStyle isMini={true} type="upIn" count={upInText(rotoStats.upIn)} />
+      </>
     ) : (
       <>
         <StatsStyle
@@ -63,6 +73,7 @@ export const PlayerContainerFull = ({
   isEditing,
   setEditing,
   renamePlayer,
+  rotoStats,
   className,
 }: ContainerFullProps) => {
   if (!player) return <EmptyPlayerContainer className={className} />;
@@ -88,6 +99,12 @@ export const PlayerContainerFull = ({
         <FullStatsWrapper>
           {hideStats ? (
             <span />
+          ) : rotoStats ? (
+            <>
+              <StatsStyle type="drafted" count={rotoStats.drafted} />
+              <FullStatsDivider />
+              <StatsStyle type="upIn" count={upInText(rotoStats.upIn)} />
+            </>
           ) : (
             <>
               <StatsStyle
@@ -119,6 +136,8 @@ interface ContainerProps {
   packSize: number;
   holding?: number;
   hideStats: boolean;
+  /** Rotisserie: show cards drafted / picks until their turn instead of pick / holding */
+  rotoStats?: RotoSeatStats;
   className?: string;
 }
 
