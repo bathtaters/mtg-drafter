@@ -337,16 +337,14 @@ export function useGameEmitters(
         );
 
       const edit = ++queueEdit.current;
-      const saved = local.startQueueSave();
       local.setQueue(slots);
       emit(
         "setQueue",
         local.player.id,
         slots,
         (stored?: QueueSlot[] | null) => {
-          saved();
           if (edit !== queueEdit.current) return;
-          // (A failed save comes back as null, not undefined, over the wire)
+          // A failed save has nothing stored: reload what the server has
           if (Array.isArray(stored)) local.setQueue(stored);
           else
             reloadData(local.game?.url, local.updateLocal, newError, reconnect);
@@ -358,7 +356,6 @@ export function useGameEmitters(
       local.player?.id,
       local.game?.url,
       local.setQueue,
-      local.startQueueSave,
       local.updateLocal,
       newError,
       reconnect,
@@ -379,11 +376,9 @@ export function useGameEmitters(
 
   // Rotisserie autopick: a player switches their own seat, the host anyone's.
   const setAutopick: Socket.SetAutopick = useCallback(
-    (playerId, enabled, byHost = false) => {
-      local.setAutopick(playerId, enabled);
-      emit("setAutopick", playerId, enabled, byHost);
-    },
-    [emit, local.setAutopick],
+    (playerId, enabled, byHost = false) =>
+      emit("setAutopick", playerId, enabled, byHost),
+    [emit],
   );
 
   const shuffleOrder: Socket.ShuffleOrder = useCallback(() => {
@@ -499,8 +494,6 @@ export type LocalRequired = Pick<
   | "swapCard"
   | "setLands"
   | "setQueue"
-  | "setAutopick"
-  | "startQueueSave"
   | "updateLocal"
   | "setLoadingPack"
   | "setLoadingAll"

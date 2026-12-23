@@ -24,7 +24,6 @@ import {
   gameIsEnded,
 } from "../utils/game/game.utils";
 import { sessionIsHost } from "components/game/shared/player.utils";
-import { isRoto } from "components/game/shared/roto.utils";
 import { getCtxSessionId, getReqSessionId } from "../libs/auth";
 import validation from "types/game.validation";
 
@@ -62,7 +61,7 @@ async function getGameProps(
   if (isBanned)
     return { error: "", options: unregGameAdapter(game, sessionId), sessionId };
 
-  const isRotoGame = isRoto(game);
+  const isRotoGame = game.type === "rotisserie";
   try {
     packSize = isRotoGame
       ? 0

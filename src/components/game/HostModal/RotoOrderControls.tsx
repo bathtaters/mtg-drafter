@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { BasicPlayer, Socket } from "types/game";
 import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
+import { RowButton, RowButtons } from "../RotoBody/Queue/QueueStyles";
+import { move } from "../RotoBody/Queue/queue.utils";
 import { BOT } from "assets/constants";
 
 type Props = {
@@ -15,13 +17,8 @@ export default function RotoOrderControls({
   setOrder,
   shuffleOrder,
 }: Props) {
-  const move = (idx: number, delta: number) => {
-    const ids = players.map(({ id }) => id);
-    const to = idx + delta;
-    if (to < 0 || to >= ids.length) return;
-    [ids[idx], ids[to]] = [ids[to], ids[idx]];
-    setOrder(ids);
-  };
+  const moveSeat = (idx: number, delta: number) =>
+    setOrder(move(players.map(({ id }) => id), idx, delta));
 
   return (
     <div className="mb-4">
@@ -42,26 +39,20 @@ export default function RotoOrderControls({
             <span className="flex-grow truncate">
               {name || `Seat ${idx + 1}`}
             </span>
-            <span className="join">
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs join-item px-2"
-                aria-label={`Move ${name || `seat ${idx + 1}`} up`}
+            <RowButtons>
+              <RowButton
+                label="↑"
+                title={`Move ${name || `seat ${idx + 1}`} up`}
                 disabled={idx === 0}
-                onClick={() => move(idx, -1)}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs join-item px-2"
-                aria-label={`Move ${name || `seat ${idx + 1}`} down`}
+                onClick={() => moveSeat(idx, -1)}
+              />
+              <RowButton
+                label="↓"
+                title={`Move ${name || `seat ${idx + 1}`} down`}
                 disabled={idx === players.length - 1}
-                onClick={() => move(idx, 1)}
-              >
-                ↓
-              </button>
-            </span>
+                onClick={() => moveSeat(idx, 1)}
+              />
+            </RowButtons>
           </li>
         ))}
       </ol>

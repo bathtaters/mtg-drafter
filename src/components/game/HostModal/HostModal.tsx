@@ -84,7 +84,7 @@ export default function HostModal({
   } = useHostController(game, setOptions, banSession);
 
   const roto =
-    rotoTools && game && isRoto(game) && "round" in game
+    rotoTools && isRoto(game)
       ? { ...rotoTools, state: getRotoState(players, game) }
       : undefined;
 

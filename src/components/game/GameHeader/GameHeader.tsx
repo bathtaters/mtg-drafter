@@ -61,11 +61,8 @@ export default function GameHeader({
   if (!game) return <GameHeaderBase left={<div />} />;
 
   // Rotisserie has no neighbors to pass to: show who's on the clock and who's next
-  const roto = isRoto(game) ? getRotoState(players, game as Game) : undefined;
+  const roto = isRoto(game) ? getRotoState(players, game) : undefined;
   const upNextIdx = roto ? getUpNextIdx(roto, players.length) : -1;
-  const around = roto
-    ? { prev: undefined, next: undefined, opp: undefined }
-    : indexes;
 
   const playerProps = {
     game,
@@ -94,10 +91,14 @@ export default function GameHeader({
         />
       }
     >
-      {indexes && around && (
+      {indexes && (
         <LowerContainer>
-          <HeaderPlayerContainer idx={around.prev} {...playerProps} />
-          {around.prev != null && <PlayerSeperator passRight={isRight} />}
+          {!roto && (
+            <>
+              <HeaderPlayerContainer idx={indexes.prev} {...playerProps} />
+              {indexes.prev != null && <PlayerSeperator passRight={isRight} />}
+            </>
+          )}
 
           <PlayerContainerFull
             player={players[playerIdx]}
@@ -113,50 +114,56 @@ export default function GameHeader({
             className={players.length > 1 ? "sm:flex-grow" : "min-w-96"}
           />
 
-          {roto && roto.currentIdx >= 0 && roto.currentIdx !== playerIdx && (
+          {roto ? (
             <>
-              <PlayerSeperator alt="⏱" />
-              <HeaderPlayerContainer
-                idx={roto.currentIdx}
-                isActive={true}
-                hideStats={true}
-                {...playerProps}
-              />
+              {roto.currentIdx >= 0 && roto.currentIdx !== playerIdx && (
+                <>
+                  <PlayerSeperator alt="⏱" />
+                  <HeaderPlayerContainer
+                    idx={roto.currentIdx}
+                    isActive
+                    hideStats
+                    {...playerProps}
+                  />
+                </>
+              )}
+              {/* (In a snake the same seat can pick twice in a row) */}
+              {upNextIdx >= 0 &&
+                upNextIdx !== playerIdx &&
+                upNextIdx !== roto.currentIdx && (
+                  <>
+                    <PlayerSeperator alt="⏭" />
+                    <HeaderPlayerContainer
+                      idx={upNextIdx}
+                      hideStats
+                      {...playerProps}
+                    />
+                  </>
+                )}
             </>
-          )}
-          {roto &&
-            upNextIdx >= 0 &&
-            upNextIdx !== playerIdx &&
-            upNextIdx !== roto.currentIdx /* (a snake turn: same seat twice) */ && (
+          ) : (
             <>
-              <PlayerSeperator alt="⏭" />
-              <HeaderPlayerContainer
-                idx={upNextIdx}
-                hideStats={true}
-                {...playerProps}
-              />
-            </>
-          )}
+              {indexes.next != null && (
+                <PlayerSeperator
+                  passRight={isRight}
+                  bothWays={indexes.prev == null}
+                />
+              )}
+              <HeaderPlayerContainer idx={indexes.next} {...playerProps} />
 
-          {around.next != null && (
-            <PlayerSeperator
-              passRight={isRight}
-              bothWays={around.prev == null}
-            />
-          )}
-          <HeaderPlayerContainer idx={around.next} {...playerProps} />
-
-          {![undefined, around.prev, around.next].includes(around.opp) && (
-            <>
-              <PlayerSeperator
-                passRight={players.length === 4 ? isRight : undefined}
-                alt="..."
-              />
-              <HeaderPlayerContainer
-                idx={around.opp}
-                isOpp={true}
-                {...playerProps}
-              />
+              {![undefined, indexes.prev, indexes.next].includes(indexes.opp) && (
+                <>
+                  <PlayerSeperator
+                    passRight={players.length === 4 ? isRight : undefined}
+                    alt="..."
+                  />
+                  <HeaderPlayerContainer
+                    idx={indexes.opp}
+                    isOpp={true}
+                    {...playerProps}
+                  />
+                </>
+              )}
             </>
           )}
         </LowerContainer>

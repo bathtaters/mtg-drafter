@@ -1,0 +1,30 @@
+import type { MouseEvent } from "react";
+import type { GameCard } from "@prisma/client";
+import { useCallback, useRef } from "react";
+
+const DBL_CLICK_DELAY = 500;
+
+/** Click handler for cards that get selected, then picked by double-clicking. */
+export default function useCardClick(
+  selectedCard: GameCard["id"] | undefined,
+  selectCard: (id: GameCard["id"]) => void,
+  onDoubleClick: () => void
+) {
+  const lastClick = useRef(-1);
+
+  return useCallback(
+    (id: GameCard["id"], ev: MouseEvent) => {
+      ev.stopPropagation();
+      if (
+        ev.detail > 1 &&
+        id === selectedCard &&
+        lastClick.current + DBL_CLICK_DELAY > ev.timeStamp
+      )
+        return onDoubleClick();
+      if (id === selectedCard) lastClick.current = ev.timeStamp;
+      selectCard(id);
+      ev.preventDefault();
+    },
+    [selectedCard, selectCard, onDoubleClick]
+  );
+}

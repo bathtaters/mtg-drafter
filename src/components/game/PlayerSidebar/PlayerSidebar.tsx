@@ -44,7 +44,7 @@ export default function PlayerSidebar({
   if (!game) return <div>{children}</div>;
 
   // Rotisserie: show who's on the clock instead of pack-passing stats
-  const roto = isRoto(game) ? getRotoState(players, game as Game) : undefined;
+  const roto = isRoto(game) ? getRotoState(players, game) : undefined;
 
   return (
     <SidebarDrawerStyle

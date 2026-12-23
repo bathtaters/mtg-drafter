@@ -7,9 +7,9 @@ import { roundCounter } from "assets/strings";
 import { GameStatus, type BasicPlayer, type Game } from "types/game";
 
 const seats: BasicPlayer[] = [
-  { id: "p0", name: "Ann", sessionId: "s0", pick: 1, index: 0 },
-  { id: "p1", name: "Bob", sessionId: "s1", pick: 1, index: 1 },
-  { id: "p2", name: "Cat", sessionId: "s2", pick: 1, index: 2 },
+  { id: "p0", name: "Ann", sessionId: "s0", pick: 1, index: 0, autopick: false },
+  { id: "p1", name: "Bob", sessionId: "s1", pick: 1, index: 1, autopick: false },
+  { id: "p2", name: "Cat", sessionId: "s2", pick: 1, index: 2, autopick: false },
 ];
 
 const game = (over: Partial<Game> = {}) =>

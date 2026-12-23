@@ -24,9 +24,13 @@ type Run = { gen: number; reset: boolean; latest: Promise<void> };
 declare global {
   var __rotoTimers: Map<Game["id"], NodeJS.Timeout> | undefined;
   var __rotoRuns: Map<Game["id"], Run> | undefined;
+  var __rotoNamespaces: Map<Game["id"], GameNamespace> | undefined;
 }
 const timers = (globalThis.__rotoTimers ??= new Map());
 const runs = (globalThis.__rotoRuns ??= new Map());
+// A game's namespace is dropped once everyone leaves and replaced when someone
+// returns, so timers must emit through the newest one, not the one that armed them
+const namespaces = (globalThis.__rotoNamespaces ??= new Map());
 
 /** Wait this long past a deadline so a pick sent right at 0:00 still counts. */
 const GRACE_MS = 1000;
@@ -51,7 +55,7 @@ function disarmTimer(gameId: Game["id"]) {
 }
 
 /** (Re)schedule the auto-pick for whoever is on the clock. */
-async function armTimer(io: GameNamespace, gameId: Game["id"], run: Run, gen: number) {
+async function armTimer(gameId: Game["id"], run: Run, gen: number) {
   disarmTimer(gameId);
 
   const game = await getRotoSnapshot({ id: gameId });
@@ -81,20 +85,21 @@ async function armTimer(io: GameNamespace, gameId: Game["id"], run: Run, gen: nu
 
   disarmTimer(gameId);
   const handle: NodeJS.Timeout = setTimeout(
-    () => void onExpire(io, gameId, current.id, deadline, handle),
+    () => void onExpire(gameId, current.id, deadline, handle),
     Math.max(deadline - Date.now(), 0) + GRACE_MS,
   );
   timers.set(gameId, handle);
 }
 
 async function onExpire(
-  io: GameNamespace,
   gameId: Game["id"],
   playerId: Player["id"],
   deadline: number,
   handle: NodeJS.Timeout,
 ) {
   if (timers.get(gameId) === handle) timers.delete(gameId);
+  const io = namespaces.get(gameId);
+  if (!io) return;
   try {
     // Ignore stale timers (pick was made, game paused, clock reset...)
     const game = await getRotoSnapshot({ id: gameId });
@@ -122,12 +127,13 @@ export async function continueDraft(
   gameId: Game["id"],
   resetTimer = false,
 ): Promise<void> {
+  namespaces.set(gameId, io);
   const run = runs.get(gameId) ?? { gen: 0, reset: false, latest: Promise.resolve() };
   runs.set(gameId, run);
   const gen = ++run.gen;
   run.reset ||= resetTimer;
 
-  run.latest = armTimer(io, gameId, run, gen).catch((err) =>
+  run.latest = armTimer(gameId, run, gen).catch((err) =>
     console.error(`Rotisserie engine error (game ${gameId})`, err),
   );
   const mine = run.latest;
@@ -142,7 +148,9 @@ export async function ensureRunning(
   where: Parameters<typeof getRotoSnapshot>[0],
 ) {
   const game = await getRotoSnapshot(where);
-  if (!game?.current || game.pause != null || timers.has(game.id)) return;
+  if (!game) return;
+  namespaces.set(game.id, io);
+  if (!game.current || game.pause != null || timers.has(game.id)) return;
   if (getRotoPickSeconds(game.timerBase, isAutopicking(game.current)) > 0)
     await continueDraft(io, game.id);
 }

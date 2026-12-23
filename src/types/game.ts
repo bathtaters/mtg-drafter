@@ -61,9 +61,8 @@ export interface Player extends Omit<DbPlayer, "timer"> {
 }
 export type BasicPlayer = Pick<
   Player,
-  "id" | "name" | "sessionId" | "pick" | "index"
-> &
-  Partial<Pick<Player, "autopick">>;
+  "id" | "name" | "sessionId" | "pick" | "index" | "autopick"
+>;
 export type BasicWatcher = Pick<Watcher, "sessionId" | "name">;
 
 export interface Game extends Omit<DbGame, "pause"> {
@@ -76,7 +75,7 @@ export type PartialGame = Pick<Game, "id" | "name" | "url" | "watchKey"> & {
   isBanned: boolean;
 };
 export type ListedGame = Pick<Game, "id" | "name" | "url" | "hostId"> & {
-  player?: BasicPlayer;
+  player?: Omit<BasicPlayer, "autopick">; // (Rotisserie-only setting)
 };
 export type LiveOptions = Partial<
   Pick<Game, "name" | "hostId" | "url" | "timerBase">
@@ -209,7 +208,6 @@ export type LogAuthResponse = { success?: boolean; message?: string };
 
 export namespace Local {
   export type ClaimCard = (claim: ClaimUpdate) => void;
-  export type SetQueue = (slots: QueueSlot[]) => void;
   export type ReorderPlayers = (playerIds: Player["id"][]) => void;
   export type SetAutopick = (playerId: Player["id"], enabled: boolean) => void;
   export type NextRound = (round: Game["round"]) => void;
@@ -281,11 +279,6 @@ export type PauseGame = Socket.PauseGame;
 export type PickCard = Socket.PickCard;
 export type SwapCard = Socket.SwapCard;
 export type SetLands = Socket.SetLands;
-export type SetQueue = Socket.SetQueue;
-export type SetOrder = Socket.SetOrder;
-export type SetAutopick = Socket.SetAutopick;
-export type ShuffleOrder = Socket.ShuffleOrder;
-export type ForcePick = Socket.ForcePick;
 export type SetStatus = Socket.SetStatus;
 export type SetWatchPw = Socket.SetWatchPw;
 export type BanSession = Socket.BanSession;

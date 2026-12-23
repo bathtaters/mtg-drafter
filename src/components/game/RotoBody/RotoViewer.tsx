@@ -1,15 +1,13 @@
 import { useState } from "react";
 import type { BasicPlayer, CardOptions, Game, PackFull } from "types/game";
-import type { RotoPick } from "types/roto";
-import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
-import type { RotoClockState } from "../index/services/local.controller";
+import type { RotoClockState, RotoPick } from "types/roto";
 import { RotoTabs } from "types/roto";
 import ContainerTabs from "../GameBody/ContainerTabs";
 import { TimerStyle } from "../GameBody/GameBodyStyles";
 import PoolBrowser from "./Pool/PoolBrowser";
 import DraftBoard from "./Board/DraftBoard";
 import { TurnStripStyle } from "./RotoBodyStyles";
-import useRotoController from "./roto.controller";
+import usePoolBoard from "./pool.controller";
 
 type Props = {
   game: Game;
@@ -18,14 +16,13 @@ type Props = {
   picks: RotoPick[];
   clock: RotoClockState | null;
   cardOptions: CardOptions;
-  notify: AlertsReturn["newToast"];
 };
 
 const viewTabs = { pool: RotoTabs.pool, board: RotoTabs.board };
 
 /** Follow a rotisserie draft without a seat: the pool and the draft board, read-only. */
 export default function RotoViewer({ cardOptions, ...props }: Props) {
-  const roto = useRotoController(props);
+  const roto = usePoolBoard({ ...props, sort: cardOptions.sort });
   const [tab, selectTab] = useState<RotoTabs>(RotoTabs.board);
 
   return (
@@ -39,7 +36,7 @@ export default function RotoViewer({ cardOptions, ...props }: Props) {
       <TurnStripStyle {...roto.turn} />
 
       {tab === RotoTabs.pool ? (
-        <PoolBrowser readOnly roto={roto} cardOptions={cardOptions} />
+        <PoolBrowser roto={roto} cardOptions={cardOptions} />
       ) : (
         <DraftBoard
           players={props.players}

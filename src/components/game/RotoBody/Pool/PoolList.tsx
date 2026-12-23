@@ -13,8 +13,8 @@ type Props = {
   /** The card shown in the preview panel (hovered, else selected) */
   preview?: GameCardFull;
   cardOptions: CardOptions;
-  readOnly?: boolean;
-  onCardClick: (id: string, ev: MouseEvent) => void;
+  /** Only given to players (spectators can't select cards) */
+  onCardClick?: (id: string, ev: MouseEvent) => void;
   onHover: (id?: string) => void;
 };
 
@@ -32,7 +32,6 @@ export default function PoolList({
   selectedId,
   preview,
   cardOptions,
-  readOnly,
   onCardClick,
   onHover,
 }: Props) {
@@ -54,7 +53,7 @@ export default function PoolList({
       (next as HTMLElement | null)?.focus();
       return;
     }
-    if (taken || readOnly || (ev.key !== "Enter" && ev.key !== " ")) return;
+    if (taken || !onCardClick || (ev.key !== "Enter" && ev.key !== " ")) return;
     ev.preventDefault();
     onCardClick(id, ev as unknown as MouseEvent);
   };
@@ -75,20 +74,20 @@ export default function PoolList({
               key={id}
               role="option"
               aria-selected={selectedId === id}
-              aria-disabled={taken || readOnly}
+              aria-disabled={taken || !onCardClick}
               tabIndex={id === tabStopId ? 0 : -1}
               onMouseEnter={() => onHover(id)}
               onFocus={() => onHover(id)}
               onBlur={() => onHover(undefined)}
               onClick={
-                taken || readOnly ? undefined : (ev) => onCardClick(id, ev)
+                taken || !onCardClick ? undefined : (ev) => onCardClick(id, ev)
               }
               onKeyDown={onKey(id, taken)}
               className={`flex items-center gap-2 px-2 py-1 rounded cursor-default border-b border-base-content/10 ${
                 selectedId === id
                   ? "bg-secondary/30"
                   : "hover:bg-base-content/10"
-              } ${taken ? "opacity-50" : readOnly ? "" : "cursor-pointer"}`}
+              } ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : ""}`}
             >
               <span
                 className={`${rarityColor[card.rarity ?? ""] ?? "opacity-40"} text-xs`}

@@ -48,8 +48,8 @@ const card = (id: string, name: string, playerId: string | null = null) =>
   }) as unknown as GameCardFull;
 
 const seats: BasicPlayer[] = [
-  { id: "p0", name: "Ann", sessionId: "s0", pick: 2, index: 0 },
-  { id: "p1", name: "Bob", sessionId: "s1", pick: 1, index: 1 },
+  { id: "p0", name: "Ann", sessionId: "s0", pick: 2, index: 0, autopick: false },
+  { id: "p1", name: "Bob", sessionId: "s1", pick: 1, index: 1, autopick: false },
 ];
 const game = (type: string | null = "rotisserie") =>
   ({
@@ -81,7 +81,6 @@ describe("RotoViewer (spectators)", () => {
         picks={picks}
         clock={null}
         cardOptions={options}
-        notify={jest.fn()}
       />,
     );
 

@@ -120,7 +120,7 @@ export default function Game(props: ServerProps) {
           >
             {player && isRoto(game) ? (
               <RotoBody
-                game={game as Game}
+                game={game}
                 player={player}
                 players={players}
                 packs={packs}

@@ -17,20 +17,22 @@ import {
   ShowMoreButton,
   ViewToggle,
 } from "../RotoBodyStyles";
+import type { PoolBoard } from "../pool.controller";
 import type { RotoController } from "../roto.controller";
 import PoolFilterBar from "./PoolFilterBar";
 import PoolList from "./PoolList";
 
 type Props = {
-  roto: RotoController;
+  roto: PoolBoard;
   cardOptions: CardOptions;
-  /** Spectators: browse only (no pick / queue controls) */
-  readOnly?: boolean;
+  /** The player's pick / queue controls (spectators just browse) */
+  seat?: RotoController;
 };
 
 /** The card pool: search + filters, list or grid view, and (for players) pick/queue actions. */
-export default function PoolBrowser({ roto, cardOptions, readOnly }: Props) {
-  const { filters, selectedId, view } = roto;
+export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
+  const { filters, view } = roto;
+  const selectedId = roto.selected?.id;
 
   return (
     <CardContainerWrapper
@@ -43,19 +45,19 @@ export default function PoolBrowser({ roto, cardOptions, readOnly }: Props) {
               Pool
               <CardCounter
                 text={
-                  roto.matchingCount === roto.pool.length
+                  roto.sorted.length === roto.pool.length
                     ? `${roto.unclaimedCount} of ${roto.pool.length} left`
-                    : `${roto.matchingCount} match`
+                    : `${roto.sorted.length} match`
                 }
               />
             </span>
             <span className="flex items-center gap-2">
               <ViewToggle view={view} setView={roto.setView} />
-              {!readOnly && (
+              {seat && (
                 <PoolActionButton
                   label={roto.isMyTurn ? "Pick Card" : "Not your turn"}
-                  disabled={!roto.canPick}
-                  onClick={roto.clickPick}
+                  disabled={!seat.canPick}
+                  onClick={seat.clickPick}
                 />
               )}
             </span>
@@ -93,17 +95,17 @@ export default function PoolBrowser({ roto, cardOptions, readOnly }: Props) {
             />
           )}
 
-          {!readOnly && (
+          {seat && (
             <PoolControls>
               <PoolActionButton
                 label="Add to queue"
                 disabled={!selectedId}
-                onClick={roto.queueSelected}
+                onClick={seat.queueSelected}
               />
               <BackupSelect
-                targets={roto.backupTargets}
+                targets={seat.backupTargets}
                 disabled={!selectedId}
-                onSelect={roto.backupSelected}
+                onSelect={seat.backupSelected}
               />
             </PoolControls>
           )}
@@ -117,8 +119,7 @@ export default function PoolBrowser({ roto, cardOptions, readOnly }: Props) {
           selectedId={selectedId}
           preview={roto.previewCard}
           cardOptions={cardOptions}
-          readOnly={readOnly}
-          onCardClick={roto.clickPoolCard}
+          onCardClick={seat?.clickPoolCard}
           onHover={roto.setHoverId}
         />
       ) : (
@@ -136,9 +137,9 @@ export default function PoolBrowser({ roto, cardOptions, readOnly }: Props) {
                 container={TabLabels.pack}
                 isSelected={selectedId === id}
                 onClick={
-                  playerId || readOnly
+                  playerId || !seat
                     ? undefined
-                    : (ev) => roto.clickPoolCard(id, ev)
+                    : (ev) => seat.clickPoolCard(id, ev)
                 }
                 pickInfo={roto.pickInfo[id]}
               />
@@ -146,8 +147,11 @@ export default function PoolBrowser({ roto, cardOptions, readOnly }: Props) {
           )}
         </CardsWrapper>
       )}
-      {roto.hasMore && (
-        <ShowMoreButton remaining={roto.remaining} onClick={roto.showMore} />
+      {roto.visible.length < roto.sorted.length && (
+        <ShowMoreButton
+          remaining={roto.sorted.length - roto.visible.length}
+          onClick={roto.showMore}
+        />
       )}
     </CardContainerWrapper>
   );

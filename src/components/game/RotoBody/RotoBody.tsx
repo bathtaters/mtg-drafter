@@ -7,9 +7,8 @@ import type {
   PlayerFull,
   SwapCard,
 } from "types/game";
-import type { QueueSlot, RotoPick } from "types/roto";
+import type { QueueSlot, RotoClockState, RotoPick } from "types/roto";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
-import type { RotoClockState } from "../index/services/local.controller";
 import { TabLabels } from "types/game";
 import { RotoTabs } from "types/roto";
 import CardContainer from "../CardContainer/CardContainer";
@@ -107,7 +106,7 @@ export default function RotoBody({
       )}
 
       {selectedTab === RotoTabs.pool ? (
-        <PoolBrowser roto={roto} cardOptions={cardOptions} />
+        <PoolBrowser roto={roto} seat={roto} cardOptions={cardOptions} />
       ) : selectedTab === RotoTabs.queue ? (
         <QueuePanel
           slots={props.queue}
@@ -115,7 +114,7 @@ export default function RotoBody({
           owners={roto.owners}
           isTaken={roto.isTaken}
           nextCardId={roto.nextQueuedCard}
-          canPickFromQueue={roto.canPickFromQueue}
+          canPickFromQueue={roto.canAct && !!roto.nextQueuedCard}
           onChange={props.setQueue}
           onPickFromQueue={roto.pickFromQueue}
         />

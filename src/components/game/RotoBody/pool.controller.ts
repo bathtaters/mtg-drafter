@@ -1,0 +1,177 @@
+import type { GameCard } from "@prisma/client";
+import type {
+  CardOptions,
+  Game,
+  PackFull,
+  PlayerFull,
+  BasicPlayer,
+  PickInfo,
+} from "types/game";
+import type { RotoClockState, RotoPick } from "types/roto";
+import { useCallback, useMemo, useState } from "react";
+import { useTimer } from "components/base/libs/hooks";
+import { packSort, sortKeys } from "components/base/services/cardSort.services";
+import { getRotoState, getPicksUntil } from "../shared/roto.utils";
+import { getTurnSummary } from "./turn.utils";
+import {
+  countActiveFilters,
+  defaultPoolFilters,
+  filterPool,
+  type PoolFilters,
+} from "./Pool/pool.utils";
+import { redTimerSeconds } from "assets/constants";
+
+/** Cards shown per page of the pool (a grid card is an image, a list row is text). */
+const POOL_PAGE_SIZE = { grid: 60, list: 200 };
+type PoolView = keyof typeof POOL_PAGE_SIZE;
+
+export type PoolBoardArgs = {
+  game: Game;
+  /** The signed-in player (spectators don't have one) */
+  player?: Omit<PlayerFull, "timer">;
+  players: BasicPlayer[];
+  packs: PackFull[];
+  picks: RotoPick[];
+  clock: RotoClockState | null;
+  sort: CardOptions["sort"];
+};
+
+const noop = () => {};
+
+/** What anyone watching a rotisserie draft sees: whose turn it is and the clock,
+ *  plus the card pool (search, filters, paging) and who took what. */
+export default function usePoolBoard({
+  game,
+  player,
+  players,
+  packs,
+  picks,
+  clock,
+  sort,
+}: PoolBoardArgs) {
+  const [filters, updateFilters] = useState<PoolFilters>(defaultPoolFilters);
+  const [view, updateView] = useState<PoolView>("list");
+  const [pages, setPages] = useState(1);
+  const [selectedId, setSelectedId] = useState<GameCard["id"]>();
+  const [hoverId, setHoverId] = useState<GameCard["id"]>();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // -- Draft state -- \\
+  const state = useMemo(() => getRotoState(players, game), [players, game]);
+  const current = state.currentIdx >= 0 ? players[state.currentIdx] : undefined;
+  const isMyTurn = !!player && current?.id === player.id;
+  const paused = !!game.pause;
+  const turn = getTurnSummary(
+    state,
+    game.roundCount,
+    current?.name,
+    isMyTurn,
+    getPicksUntil(
+      state,
+      players.findIndex(({ id }) => id === player?.id),
+      players.length,
+      game.roundCount,
+    ),
+    !!current?.autopick,
+  );
+
+  // In autopick mode the clock is only a couple of seconds: no warnings for it
+  const autopick = !!player?.autopick;
+  const countdown = useTimer(
+    clock && clock.playerId === current?.id ? clock.at : undefined,
+    game.pause,
+    noop,
+    isMyTurn && !autopick ? redTimerSeconds : 0,
+  );
+
+  // -- Pool -- \\
+  const pool = useMemo(() => packs.flatMap(({ cards }) => cards), [packs]);
+  const poolById = useMemo(
+    () => new Map(pool.map((card) => [card.id, card])),
+    [pool],
+  );
+  const unclaimedCount = useMemo(
+    () => pool.filter(({ playerId }) => !playerId).length,
+    [pool],
+  );
+  const sorted = useMemo(
+    () =>
+      filterPool(pool, filters).toSorted((a, b) =>
+        packSort[sort ?? sortKeys[0]](a.card, b.card),
+      ),
+    [pool, filters, sort],
+  );
+  const visible = useMemo(
+    () => sorted.slice(0, pages * POOL_PAGE_SIZE[view]),
+    [sorted, pages, view],
+  );
+
+  const owners = useMemo(
+    () => new Map(players.map(({ id, name }) => [id, name])),
+    [players],
+  );
+  const pickInfo = useMemo(() => {
+    const numbers = new Map(picks.map(({ cardId, n }) => [cardId, n]));
+    return visible.reduce<PickInfo>((info, { id, playerId }) => {
+      if (playerId)
+        info[id] = { name: owners.get(playerId), pick: numbers.get(id) };
+      return info;
+    }, {});
+  }, [visible, picks, owners]);
+
+  // Changing what's listed also resets the page and the hover preview (which
+  // would otherwise stay stuck on a row that is no longer under the pointer)
+  const setFilters = useCallback((next: Partial<PoolFilters>) => {
+    updateFilters((prev) => ({ ...prev, ...next }));
+    setPages(1);
+    setHoverId(undefined);
+  }, []);
+  const clearFilters = useCallback(() => {
+    updateFilters(defaultPoolFilters);
+    setPages(1);
+    setHoverId(undefined);
+  }, []);
+  const setView = useCallback((next: PoolView) => {
+    updateView(next);
+    setPages(1);
+    setHoverId(undefined);
+  }, []);
+  const showMore = useCallback(() => setPages((count) => count + 1), []);
+
+  const selected = useMemo(
+    () => pool.find(({ id, playerId }) => id === selectedId && !playerId),
+    [pool, selectedId],
+  );
+
+  return {
+    state,
+    turn,
+    current,
+    isMyTurn,
+    paused,
+    countdown,
+    autopick,
+    pool,
+    poolById,
+    owners,
+    unclaimedCount,
+    sorted,
+    visible,
+    showMore,
+    filters,
+    setFilters,
+    clearFilters,
+    activeFilters: countActiveFilters(filters),
+    filtersOpen,
+    setFiltersOpen,
+    view,
+    setView,
+    pickInfo,
+    selected,
+    setSelectedId,
+    setHoverId,
+    previewCard: poolById.get(hoverId ?? "") ?? selected,
+  };
+}
+
+export type PoolBoard = ReturnType<typeof usePoolBoard>;

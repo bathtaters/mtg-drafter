@@ -48,6 +48,9 @@ export type RotoPick = {
   n: number;
 };
 
+/** The running pick clock as the client keeps it (`at` = deadline on the client's clock). */
+export type RotoClockState = { playerId: string | null; at?: number };
+
 /** Whose pick clock is running and when it ends (server clock, ms). */
 export type RotoClock = { playerId: string; timer: number };
 

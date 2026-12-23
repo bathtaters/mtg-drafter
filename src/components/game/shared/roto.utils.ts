@@ -11,7 +11,7 @@ import type {
 
 export const isRoto = (
   game?: Partial<Pick<Game, "type">> | PartialGame | null,
-): boolean =>
+): game is Game & { type: "rotisserie" } =>
   (game as Partial<Pick<Game, "type">> | null | undefined)?.type ===
   "rotisserie";
 

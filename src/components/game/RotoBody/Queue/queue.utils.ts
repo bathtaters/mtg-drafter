@@ -64,7 +64,8 @@ export function removeFromSlot(
     : removeSlot(slots, slotIdx);
 }
 
-const move = <T>(list: T[], from: number, delta: number) => {
+/** Swap an item with its neighbor (returns the same list if it can't move). */
+export const move = <T>(list: T[], from: number, delta: number) => {
   const to = from + delta;
   if (from < 0 || from >= list.length || to < 0 || to >= list.length)
     return list;
