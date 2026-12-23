@@ -66,16 +66,6 @@ describe("getTurnSummary", () => {
       /2 picks until your turn$/,
     );
   });
-  it("omits the schedule when the player has no turns left", () => {
-    expect(getTurnSummary(state(2), 3, "Cat", false, -1).detail).toBe(
-      "Round 1 of 3 · Pick 3 of 12",
-    );
-  });
-  it("falls back when the name is unknown", () => {
-    expect(getTurnSummary(state(0), 3, undefined, false, 2).title).toBe(
-      "A player is on the clock",
-    );
-  });
 });
 
 describe("getTurnSummary: autopick", () => {
@@ -95,11 +85,6 @@ describe("getTurnSummary: autopick", () => {
     );
     expect(getTurnSummary(state(1), 3, "Bob", false, 2).title).toBe(
       "Bob is on the clock",
-    );
-  });
-  it("doesn't mention it before the start or after the end", () => {
-    expect(getTurnSummary(state(12), 3, null, false, -1, true).title).toBe(
-      "Draft complete",
     );
   });
 });

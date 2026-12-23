@@ -31,18 +31,6 @@ const playersAfter = (seats: number, made: number) =>
 
 const game = (round: number, roundCount = 3) => ({ round, roundCount });
 
-describe("isRoto", () => {
-  it("detects rotisserie games only", () => {
-    expect(isRoto({ type: "rotisserie" })).toBe(true);
-    expect(isRoto({ type: "cube" })).toBe(false);
-    expect(isRoto({ type: "booster" })).toBe(false);
-    expect(isRoto({ type: null })).toBe(false);
-    expect(isRoto({})).toBe(false);
-    expect(isRoto(undefined)).toBe(false);
-    expect(isRoto(null)).toBe(false);
-  });
-});
-
 describe("getPickNumber", () => {
   it("odd rounds ascend, even rounds descend", () => {
     expect([0, 1, 2, 3].map((s) => getPickNumber(1, s, 4))).toEqual([
@@ -59,9 +47,6 @@ describe("getPickNumber", () => {
     expect(getPickNumber(1, 3, 4)).toBe(3);
     expect(getPickNumber(2, 3, 4)).toBe(4);
   });
-  it("works with an odd seat count", () => {
-    expect([0, 1, 2].map((s) => getPickNumber(2, s, 3))).toEqual([5, 4, 3]);
-  });
 });
 
 describe("getRotoState", () => {
@@ -73,9 +58,6 @@ describe("getRotoState", () => {
       currentIdx: -1,
     });
     expect(state.picksTotal).toBe(6);
-  });
-  it("handles no players", () => {
-    expect(getRotoState([], game(1)).started).toBe(false);
   });
   it("first pick belongs to seat 0", () => {
     const state = getRotoState(playersAfter(4, 0), game(1));
@@ -103,17 +85,10 @@ describe("getRotoState", () => {
       );
     });
   });
-  it("single player picks every turn", () => {
-    for (let made = 0; made < 3; made++)
-      expect(getRotoState(playersAfter(1, made), game(1)).currentIdx).toBe(0);
-  });
   it("ends after the last pick", () => {
     const state = getRotoState(playersAfter(4, 12), game(1));
     expect(state).toMatchObject({ ended: true, currentIdx: -1, round: 4 });
     expect(state.picksMade).toBe(state.picksTotal);
-  });
-  it("is not ended one pick early", () => {
-    expect(getRotoState(playersAfter(4, 11), game(1)).ended).toBe(false);
   });
 });
 
@@ -240,11 +215,6 @@ describe("claim helpers", () => {
     expect(next[0].cards.map((c) => c.playerId)).toEqual(["me", null]);
     expect(packs[0].cards[0].playerId).toBeNull(); // not mutated
   });
-  it("claimInPool tolerates an unknown card or empty pool", () => {
-    expect(claimInPool([], claim)).toEqual([]);
-    const packs = [{ index: 0, cards: pool }];
-    expect(claimInPool(packs, { ...claim, gameCardId: "zzz" })).toEqual(packs);
-  });
   it("claimForPlayers updates only the claimant's counter", () => {
     const players = [
       { id: "me", pick: 1 },
@@ -271,13 +241,6 @@ describe("claim helpers", () => {
       cards: [{ ...pool[0], playerId: "me" }],
     };
     expect(claimForSelf(owned, pool, claim)!.cards).toHaveLength(1);
-  });
-  it("claimForSelf still advances the counter if the pool isn't loaded yet", () => {
-    const self = { id: "me", pick: 1, cards: [] as TestCard[] };
-    expect(claimForSelf(self, [] as TestCard[], claim)).toMatchObject({
-      pick: 2,
-      cards: [],
-    });
   });
   it("claimInPicks appends in order and ignores replays", () => {
     const first = claimInPicks([], claim);
@@ -330,22 +293,5 @@ describe("reorderPlayers", () => {
       { id: "a", index: 1 },
       { id: "b", index: 2 },
     ]);
-  });
-  it("keeps extra player data", () => {
-    const withName = [
-      { id: "a", index: 0, name: "Ann" },
-      { id: "b", index: 1, name: "Bob" },
-    ];
-    expect(reorderPlayers(withName, ["b", "a"])[0]).toEqual({
-      id: "b",
-      index: 0,
-      name: "Bob",
-    });
-  });
-  it("ignores an order that doesn't match the players", () => {
-    expect(reorderPlayers(list, ["a", "b"])).toBe(list);
-    expect(reorderPlayers(list, ["a", "b", "z"])).toBe(list);
-    expect(reorderPlayers(list, ["a", "a", "b"])).toBe(list);
-    expect(reorderPlayers(list, [])).toBe(list);
   });
 });

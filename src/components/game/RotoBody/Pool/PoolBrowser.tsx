@@ -9,7 +9,6 @@ import {
 import { containerIcon } from "../../GameBody/GameBodyStyles";
 import {
   BackupSelect,
-  HideTakenToggle,
   NoMatches,
   PoolActionButton,
   PoolControls,
@@ -19,6 +18,7 @@ import {
 } from "../RotoBodyStyles";
 import type { PoolBoard } from "../pool.controller";
 import type { RotoController } from "../roto.controller";
+import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
 import PoolFilterBar from "./PoolFilterBar";
 import PoolList from "./PoolList";
 
@@ -79,9 +79,12 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                   ? `Filters (${roto.activeFilters})`
                   : "Filters"}
               </button>
-              <HideTakenToggle
+              <ToggleSwitch
+                label="Hide taken"
                 value={filters.hideTaken}
-                onChange={(hideTaken) => roto.setFilters({ hideTaken })}
+                setValue={(hideTaken) => roto.setFilters({ hideTaken })}
+                wrapperClass="gap-2 py-0"
+                className="toggle-secondary toggle-sm"
               />
             </span>
           </PoolControls>

@@ -186,7 +186,6 @@ export const rotoPick = (
       const next = getRotoState(players, game);
       const nextPlayerId = next.ended ? null : players[next.currentIdx].id;
 
-      // Start the next picker's clock
       const timer = nextPlayerId
         ? getPickDeadline(
             game.timerBase,

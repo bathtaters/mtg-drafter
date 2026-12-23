@@ -63,8 +63,8 @@ type Searchable = {
   otherFaces?: { card: Searchable }[];
 };
 
-// Accents once split off by NFD (built from a string so no tool rewrites the escapes)
-const COMBINING_MARKS = new RegExp("[\\u0300-\\u036f]", "g");
+// Accents once split off by NFD
+const COMBINING_MARKS = /[\u0300-\u036f]/g;
 
 const normalize = (text: string) =>
   text.normalize("NFD").replace(COMBINING_MARKS, "").toLowerCase();

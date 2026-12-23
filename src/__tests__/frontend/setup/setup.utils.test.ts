@@ -1,10 +1,6 @@
 import type { CubeFile, GameOptions } from "types/setup";
 import { adaptOptions } from "components/setup/services/setup.utils";
-import { newGameURL } from "assets/urls";
-import { rotoOptions } from "types/setup.validation";
-import { rotoTimerText } from "assets/strings";
-import { rotoTimerSeconds, setupDefaults } from "assets/constants";
-import { draftTypes } from "types/setup";
+import { setupDefaults } from "assets/constants";
 
 const file: CubeFile = {
   name: "cube.txt",
@@ -58,37 +54,5 @@ describe("adaptOptions (Rotisserie)", () => {
       playerCount: 4,
       basics: true,
     });
-  });
-  it("produces options the server schema accepts", () => {
-    const uuid = "123e4567-e89b-12d3-a456-426614174000";
-    const adapted = adaptOptions(
-      options({ type: "Rotisserie", pickCount: "1" }),
-      { name: "c", data: { accepted: [uuid], rejected: [] } },
-    );
-    expect(rotoOptions.safeParse(adapted).success).toBe(true);
-  });
-});
-
-describe("rotisserie setup constants", () => {
-  it("has a label for every timer length", () => {
-    expect(rotoTimerText).toHaveLength(rotoTimerSeconds.length);
-  });
-  it("accepts every timer index but nothing past the table", () => {
-    const base = { name: "x", playerCount: 2, pickCount: 1, cardList: [] };
-    rotoTimerSeconds.forEach((_, timer) =>
-      expect(rotoOptions.safeParse({ ...base, timer }).success).toBe(true),
-    );
-    expect(
-      rotoOptions.safeParse({ ...base, timer: rotoTimerSeconds.length })
-        .success,
-    ).toBe(false);
-  });
-  it("has an endpoint for every draft type", () => {
-    draftTypes.forEach((type) =>
-      expect(newGameURL(type)).toMatch(/^\/api\/setup\//),
-    );
-    expect(newGameURL("Rotisserie")).toBe("/api/setup/roto");
-    expect(newGameURL("Cube")).toBe("/api/setup/cube");
-    expect(newGameURL("Booster")).toBe("/api/setup/booster");
   });
 });

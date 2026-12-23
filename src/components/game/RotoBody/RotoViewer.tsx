@@ -41,7 +41,7 @@ export default function RotoViewer({ cardOptions, ...props }: Props) {
         <DraftBoard
           players={props.players}
           picks={props.picks}
-          pool={roto.pool}
+          cards={roto.poolById}
           roundCount={props.game.roundCount}
           state={roto.state}
           cardOptions={cardOptions}

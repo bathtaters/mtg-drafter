@@ -87,7 +87,7 @@ export default function addPlayerListeners(
       );
       if (!player?.id) throw new Error("Player not found");
 
-      // Clean up for Rotisserie
+      // A seat's next occupant starts without its queue or autopick
       if (socket.data.isRoto) {
         await clearQueue(playerId);
         player.queue = []; // (Don't send the old occupant's private queue)

@@ -57,6 +57,7 @@ export default function RotoBody({
   const roto = useRotoController(props);
   const { selectedTab, cardOptions } = roto;
 
+  const deckBoard = selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side;
   const badges = {
     ...getTabBadges(player as PlayerFull),
     [RotoTabs.pool]: String(roto.unclaimedCount),
@@ -122,7 +123,7 @@ export default function RotoBody({
         <DraftBoard
           players={players}
           picks={props.picks}
-          pool={roto.pool}
+          cards={roto.poolById}
           roundCount={game.roundCount}
           state={roto.state}
           selfId={player.id}
@@ -130,16 +131,11 @@ export default function RotoBody({
         />
       ) : (
         <CardContainer
-          type={selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side}
-          cards={getBoard(
-            player.cards,
-            selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side,
-          )}
-          lands={player.basics[selectedTab === RotoTabs.main ? "main" : "side"]}
+          type={deckBoard}
+          cards={getBoard(player.cards, deckBoard)}
+          lands={player.basics[deckBoard]}
           cardOptions={cardOptions}
-          onClick={roto.clickBoardCard(
-            selectedTab === RotoTabs.main ? "main" : "side",
-          )}
+          onClick={roto.clickBoardCard(deckBoard)}
           onLandClick={onLandClick}
         />
       )}

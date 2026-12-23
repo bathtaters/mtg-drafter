@@ -2,21 +2,13 @@ import type { GameCardFull } from "types/game";
 import type { QueueSlot } from "types/roto";
 import { CardCounter } from "../../CardContainer/CardContainerStyles";
 import { CardContainerWrapper } from "../../CardContainer/CardContainerStyles";
-import { symbolFix } from "../../Card/RenderedCard/card.services";
+import CardLine from "../CardLine";
 import {
-  EmptyQueue,
-  ManaCost,
   QueueButton,
-  QueueCardName,
   QueueHelp,
-  QueueIndex,
-  QueueList,
   QueueRowStyle,
-  QueueSlotStyle,
-  QueueToolbar,
   RowButton,
   RowButtons,
-  TakenBadge,
 } from "./QueueStyles";
 import {
   cleanQueue,
@@ -60,7 +52,7 @@ export default function QueuePanel({
               Queue
               <CardCounter text={`${slots.length}`} />
             </span>
-            <QueueToolbar>
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <QueueButton
                 primary
                 label={
@@ -81,7 +73,7 @@ export default function QueuePanel({
                 disabled={!slots.length}
                 onClick={() => onChange([])}
               />
-            </QueueToolbar>
+            </div>
           </div>
           <QueueHelp>
             Cards here are picked for you, top to bottom, when your timer runs
@@ -92,14 +84,17 @@ export default function QueuePanel({
       }
     >
       {!slots.length ? (
-        <EmptyQueue>
+        <div className="italic opacity-60 my-10 px-4">
           Your queue is empty. Select a card in the Pool tab, then use “Add to
           queue” — or “Backup for…” to attach it to a pick you already queued.
-        </EmptyQueue>
+        </div>
       ) : (
-        <QueueList>
+        <ol className="flex flex-col gap-2 mt-4 text-left">
           {slots.map((slot, slotIdx) => (
-            <QueueSlotStyle key={`${slotIdx}-${slot.card}`}>
+            <li
+              key={`${slotIdx}-${slot.card}`}
+              className="rounded-lg bg-base-300/60 p-2 flex flex-col gap-1"
+            >
               {slotCards(slot).map((cardId, cardIdx) => {
                 const card = cards.get(cardId);
                 const taken = isTaken(cardId);
@@ -113,20 +108,18 @@ export default function QueuePanel({
                     isBackup={isBackup}
                     isTaken={taken}
                   >
-                    <QueueIndex>{isBackup ? "↳" : slotIdx + 1}</QueueIndex>
-                    <ManaCost
-                      html={symbolFix(card?.card.manaCost ?? null, false)}
+                    <span className="w-6 text-right opacity-60 shrink-0">
+                      {isBackup ? "↳" : slotIdx + 1}
+                    </span>
+                    <CardLine
+                      card={card?.card}
+                      taken={taken}
+                      takenBy={`Taken${
+                        owners.get(card?.playerId ?? "")
+                          ? ` by ${owners.get(card?.playerId ?? "")}`
+                          : ""
+                      }`}
                     />
-                    <QueueCardName
-                      name={card?.card.name ?? "Loading…"}
-                      type={card?.card.type}
-                      isTaken={taken}
-                    />
-                    {taken && (
-                      <TakenBadge
-                        by={owners.get(card?.playerId ?? "") ?? undefined}
-                      />
-                    )}
                     <RowButtons>
                       <RowButton
                         label="↑"
@@ -165,9 +158,9 @@ export default function QueuePanel({
                   </QueueRowStyle>
                 );
               })}
-            </QueueSlotStyle>
+            </li>
           ))}
-        </QueueList>
+        </ol>
       )}
     </CardContainerWrapper>
   );

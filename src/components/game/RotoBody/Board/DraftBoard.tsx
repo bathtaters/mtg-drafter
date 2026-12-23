@@ -8,8 +8,6 @@ import {
   BoardCellStyle,
   BoardScroller,
   BoardSection,
-  PickNumber,
-  RoundLabel,
   SeatHeader,
 } from "../RotoBodyStyles";
 import { buildBoard, getPlayerPickList } from "./board.utils";
@@ -17,7 +15,7 @@ import { buildBoard, getPlayerPickList } from "./board.utils";
 type Props = {
   players: BasicPlayer[];
   picks: RotoPick[];
-  pool: GameCardFull[];
+  cards: Map<string, GameCardFull>;
   roundCount: number;
   state: RotoState;
   selfId?: string;
@@ -27,7 +25,7 @@ type Props = {
 export default function DraftBoard({
   players,
   picks,
-  pool,
+  cards,
   roundCount,
   state,
   selfId,
@@ -39,10 +37,6 @@ export default function DraftBoard({
   const board = useMemo(
     () => buildBoard(players, picks, roundCount),
     [players, picks, roundCount],
-  );
-  const cards = useMemo(
-    () => new Map(pool.map((card) => [card.id, card])),
-    [pool],
   );
   const seat = players.find(({ id }) => id === seatId);
   const seatCards = useMemo(
@@ -81,8 +75,10 @@ export default function DraftBoard({
         <tbody>
           {board.map(({ round, ascending, cells }) => (
             <tr key={round}>
-              <RoundLabel round={round} ascending={ascending} />
-              {cells.map(({ seat: idx, playerId, n, pick }) => {
+              <th className="whitespace-nowrap opacity-70 font-normal">
+                {`R${round} ${ascending ? "→" : "←"}`}
+              </th>
+              {cells.map(({ playerId, n, pick }) => {
                 const card = pick && cards.get(pick.cardId);
                 const isCurrent =
                   state.started && !state.ended && n === currentPick;
@@ -95,7 +91,7 @@ export default function DraftBoard({
                     title={card ? card.card.name : `Pick #${n}`}
                     onClick={card ? () => setPreviewId(pick.cardId) : undefined}
                   >
-                    <PickNumber n={n} />
+                    <span className="opacity-50 mr-1">{`#${n}`}</span>
                     {card
                       ? card.card.faceName || card.card.name
                       : isCurrent

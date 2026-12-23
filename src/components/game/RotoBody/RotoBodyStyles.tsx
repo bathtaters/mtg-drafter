@@ -1,5 +1,4 @@
 import type { ChangeEventHandler, MouseEventHandler, ReactNode } from "react";
-import type { Color } from "types/game";
 
 // -- STATUS STRIP -- \\
 
@@ -22,7 +21,7 @@ export const TurnStripStyle = ({
         : "bg-base-300 text-base-content"
     }`}
   >
-    <div role="status" className="text-left min-w-0">
+    <div className="text-left min-w-0">
       <div className="font-serif text-xl md:text-2xl">{title}</div>
       {detail && <div className="text-sm opacity-80">{detail}</div>}
     </div>
@@ -56,24 +55,6 @@ export const PoolSearch = ({
     aria-label="Search the pool"
     className="input input-bordered input-secondary input-sm w-full max-w-xs"
   />
-);
-
-export const HideTakenToggle = ({
-  value,
-  onChange,
-}: {
-  value: boolean;
-  onChange: (hide: boolean) => void;
-}) => (
-  <label className="label cursor-pointer gap-2 py-0">
-    <span className="label-text">Hide taken</span>
-    <input
-      type="checkbox"
-      className="toggle toggle-secondary toggle-sm"
-      checked={value}
-      onChange={(ev) => onChange(ev.target.checked)}
-    />
-  </label>
 );
 
 export const PoolActionButton = ({
@@ -204,18 +185,6 @@ export const SeatHeader = ({
   </th>
 );
 
-export const RoundLabel = ({
-  round,
-  ascending,
-}: {
-  round: number;
-  ascending: boolean;
-}) => (
-  <th className="whitespace-nowrap opacity-70 font-normal">
-    {`R${round} ${ascending ? "→" : "←"}`}
-  </th>
-);
-
 export const BoardCellStyle = ({
   bgdClass,
   isCurrent,
@@ -250,10 +219,6 @@ export const BoardCellStyle = ({
   </td>
 );
 
-export const PickNumber = ({ n }: { n: number }) => (
-  <span className="opacity-50 mr-1">{`#${n}`}</span>
-);
-
 export const BoardSection = ({
   title,
   children,
@@ -266,5 +231,3 @@ export const BoardSection = ({
     <div className="flex gap-4 flex-wrap justify-center">{children}</div>
   </section>
 );
-
-export type { Color };

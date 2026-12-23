@@ -104,7 +104,7 @@ const meldDirection: { [setCode: string]: Direction } = {
 export const layoutDirection: {
   [layout in Layout]?: (
     card: CardFull,
-    showImages: boolean,
+    showImages: boolean
   ) => Direction | undefined;
 } = {
   /* Rotate otherFace */

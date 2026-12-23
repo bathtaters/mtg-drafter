@@ -117,8 +117,6 @@ async function onExpire(
   await continueDraft(io, gameId);
 }
 
-// -- COMBINED -- \\
-
 /** After any change to the turn (or its clock): arm the timer for whoever is
  *  on the clock. Never throws.
  *  @param resetTimer Discard the stored deadline and start the pick clock over. */

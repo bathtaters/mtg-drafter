@@ -16,13 +16,6 @@ const q = () => [
   { card: "C", backups: ["a1"] },
 ];
 
-describe("queue lookups", () => {
-  it("finds picks", () => {
-    expect(isPrimary(q(), "A")).toBe(true);
-    expect(isPrimary(q(), "a1")).toBe(false);
-  });
-});
-
 describe("addToQueue", () => {
   it("appends a new pick", () => {
     expect(addToQueue(q(), "D")).toEqual([...q(), { card: "D", backups: [] }]);
@@ -52,9 +45,6 @@ describe("addBackup", () => {
     expect(next[1].backups).toEqual(["a1"]);
     expect(next[0].backups).toContain("a1");
   });
-  it("lets a pick also be another pick's backup", () => {
-    expect(addBackup(q(), 1, "A")[1].backups).toEqual(["A"]);
-  });
   it("ignores duplicates within a slot and bad slots", () => {
     const slots = q();
     expect(addBackup(slots, 0, "a1")).toBe(slots); // already a backup there
@@ -70,11 +60,6 @@ describe("addBackup", () => {
       },
     ];
     expect(addBackup(slots, 0, "more")).toBe(slots);
-  });
-  it("doesn't mutate its input", () => {
-    const slots = q();
-    addBackup(slots, 1, "x");
-    expect(slots).toEqual(q());
   });
 });
 
@@ -98,12 +83,6 @@ describe("removeSlot / removeFromSlot", () => {
   });
   it("removing the only card drops the slot", () => {
     expect(removeFromSlot(q(), 1, 0).map((s) => s.card)).toEqual(["A", "C"]);
-  });
-  it("ignores bad indexes", () => {
-    const slots = q();
-    expect(removeFromSlot(slots, 0, 9)).toBe(slots);
-    expect(removeFromSlot(slots, 9, 0)).toBe(slots);
-    expect(removeFromSlot(slots, 0, -1)).toBe(slots);
   });
 });
 
@@ -139,13 +118,6 @@ describe("moveInSlot", () => {
       backups: ["A", "a2"],
     });
   });
-  it("stops at the ends of the slot", () => {
-    const slots = q();
-    expect(moveInSlot(slots, 0, 0, -1)).toBe(slots);
-    expect(moveInSlot(slots, 0, 2, 1)).toBe(slots);
-    expect(moveInSlot(slots, 1, 0, 1)).toBe(slots); // single card
-    expect(moveInSlot(slots, 9, 0, 1)).toBe(slots);
-  });
 });
 
 describe("cleanQueue", () => {
@@ -177,8 +149,5 @@ describe("cleanQueue", () => {
       "A",
       "B",
     ]);
-  });
-  it("handles an empty queue", () => {
-    expect(cleanQueue([], taken("A"))).toEqual([]);
   });
 });

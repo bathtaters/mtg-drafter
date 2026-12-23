@@ -1,9 +1,8 @@
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import { TabLabels } from "types/game";
 import Card from "../../Card/Card";
-import { symbolFix } from "../../Card/RenderedCard/card.services";
-import { ManaCost } from "../Queue/QueueStyles";
+import CardLine from "../CardLine";
 import { NoMatches } from "../RotoBodyStyles";
 
 type Props = {
@@ -37,32 +36,9 @@ export default function PoolList({
 }: Props) {
   if (!cards.length) return <NoMatches />;
 
-  // One tab stop (the selected row, else the first); arrow keys move between rows
-  const tabStopId = cards.some(({ id }) => id === selectedId)
-    ? selectedId
-    : cards[0].id;
-
-  const onKey = (id: string, taken: boolean) => (ev: KeyboardEvent) => {
-    const row = ev.currentTarget as HTMLElement;
-    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-      ev.preventDefault();
-      const next =
-        ev.key === "ArrowDown"
-          ? row.nextElementSibling
-          : row.previousElementSibling;
-      (next as HTMLElement | null)?.focus();
-      return;
-    }
-    if (taken || !onCardClick || (ev.key !== "Enter" && ev.key !== " ")) return;
-    ev.preventDefault();
-    onCardClick(id, ev as unknown as MouseEvent);
-  };
-
   return (
     <div className="flex gap-4 items-start text-left">
       <ul
-        role="listbox"
-        aria-label="Cards in the pool"
         className="flex-grow min-w-0 flex flex-col"
         onMouseLeave={() => onHover(undefined)}
       >
@@ -70,45 +46,33 @@ export default function PoolList({
           const taken = !!playerId;
           const info = pickInfo[id];
           return (
-            <li
-              key={id}
-              role="option"
-              aria-selected={selectedId === id}
-              aria-disabled={taken || !onCardClick}
-              tabIndex={id === tabStopId ? 0 : -1}
-              onMouseEnter={() => onHover(id)}
-              onFocus={() => onHover(id)}
-              onBlur={() => onHover(undefined)}
-              onClick={
-                taken || !onCardClick ? undefined : (ev) => onCardClick(id, ev)
-              }
-              onKeyDown={onKey(id, taken)}
-              className={`flex items-center gap-2 px-2 py-1 rounded cursor-default border-b border-base-content/10 ${
-                selectedId === id
-                  ? "bg-secondary/30"
-                  : "hover:bg-base-content/10"
-              } ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : ""}`}
-            >
-              <span
-                className={`${rarityColor[card.rarity ?? ""] ?? "opacity-40"} text-xs`}
+            <li key={id} className="border-b border-base-content/10">
+              <button
+                type="button"
+                aria-pressed={selectedId === id}
+                onMouseEnter={() => onHover(id)}
+                onFocus={() => onHover(id)}
+                onBlur={() => onHover(undefined)}
+                onClick={
+                  taken || !onCardClick ? undefined : (ev) => onCardClick(id, ev)
+                }
+                className={`w-full flex items-center gap-2 px-2 py-1 rounded text-left ${
+                  selectedId === id
+                    ? "bg-secondary/30"
+                    : "hover:bg-base-content/10"
+                } ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : "cursor-default"}`}
               >
-                ⬤
-              </span>
-              <span className="min-w-16 shrink-0">
-                <ManaCost html={symbolFix(card.manaCost ?? null, false)} />
-              </span>
-              <span className="min-w-0 flex-grow truncate">
-                <span className={`font-medium ${taken ? "line-through" : ""}`}>
-                  {card.name}
+                <span
+                  className={`${rarityColor[card.rarity ?? ""] ?? "opacity-40"} text-xs`}
+                >
+                  ⬤
                 </span>
-                <span className="ml-2 text-xs opacity-60">{card.type}</span>
-              </span>
-              {taken && (
-                <span className="badge badge-ghost badge-sm shrink-0">
-                  {info?.name}
-                  {info?.pick ? ` #${info.pick}` : ""}
-                </span>
-              )}
+                <CardLine
+                  card={card}
+                  taken={taken}
+                  takenBy={`${info?.name ?? ""}${info?.pick ? ` #${info.pick}` : ""}`}
+                />
+              </button>
             </li>
           );
         })}

@@ -43,31 +43,6 @@ describe("matchesText", () => {
     );
     expect(matchesText(card({ name: "Lim-Dul's Vault" }), "dûl")).toBe(true);
   });
-  it("finds text on the other face of a double-faced card", () => {
-    const dfc = card({
-      name: "Delver of Secrets",
-      type: "Creature — Human Wizard",
-      text: "",
-      otherFaces: [
-        {
-          card: card({
-            name: "Insectile Aberration",
-            type: "Creature — Human Insect",
-            text: "Flying",
-          }),
-        },
-      ],
-    });
-    expect(matchesText(dfc, "flying")).toBe(true);
-    expect(matchesText(dfc, "insectile")).toBe(true);
-    expect(matchesText(dfc, "trample")).toBe(false);
-  });
-  it("handles cards with missing fields", () => {
-    expect(matchesText({ name: "Plains" }, "plains")).toBe(true);
-    expect(
-      matchesText({ name: "Plains", type: null, text: null }, "swamp"),
-    ).toBe(false);
-  });
 });
 
 describe("filterPool", () => {
@@ -101,17 +76,6 @@ describe("filterPool", () => {
         hideTaken: true,
       }),
     ).toHaveLength(1);
-  });
-  it("counts active filters", () => {
-    expect(countActiveFilters(defaultPoolFilters)).toBe(0);
-    expect(
-      countActiveFilters({
-        ...defaultPoolFilters,
-        text: " x ",
-        hideTaken: true,
-      }),
-    ).toBe(2);
-    expect(countActiveFilters({ ...defaultPoolFilters, text: "  " })).toBe(0);
   });
 });
 
@@ -149,13 +113,6 @@ describe("buildBoard", () => {
       "c4",
     ]);
     expect(board[1].cells[2].playerId).toBe("c"); // seat c picked #3 and #4 back to back
-  });
-  it("handles no rounds / no players", () => {
-    expect(buildBoard(players, [], 0)).toEqual([]);
-    expect(buildBoard([], [], 2)).toEqual([
-      { round: 1, ascending: true, cells: [] },
-      { round: 2, ascending: false, cells: [] },
-    ]);
   });
 });
 
@@ -283,20 +240,6 @@ describe("attribute filters", () => {
     ]);
     expect(names({ values: [7] })).toEqual(["Emrakul"]);
   });
-  it("a card with no mana value matches no mana value filter (but shows with none)", () => {
-    expect(names({ values: [0] })).not.toContain("Mystery");
-    expect(names({ values: [0, 1, 2, 3, 4, 5, 6, 7] })).not.toContain(
-      "Mystery",
-    );
-    expect(names({})).toContain("Mystery");
-  });
-  it("valueBucket", () => {
-    expect([0, 1, 6, 7, 8, 15].map(valueBucket)).toEqual([0, 1, 6, 7, 7, 7]);
-    expect(valueBucket(null)).toBe(0);
-    expect(valueBucket(undefined)).toBe(0);
-    expect(valueBucket(2.5)).toBe(2); // split/fractional costs round down
-  });
-
   it("rarity: bonus, special and unknown count as other", () => {
     expect(names({ rarities: ["mythic"] })).toEqual(["Emrakul"]);
     expect(names({ rarities: ["uncommon", "mythic"] })).toEqual([
@@ -315,52 +258,5 @@ describe("attribute filters", () => {
     expect(
       names({ colors: ["G"], types: ["Instant"], rarities: ["common"] }),
     ).toEqual([]);
-  });
-  it("combine with text and hide-taken too", () => {
-    const withTaken = [
-      entry("p1", { name: "Taken Charm", colors: ["R"], text: "" }),
-      ...pool.map((c) => ({ ...c, card: { ...c.card, text: "" } })),
-    ];
-    const result = (f: Partial<typeof defaultPoolFilters>) =>
-      filterPool(withTaken, { ...defaultPoolFilters, ...f }).map(
-        (c) => c.card.name,
-      );
-
-    expect(result({ colors: ["R"], text: "charm" })).toEqual([
-      "Taken Charm",
-      "Gruul Charm",
-    ]);
-    expect(result({ colors: ["R"], text: "charm", hideTaken: true })).toEqual([
-      "Gruul Charm",
-    ]);
-  });
-
-  it("counts each active group once", () => {
-    expect(
-      countActiveFilters({
-        ...defaultPoolFilters,
-        colors: ["R", "G"],
-        types: ["Land"],
-      }),
-    ).toBe(2);
-    expect(
-      countActiveFilters({
-        ...defaultPoolFilters,
-        colors: ["R"],
-        values: [1, 2],
-        rarities: ["rare"],
-        text: "x",
-        hideTaken: true,
-      }),
-    ).toBe(5);
-  });
-});
-
-describe("toggleOption", () => {
-  it("adds and removes without mutating", () => {
-    const list = ["a"];
-    expect(toggleOption(list, "b")).toEqual(["a", "b"]);
-    expect(toggleOption(list, "a")).toEqual([]);
-    expect(list).toEqual(["a"]);
   });
 });

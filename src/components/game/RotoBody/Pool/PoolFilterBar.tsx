@@ -40,8 +40,8 @@ const Chip = ({
   <button
     type="button"
     aria-pressed={active}
-    aria-label={label}
-    title={title ?? label}
+    aria-label={children ? label : undefined}
+    title={children ? (title ?? label) : undefined}
     onClick={onClick}
     className={`btn btn-xs ${active ? "btn-secondary" : "btn-outline btn-secondary"}`}
   >
