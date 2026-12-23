@@ -57,6 +57,8 @@ export default function usePoolBoard({
   const [pages, setPages] = useState(1);
   const [selectedId, setSelectedId] = useState<GameCard["id"]>();
   const [hoverId, setHoverId] = useState<GameCard["id"]>();
+  // A card shown in the preview over everything else (e.g. while hovering the autopick label)
+  const [peekId, setPeekId] = useState<GameCard["id"]>();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   // -- Draft state -- \\
@@ -201,7 +203,9 @@ export default function usePoolBoard({
     deselect,
     setHoverId,
     // A selected card stays previewed (hovering doesn't move it); click again to release
-    previewCard: selected ?? poolById.get(hoverId ?? ""),
+    setPeekId,
+    previewCard:
+      poolById.get(peekId ?? "") ?? selected ?? poolById.get(hoverId ?? ""),
   };
 }
 

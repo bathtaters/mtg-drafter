@@ -122,28 +122,24 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
               {!roto.state.ended && (
                 <span className="ml-auto flex flex-col items-end gap-1">
                   {autopickCard && (
-                    // The card autopick would take (hover to see it)
-                    <span className="relative group" tabIndex={0}>
-                      <span className="badge badge-error gap-1 font-normal max-w-64">
-                        <span className="truncate">
-                          {autopickCard.card.name}
-                        </span>
-                        <span className="opacity-70 whitespace-nowrap">
-                          {seat.autopickCardId === seat.nextQueuedCard
-                            ? "(queue)"
-                            : "(best guess)"}
-                        </span>
+                    // The card autopick would take: hover to preview it, click to select it
+                    <button
+                      type="button"
+                      title="Autopick will take this card (click to select it)"
+                      className="badge badge-error gap-1 font-normal max-w-64 cursor-pointer"
+                      onMouseEnter={() => roto.setPeekId(autopickCard.id)}
+                      onMouseLeave={() => roto.setPeekId(undefined)}
+                      onFocus={() => roto.setPeekId(autopickCard.id)}
+                      onBlur={() => roto.setPeekId(undefined)}
+                      onClick={() => roto.setSelectedId(autopickCard.id)}
+                    >
+                      <span className="truncate">{autopickCard.card.name}</span>
+                      <span className="opacity-70 whitespace-nowrap">
+                        {seat.autopickCardId === seat.nextQueuedCard
+                          ? "(queue)"
+                          : "(best guess)"}
                       </span>
-                      <span className="hidden group-hover:block group-focus:block absolute right-0 top-full mt-2 z-50 pointer-events-none">
-                        <Card
-                          card={autopickCard.card}
-                          isFoil={autopickCard.foil}
-                          showImage={cardOptions.showArt}
-                          className="w-card h-card text-card"
-                          container={TabLabels.pack}
-                        />
-                      </span>
-                    </span>
+                    </button>
                   )}
                   <span title="Pick for you from your queue, else the best card for your colors">
                     <ToggleSwitch
