@@ -107,15 +107,17 @@ export function getSearchText(card: Searchable): Fields {
 const searchFields = {
   name: "name",
   n: "name",
+  title: "name",
   type: "type",
   t: "type",
   text: "text",
   o: "text",
   oracle: "text",
+  rules: "text",
 } as const;
 
 /** Split a search into terms. Words are separate terms (all must match), a
- *  "quoted phrase" is one, and `name:`/`type:`/`text:` (or `n:`/`t:`/`o:`)
+ *  "quoted phrase" is one, and `name:`/`type:`/`text:` (or `n:`/`title:`, `t:`, `o:`/`rules:`)
  *  limit a term to that field, e.g. `t:creature o:"enters the battlefield"`. */
 export function parseSearch(text: string) {
   const terms: { field?: "name" | "type" | "text"; value: string }[] = [];
