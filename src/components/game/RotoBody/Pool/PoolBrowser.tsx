@@ -22,6 +22,7 @@ import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
 import { QueueBadge } from "../CardLine";
 import PoolFilterBar from "./PoolFilterBar";
 import PoolList from "./PoolList";
+import useArtPrefetch from "./prefetch.hook";
 
 type Props = {
   roto: PoolBoard;
@@ -48,6 +49,7 @@ export const PoolViewOptions = ({ roto }: { roto: PoolBoard }) => (
 export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
   const { filters, view } = roto;
   const selectedId = roto.selected?.id;
+  useArtPrefetch(roto.visible, cardOptions.showArt);
 
   return (
     <CardContainerWrapper
@@ -143,6 +145,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           preview={roto.previewCard}
           cardOptions={cardOptions}
           queuedAs={seat?.queuedAs}
+          autopickId={seat?.autopickCardId}
           isMyTurn={roto.isMyTurn}
           onCardClick={seat?.clickPoolCard}
           onHover={roto.setHoverId}
@@ -163,6 +166,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                     className={`w-card h-card text-card ${playerId ? "opacity-40" : ""}`}
                     container={TabLabels.pack}
                     isSelected={selectedId === id}
+                    isHighlighted={seat?.autopickCardId === id}
                     selectedClass={roto.isMyTurn ? undefined : "bg-primary"}
                     onClick={
                       playerId || !seat

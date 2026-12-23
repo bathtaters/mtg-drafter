@@ -37,7 +37,11 @@ export interface GameServerToClient {
   // Rotisserie
   updateClaim: (claim: ClaimUpdate) => void;
   updateOrder: (playerIds: Player["id"][]) => void;
-  updateAutopick: (playerId: Player["id"], enabled: boolean) => void;
+  updateAutopick: (
+    playerId: Player["id"],
+    enabled: boolean,
+    reason?: "queueEmpty"
+  ) => void;
   errorMsg: (message: string) => void; // Custom error
   error: (message: string) => void; // Sockets error
 }

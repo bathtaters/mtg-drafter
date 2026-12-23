@@ -248,15 +248,20 @@ export const rotoPick = (
   );
 
 /** Pick for a player automatically: first available card in their queue
- *  (falling back through backups), otherwise the best card for their colors. */
+ *  (falling back through backups), otherwise the best card for their colors.
+ *  A player on autopick whose queue has run dry isn't picked for (a guess
+ *  could cost them a card they wanted): their autopick is switched off, their
+ *  queue cleared, and `null` returned. Host force-picks always pick. */
 export async function autoPickFor(
   playerId: Player["id"],
   options: RotoPickOptions = {},
-) {
+): Promise<RotoPickResult | null> {
   const player = await prisma.player.findUnique({
     where: { id: playerId },
     select: {
       gameId: true,
+      sessionId: true,
+      autopick: true,
       queue: true,
       cards: {
         select: { id: true, board: true, card: { select: autopickCard } },
@@ -279,9 +284,34 @@ export async function autoPickFor(
   );
 
   let cardId = resolveQueue(slots, (id) => !open.has(id))?.card;
+  if (
+    !cardId &&
+    slots.length &&
+    !options.hostId &&
+    player.autopick &&
+    player.sessionId !== BOT
+  ) {
+    // (Only if they haven't switched autopick off meanwhile)
+    const [{ count }] = await prisma.$transaction([
+      prisma.player.updateMany({
+        where: { id: playerId, autopick: true },
+        data: { autopick: false, queue: [] },
+      }),
+      prisma.logEntry.create({
+        data: {
+          gameId: player.gameId,
+          playerId,
+          action: "settings",
+          data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
+        },
+      }),
+    ]);
+    if (count) return null;
+  }
   if (!cardId) {
     const pool = await prisma.gameCard.findMany({
       where: { gameId: player.gameId, playerId: null },
+      orderBy: { id: "asc" }, // (The client breaks ties the same way)
       select: { id: true, board: true, card: { select: autopickCard } },
     });
     // (Only the card fields the scorer reads are loaded, hence the casts)

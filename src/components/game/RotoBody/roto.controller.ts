@@ -1,10 +1,17 @@
 import type { GameCard } from "@prisma/client";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type { MouseEvent } from "react";
-import type { BasicPlayer, PickCard, SwapCard, Board } from "types/game";
+import type {
+  BasicPlayer,
+  PackFull,
+  PickCard,
+  SwapCard,
+  Board,
+} from "types/game";
 import type { QueueSlot } from "types/roto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotoTabs } from "types/roto";
+import getAutopickCard from "components/base/services/autoPick.service";
 import useNotification from "components/base/libs/notifications";
 import { useTabController } from "../GameBody/pick.controller";
 import useCardClick from "../shared/cardClick.hook";
@@ -113,6 +120,26 @@ export default function useRotoController({
     [queue],
   );
 
+  // With autopick on: the card it will take (the queue's next, else its best
+  // guess for your colors; the server picks in the same id order for ties)
+  const autopickCardId = useMemo(() => {
+    if (!board.autopick || !state.started || state.ended) return undefined;
+    if (nextQueued) return nextQueued.card;
+    if (queue.length) return undefined; // (Autopick will switch itself off)
+    const open = board.pool
+      .filter(({ playerId }) => !playerId)
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    return getAutopickCard({ cards: open } as PackFull, player.cards)?.id;
+  }, [
+    board.autopick,
+    board.pool,
+    state.started,
+    state.ended,
+    nextQueued,
+    queue.length,
+    player.cards,
+  ]);
+
   const queueSelected = useCallback(() => {
     if (!selected)
       return notify({ message: "Select a card to queue.", theme: "error" });
@@ -204,6 +231,7 @@ export default function useRotoController({
     clickPoolCard,
     clickBoardCard,
     queuedAs,
+    autopickCardId,
     selectedSlot,
     selectSlot,
     queueSelected,

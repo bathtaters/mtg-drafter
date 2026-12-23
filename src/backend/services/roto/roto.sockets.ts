@@ -230,7 +230,7 @@ export default function addRotoListeners(
         hostId: currentSessionId,
         ignorePause: true,
       });
-      broadcastClaim(io, result, "auto");
+      if (result) broadcastClaim(io, result, "auto");
       await continueDraft(io, gameId);
     } catch (err: any) {
       socket.emit("errorMsg", `Error forcing pick: ${errorText(err)}`);

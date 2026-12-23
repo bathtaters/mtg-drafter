@@ -109,6 +109,12 @@ async function onExpire(
     if (game.current.timer !== deadline) return await continueDraft(io, gameId);
 
     const result = await autoPickFor(playerId);
+    if (!result) {
+      // Autopick ran out of queue and switched itself off: give a full clock
+      await continueDraft(io, gameId, true);
+      io.emit("updateAutopick", playerId, false, "queueEmpty");
+      return io.emit("updateTimer");
+    }
     broadcastClaim(io, result, game.current.sessionId === BOT ? "bot" : "auto");
   } catch (err) {
     // The draft restarts the next time someone connects (see ensureRunning)

@@ -137,16 +137,28 @@ export default function useLocalController(
     );
   }, []);
 
-  const setAutopick: Local.SetAutopick = useCallback((playerId, enabled) => {
-    updatePlayers((list) =>
-      updateArrayIdx(
-        list,
-        ({ id }) => id === playerId,
-        (p) => ({ ...p, autopick: enabled }),
-      ),
-    );
-    updatePlayer((p) => (p?.id === playerId ? { ...p, autopick: enabled } : p));
-  }, []);
+  const setAutopick: Local.SetAutopick = useCallback(
+    (playerId, enabled, reason) => {
+      if (reason === "queueEmpty" && playerId === selfIdRef.current) {
+        // Autopick ran out of queue and switched itself off (the server cleared the queue)
+        setQueue([]);
+        notify({
+          message:
+            "Your queue ran out, so autopick is off. You're back on the full pick clock.",
+          theme: "info",
+        });
+      }
+      updatePlayers((list) =>
+        updateArrayIdx(
+          list,
+          ({ id }) => id === playerId,
+          (p) => ({ ...p, autopick: enabled }),
+        ),
+      );
+      updatePlayer((p) => (p?.id === playerId ? { ...p, autopick: enabled } : p));
+    },
+    [notify],
+  );
 
   const reorderSeats: Local.ReorderPlayers = useCallback(
     (playerIds) => updatePlayers((list) => reorderPlayers(list, playerIds)),

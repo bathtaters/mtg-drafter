@@ -209,7 +209,11 @@ export type LogAuthResponse = { success?: boolean; message?: string };
 export namespace Local {
   export type ClaimCard = (claim: ClaimUpdate) => void;
   export type ReorderPlayers = (playerIds: Player["id"][]) => void;
-  export type SetAutopick = (playerId: Player["id"], enabled: boolean) => void;
+  export type SetAutopick = (
+    playerId: Player["id"],
+    enabled: boolean,
+    reason?: "queueEmpty"
+  ) => void;
   export type NextRound = (round: Game["round"]) => void;
   export type PauseGame = (pauseTime?: Game["pause"]) => void;
   export type RenamePlayer = (

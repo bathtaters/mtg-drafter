@@ -14,6 +14,8 @@ type Props = {
   cardOptions: CardOptions;
   /** Where cards sit in the player's queue */
   queuedAs?: Map<string, QueuedAs>;
+  /** The card the player's autopick would take */
+  autopickId?: string;
   /** It's the player's turn: selecting a card means picking it (else queueing it) */
   isMyTurn?: boolean;
   /** Only given to players (spectators can't select cards) */
@@ -36,6 +38,7 @@ export default function PoolList({
   preview,
   cardOptions,
   queuedAs,
+  autopickId,
   isMyTurn,
   onCardClick,
   onHover,
@@ -67,7 +70,9 @@ export default function PoolList({
                     ? isMyTurn
                       ? "bg-secondary/30"
                       : "bg-primary/30"
-                    : "hover:bg-base-content/10"
+                    : autopickId === id
+                      ? "bg-error/30"
+                      : "hover:bg-base-content/10"
                 } ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : "cursor-default"}`}
               >
                 <span
@@ -80,6 +85,7 @@ export default function PoolList({
                   taken={taken}
                   takenBy={`${info?.name ?? ""}${info?.pick ? ` #${info.pick}` : ""}`}
                   queued={queuedAs?.get(id)}
+                  autopick={autopickId === id}
                 />
               </button>
             </li>

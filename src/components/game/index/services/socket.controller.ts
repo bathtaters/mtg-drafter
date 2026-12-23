@@ -120,10 +120,11 @@ export function getGameListeners(
     const updateAutopick: GameServerToClient["updateAutopick"] = (
       playerId,
       enabled,
+      reason,
     ) => {
       debugSockets &&
         console.debug("SOCKET", "updateAutopick", playerId, enabled);
-      setAutopick(playerId, enabled);
+      setAutopick(playerId, enabled, reason);
       refreshLog?.();
     };
     const updateOrder: GameServerToClient["updateOrder"] = (playerIds) => {

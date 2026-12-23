@@ -28,6 +28,7 @@ export default function CardLine({
   taken,
   takenBy,
   queued,
+  autopick,
 }: {
   card?: Pick<CardFull, "name" | "type" | "manaCost">;
   /** Taken cards get a struck-out name and a badge (saying who, if known) */
@@ -35,6 +36,8 @@ export default function CardLine({
   takenBy?: ReactNode;
   /** Where the card sits in the player's own queue */
   queued?: QueuedAs;
+  /** This is the card the player's autopick would take */
+  autopick?: boolean;
 }) {
   return (
     <>
@@ -47,6 +50,7 @@ export default function CardLine({
         </span>
         <span className="ml-2 text-xs opacity-60">{card?.type}</span>
       </span>
+      {autopick && <span className="badge badge-error badge-sm shrink-0">autopick</span>}
       {queued && <QueueBadge {...queued} />}
       {taken && (
         <span className="badge badge-ghost badge-sm shrink-0">{takenBy}</span>
