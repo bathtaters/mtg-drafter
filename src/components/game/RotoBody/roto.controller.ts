@@ -154,9 +154,9 @@ export default function useRotoController({
     setQueue(next);
   }, [selected, queue, setQueue, notify]);
 
-  /** Back up the given queue entry (default: the one picked in the queue, else the last) */
+  /** Back up the given queue entry (default: the one picked in the queue, else the top one) */
   const backupSelected = useCallback(
-    (slotIdx = selectedSlot >= 0 ? selectedSlot : queue.length - 1) => {
+    (slotIdx = Math.max(selectedSlot, 0)) => {
       if (!selected)
         return notify({ message: "Select a card first.", theme: "error" });
       if (!queue[slotIdx])
@@ -239,7 +239,7 @@ export default function useRotoController({
     pickFromQueue,
     isTaken,
     nextQueuedCard: nextQueued?.card,
-    backupDefault: selectedSlot >= 0 ? selectedSlot : queue.length - 1,
+    backupDefault: Math.max(selectedSlot, 0),
     backupTargets: queue.map(
       ({ card }) => poolById.get(card)?.card.name ?? "Card",
     ),
