@@ -32,6 +32,8 @@ export default function CardToolbar(props: ToolbarProps) {
             ))}
           </CardSort>
 
+          {props.children}
+
           <CardArtWrapper>
             <ArtSize
               aria-label="Card zoom"
@@ -48,7 +50,6 @@ export default function CardToolbar(props: ToolbarProps) {
             />
           </CardArtWrapper>
         </ToolbarContainer>
-        {props.children}
       </ToolbarCollapse>
     </>
   );

@@ -17,7 +17,7 @@ export type ToolbarProps = {
   setCardOptions: Dispatch<SetStateAction<CardOptions>>;
   notify: (alert: ToastAlert) => any;
   clickReload?: () => void;
-  /** Extra view options (shown in the options panel) */
+  /** Extra view options (shown in the options row, between sort and art) */
   children?: ReactNode;
 };
 

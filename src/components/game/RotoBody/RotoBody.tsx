@@ -94,7 +94,7 @@ export default function RotoBody({
           clickReload={clickReload}
           notify={notify}
         >
-          <div className="flex flex-wrap items-center gap-4 px-2 pb-2">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <PoolViewOptions roto={roto} />
           </div>
         </CardToolbar>
