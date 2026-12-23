@@ -197,6 +197,32 @@ describe("useBasicGameController: taking a seat after the page loaded", () => {
   });
 });
 
+describe("useBasicGameController: autopick events", () => {
+  it("updates the player list live, without reconnecting or reloading", async () => {
+    const { result } = await mountUnseated();
+    const before = gameFetches();
+
+    await act(async () => socket().trigger("updateAutopick", "p0", true));
+    expect(result.current.players.find((p) => p.id === "p0")?.autopick).toBe(
+      true,
+    );
+
+    await act(async () => socket().trigger("updateAutopick", "p0", false));
+    expect(result.current.players.find((p) => p.id === "p0")?.autopick).toBe(
+      false,
+    );
+
+    expect(gameFetches()).toBe(before);
+    expect(io).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a single listener for it after re-attaching", async () => {
+    const { result } = await mountUnseated();
+    await takeSeat(result);
+    expect(socket().handlers["updateAutopick"]).toHaveLength(1);
+  });
+});
+
 describe("useBasicGameController: the connection is left alone", () => {
   it("never reconnects, whatever happens in the game, while the URL is unchanged", async () => {
     const { result, rerender } = await mountUnseated();

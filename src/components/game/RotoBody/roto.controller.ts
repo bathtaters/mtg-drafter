@@ -57,6 +57,7 @@ export type RotoControllerArgs = {
   setQueue?: (slots: QueueSlot[]) => void;
   pickCard?: PickCard;
   swapCard?: SwapCard;
+  setAutopick?: (playerId: BasicPlayer["id"], enabled: boolean) => void;
   notify: AlertsReturn["newToast"];
 };
 
@@ -74,6 +75,7 @@ export default function useRotoController({
   setQueue = noop,
   pickCard = noop,
   swapCard = noop,
+  setAutopick = noop,
   notify,
 }: RotoControllerArgs) {
   const [selectedTab, selectTab] = useState<RotoTabs>(RotoTabs.pool);
@@ -107,6 +109,7 @@ export default function useRotoController({
     current?.name,
     isMyTurn,
     picksUntil,
+    !!current?.autopick,
   );
 
   // -- Pool -- \\
@@ -274,23 +277,30 @@ export default function useRotoController({
   // -- Timer + turn alerts -- \\
   const deadline =
     clock && clock.playerId === current?.id ? clock.at : undefined;
+  // In autopick mode the clock is only a couple of seconds: no warnings for it
+  const isAuto = !!player?.autopick;
   const countdown = useTimer(
     deadline,
     game.pause,
     noop,
-    isMyTurn ? redTimerSeconds : 0,
+    isMyTurn && !isAuto ? redTimerSeconds : 0,
   );
 
   const { send } = useNotification();
   const wasMyTurn = useRef(false);
   useEffect(() => {
-    if (isMyTurn && !wasMyTurn.current) {
+    if (isMyTurn && !wasMyTurn.current && !isAuto) {
       notify({ message: "You're on the clock!", theme: "info" });
       if (typeof document !== "undefined" && document.hidden)
         send("It's your turn to pick!");
     }
     wasMyTurn.current = isMyTurn;
-  }, [isMyTurn, notify, send]);
+  }, [isMyTurn, isAuto, notify, send]);
+
+  const toggleAutopick = useCallback(
+    (enabled: boolean) => player && setAutopick(player.id, enabled),
+    [player, setAutopick],
+  );
 
   return {
     selectedTab,
@@ -338,6 +348,8 @@ export default function useRotoController({
     clickBoardCard,
     countdown,
     paused,
+    autopick: isAuto,
+    toggleAutopick,
   };
 }
 

@@ -4,7 +4,10 @@ import ModalWrapper, { ModalButton } from "components/base/common/Modal";
 import Loader from "components/base/Loader";
 import Moderation from "./HostModeration";
 import PlayerEntry from "./PlayerEntry";
-import RotoOrderControls, { ForcePickButton } from "./RotoOrderControls";
+import RotoOrderControls, {
+  AutopickControls,
+  ForcePickButton,
+} from "./RotoOrderControls";
 import PasswordForm from "components/base/common/FormElements/PasswordForm";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import {
@@ -40,6 +43,7 @@ type Props = {
   /** Rotisserie-only host actions */
   rotoTools?: {
     setOrder: Socket.SetOrder;
+    setAutopick: Socket.SetAutopick;
     shuffleOrder: Socket.ShuffleOrder;
     forcePick: Socket.ForcePick;
   };
@@ -150,6 +154,12 @@ export default function HostModal({
               players={players}
               setOrder={roto.setOrder}
               shuffleOrder={roto.shuffleOrder}
+            />
+          )}
+          {roto && (
+            <AutopickControls
+              players={players}
+              setAutopick={roto.setAutopick}
             />
           )}
           <PlayersWrapper>

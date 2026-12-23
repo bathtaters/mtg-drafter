@@ -66,6 +66,7 @@ export default function Game(props: ServerProps) {
     setLands,
     setQueue,
     setOrder,
+    setAutopick,
     shuffleOrder,
     forcePick,
     setStatus,
@@ -130,6 +131,7 @@ export default function Game(props: ServerProps) {
                 loadingPack={!!loadingPack}
                 pickCard={pickCard}
                 swapCard={swapCard}
+                setAutopick={setAutopick}
                 clickRoundBtn={canAdvance ? () => nextRound() : undefined}
                 onLandClick={toggleLandModal}
                 clickReload={reload}
@@ -249,7 +251,7 @@ export default function Game(props: ServerProps) {
           setWatchPw={setWatchPw}
           dropWatcher={dropWatcher}
           banSession={banSession}
-          rotoTools={{ setOrder, shuffleOrder, forcePick }}
+          rotoTools={{ setOrder, setAutopick, shuffleOrder, forcePick }}
           setLog={toggleLogModal}
           notify={newToast}
         />

@@ -77,3 +77,29 @@ describe("getTurnSummary", () => {
     );
   });
 });
+
+describe("getTurnSummary: autopick", () => {
+  it("flags a player on the clock who is in autopick mode", () => {
+    expect(getTurnSummary(state(1), 3, "Bob", false, 2, true).title).toBe(
+      "Bob is on the clock (autopick)",
+    );
+  });
+  it("flags my own turn too", () => {
+    expect(getTurnSummary(state(0), 3, "Ann", true, 0, true).title).toBe(
+      "You're on the clock! (autopick)",
+    );
+  });
+  it("says nothing extra otherwise", () => {
+    expect(getTurnSummary(state(1), 3, "Bob", false, 2, false).title).toBe(
+      "Bob is on the clock",
+    );
+    expect(getTurnSummary(state(1), 3, "Bob", false, 2).title).toBe(
+      "Bob is on the clock",
+    );
+  });
+  it("doesn't mention it before the start or after the end", () => {
+    expect(getTurnSummary(state(12), 3, null, false, -1, true).title).toBe(
+      "Draft complete",
+    );
+  });
+});

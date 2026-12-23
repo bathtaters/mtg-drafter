@@ -115,6 +115,13 @@ describe("RotoViewer (spectators)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("has no autopick switch (spectators have no seat)", () => {
+    renderViewer();
+    expect(
+      screen.queryByRole("checkbox", { name: "Autopick" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("can still search the pool", () => {
     renderViewer();
     fireEvent.click(screen.getByText("Pool", { selector: ".tab span" }));

@@ -96,6 +96,7 @@ function setup(over: Over = {}) {
     clock: null,
     queue: [],
     setQueue: jest.fn(),
+    setAutopick: jest.fn(),
     loadingPack: false,
     pickCard: jest.fn(),
     swapCard: jest.fn(),
@@ -758,5 +759,78 @@ describe("RotoBody: queue", () => {
         screen.getByRole("button", { name: /pick from queue/i }),
       ).toBeDisabled();
     });
+  });
+});
+
+describe("RotoBody: autopick", () => {
+  const toggle = () =>
+    screen.getByRole("checkbox", { name: "Autopick" }) as HTMLInputElement;
+  const meAuto = (auto: boolean) => ({ ...me(), autopick: auto }) as any;
+
+  it("offers a switch in the status strip, off by default", () => {
+    setup();
+    expect(toggle()).not.toBeChecked();
+  });
+
+  it("is available before the draft starts and while it's someone else's turn", () => {
+    setup({ game: game({ round: 0 }) });
+    expect(toggle()).toBeInTheDocument();
+  });
+
+  it("switches my autopick on and off", () => {
+    const { props } = setup();
+    fireEvent.click(toggle());
+    expect(props.setAutopick).toHaveBeenLastCalledWith("p0", true);
+  });
+
+  it("reflects that it is on, and says so when it's my turn", () => {
+    setup({
+      player: meAuto(true),
+      players: seats.map((s) => (s.id === "p0" ? { ...s, autopick: true } : s)),
+    });
+    expect(toggle()).toBeChecked();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You're on the clock! (autopick)",
+    );
+  });
+
+  it("turning it off calls the handler with false", () => {
+    const { props } = setup({ player: meAuto(true) });
+    fireEvent.click(toggle());
+    expect(props.setAutopick).toHaveBeenLastCalledWith("p0", false);
+  });
+
+  it("doesn't pop up 'you're on the clock' when autopick is about to pick for me", () => {
+    const { props } = setup({ player: meAuto(true) });
+    expect(props.notify).not.toHaveBeenCalledWith(
+      expect.objectContaining({ message: "You're on the clock!" }),
+    );
+  });
+
+  it("still pops it up when autopick is off", () => {
+    const { props } = setup({ player: meAuto(false) });
+    expect(props.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "You're on the clock!" }),
+    );
+  });
+
+  it("shows who else is in autopick mode when they're on the clock", () => {
+    setup({
+      player: me("p1"),
+      players: seats.map((s) => (s.id === "p0" ? { ...s, autopick: true } : s)),
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Ann is on the clock (autopick)",
+    );
+  });
+
+  it("is gone once the draft is over", () => {
+    setup({
+      game: game({ round: 4 }),
+      players: seats.map((s) => ({ ...s, pick: 4 })),
+    });
+    expect(
+      screen.queryByRole("checkbox", { name: "Autopick" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -36,6 +36,7 @@ export function getGameListeners(
     banSession,
     claimCard,
     reorderSeats,
+    setAutopick,
     setLoadingAll,
   }: LocalController,
   newError: AlertsReturn["newError"],
@@ -116,6 +117,15 @@ export function getGameListeners(
       claimCard(claim);
       refreshLog?.();
     };
+    const updateAutopick: GameServerToClient["updateAutopick"] = (
+      playerId,
+      enabled,
+    ) => {
+      debugSockets &&
+        console.debug("SOCKET", "updateAutopick", playerId, enabled);
+      setAutopick(playerId, enabled);
+      refreshLog?.();
+    };
     const updateOrder: GameServerToClient["updateOrder"] = (playerIds) => {
       debugSockets && console.debug("SOCKET", "updateOrder", playerIds);
       reorderSeats(playerIds);
@@ -140,6 +150,7 @@ export function getGameListeners(
     socket.on("viewedCards", viewedCards);
     socket.on("updateClaim", updateClaim);
     socket.on("updateOrder", updateOrder);
+    socket.on("updateAutopick", updateAutopick);
 
     clientErrorsInConsole && socket.on("error", console.error);
 
@@ -159,6 +170,7 @@ export function getGameListeners(
       socket.off("viewedCards", viewedCards);
       socket.off("updateClaim", updateClaim);
       socket.off("updateOrder", updateOrder);
+      socket.off("updateAutopick", updateAutopick);
     };
   };
 }
@@ -357,10 +369,21 @@ export function useGameEmitters(
   const setOrder: Socket.SetOrder = useCallback(
     (playerIds) => {
       if (!local.game?.id)
-        return newError(formatError("Error setting seat order: Game not loaded"));
+        return newError(
+          formatError("Error setting seat order: Game not loaded"),
+        );
       emit("setOrder", local.game.id, playerIds);
     },
     [emit, local.game?.id, newError],
+  );
+
+  // Rotisserie autopick: a player switches their own seat, the host anyone's.
+  const setAutopick: Socket.SetAutopick = useCallback(
+    (playerId, enabled, byHost = false) => {
+      local.setAutopick(playerId, enabled);
+      emit("setAutopick", playerId, enabled, byHost);
+    },
+    [emit, local.setAutopick],
   );
 
   const shuffleOrder: Socket.ShuffleOrder = useCallback(() => {
@@ -451,6 +474,7 @@ export function useGameEmitters(
     setLands,
     setQueue,
     setOrder,
+    setAutopick,
     shuffleOrder,
     forcePick,
     setStatus,
@@ -475,6 +499,7 @@ export type LocalRequired = Pick<
   | "swapCard"
   | "setLands"
   | "setQueue"
+  | "setAutopick"
   | "startQueueSave"
   | "updateLocal"
   | "setLoadingPack"

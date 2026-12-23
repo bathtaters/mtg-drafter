@@ -45,6 +45,7 @@ const playersAfter = (made: number): BasicPlayer[] =>
 describe("HostModal: rotisserie tools", () => {
   const tools = () => ({
     setOrder: jest.fn(),
+    setAutopick: jest.fn(),
     shuffleOrder: jest.fn(),
     forcePick: jest.fn(),
   });
@@ -290,5 +291,101 @@ describe("PlayerSidebar: rotisserie", () => {
     renderSidebar(3); // Cat has the back-to-back pick
     expect(card("Cat")).toHaveClass("ring-2");
     expect(within(card("Cat")).queryByText("1")).not.toBeInTheDocument(); // no pack stats
+  });
+});
+
+describe("HostModal: autopick controls", () => {
+  const BOT_SESSION = "___BOT___";
+  const render_ = (players: BasicPlayer[], round = 0) => {
+    const rotoTools = {
+      setOrder: jest.fn(),
+      setAutopick: jest.fn(),
+      shuffleOrder: jest.fn(),
+      forcePick: jest.fn(),
+    };
+    render(
+      <HostModal
+        isOpen={true}
+        setOpen={jest.fn()}
+        game={game({ round })}
+        players={players}
+        setOptions={jest.fn()}
+        pauseGame={jest.fn()}
+        renamePlayer={jest.fn()}
+        setStatus={jest.fn()}
+        setWatchPw={jest.fn()}
+        dropWatcher={jest.fn()}
+        banSession={jest.fn()}
+        rotoTools={rotoTools}
+        notify={jest.fn()}
+      />,
+    );
+    return rotoTools;
+  };
+  const sw = (name: string) =>
+    screen.getByLabelText(`Autopick for ${name}`) as HTMLInputElement;
+
+  it("has a switch for every seated player, reflecting their current state", () => {
+    render_(seats.map((p) => ({ ...p, autopick: p.id === "p1" })));
+    expect(sw("Ann")).not.toBeChecked();
+    expect(sw("Bob")).toBeChecked();
+    expect(sw("Cat")).not.toBeChecked();
+  });
+
+  it("lets the host switch anyone's autopick, marked as a host action", () => {
+    const t = render_(seats);
+    fireEvent.click(sw("Cat"));
+    expect(t.setAutopick).toHaveBeenCalledWith("p2", true, true);
+  });
+
+  it("can switch it off again", () => {
+    const t = render_(seats.map((p) => ({ ...p, autopick: true })));
+    fireEvent.click(sw("Ann"));
+    expect(t.setAutopick).toHaveBeenCalledWith("p0", false, true);
+  });
+
+  it("works during the draft as well as before it", () => {
+    const t = render_(seats, 1);
+    fireEvent.click(sw("Bob"));
+    expect(t.setAutopick).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't offer a switch for bots or empty seats", () => {
+    render_([
+      seats[0],
+      { ...seats[1], sessionId: BOT_SESSION },
+      { ...seats[2], sessionId: null },
+    ]);
+    expect(sw("Ann")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Autopick for Bob")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Autopick for Cat")).not.toBeInTheDocument();
+    expect(screen.getByText("always (bot)")).toBeInTheDocument();
+    expect(screen.getByText("empty seat")).toBeInTheDocument();
+  });
+
+  it("isn't shown for booster games", () => {
+    render(
+      <HostModal
+        isOpen={true}
+        setOpen={jest.fn()}
+        game={game({ type: "booster" as any })}
+        players={seats}
+        setOptions={jest.fn()}
+        pauseGame={jest.fn()}
+        renamePlayer={jest.fn()}
+        setStatus={jest.fn()}
+        setWatchPw={jest.fn()}
+        dropWatcher={jest.fn()}
+        banSession={jest.fn()}
+        rotoTools={{
+          setOrder: jest.fn(),
+          setAutopick: jest.fn(),
+          shuffleOrder: jest.fn(),
+          forcePick: jest.fn(),
+        }}
+        notify={jest.fn()}
+      />,
+    );
+    expect(screen.queryByLabelText(/Autopick for/)).not.toBeInTheDocument();
   });
 });

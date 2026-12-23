@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BasicPlayer, Socket } from "types/game";
+import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
+import { BOT } from "assets/constants";
 
 type Props = {
   players: BasicPlayer[];
@@ -100,5 +102,44 @@ export function ForcePickButton({
         ? `Click again to pick for ${name}`
         : `Force pick for ${name}`}
     </button>
+  );
+}
+
+/** Host switch for each seat's autopick mode. */
+export function AutopickControls({
+  players,
+  setAutopick,
+}: {
+  players: BasicPlayer[];
+  setAutopick: Socket.SetAutopick;
+}) {
+  return (
+    <div className="mb-4">
+      <h4 className="text-sm font-medium">Autopick</h4>
+      <ul className="mt-1 flex flex-col">
+        {players.map(({ id, name, sessionId, autopick }, idx) => (
+          <li key={id} className="flex items-center gap-2 text-sm">
+            <span className="flex-grow truncate">
+              {name || `Seat ${idx + 1}`}
+            </span>
+            {sessionId === BOT ? (
+              <span className="opacity-60 italic">always (bot)</span>
+            ) : !sessionId ? (
+              <span className="opacity-60 italic">empty seat</span>
+            ) : (
+              <ToggleSwitch
+                label={
+                  <span className="sr-only">{`Autopick for ${name || `seat ${idx + 1}`}`}</span>
+                }
+                value={!!autopick}
+                setValue={(enabled) => setAutopick(id, enabled, true)}
+                wrapperClass="p-0 w-auto"
+                className="toggle-sm toggle-secondary"
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

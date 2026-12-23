@@ -26,6 +26,7 @@ function setup(type: string | null = "rotisserie", withPlayer = true) {
     game: { id: "g1", url: "abc", type },
     sessionId: "s0",
     setQueue: jest.fn(),
+    setAutopick: jest.fn(),
     startQueueSave: jest.fn(() => {
       saves.pending++;
       return () => {
@@ -157,4 +158,19 @@ describe("pickCard emitter", () => {
       expect(reloadData).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+describe("setAutopick emitter", () => {
+  it("updates the screen straight away and tells the server (own seat)", () => {
+    const { result, emit, local } = setup();
+    run(() => result.current.setAutopick("p0", true));
+    expect(local.setAutopick).toHaveBeenCalledWith("p0", true);
+    expect(emit).toHaveBeenCalledWith("setAutopick", "p0", true, false);
+  });
+
+  it("marks a change made by the host for someone else", () => {
+    const { result, emit } = setup();
+    run(() => result.current.setAutopick("p2", false, true));
+    expect(emit).toHaveBeenCalledWith("setAutopick", "p2", false, true);
+  });
 });

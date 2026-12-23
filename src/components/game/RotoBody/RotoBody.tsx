@@ -24,6 +24,7 @@ import {
 import PoolBrowser from "./Pool/PoolBrowser";
 import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
+import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
 import { TurnStripStyle } from "./RotoBodyStyles";
 import useRotoController from "./roto.controller";
 import { getBoard, getGameStatus } from "../shared/game.utils";
@@ -40,6 +41,7 @@ type Props = {
   loadingPack: boolean;
   pickCard: PickCard;
   swapCard: SwapCard;
+  setAutopick: (playerId: BasicPlayer["id"], enabled: boolean) => void;
   clickRoundBtn?: () => void;
   onLandClick?: MouseEventHandler;
   clickReload?: () => void;
@@ -83,7 +85,22 @@ export default function RotoBody({
         />
       </GameBodyHeader>
 
-      <TurnStripStyle {...roto.turn} />
+      <TurnStripStyle
+        {...roto.turn}
+        action={
+          !roto.state.ended && (
+            <span title="Pick automatically (from your queue, else the best card for your colors) after a couple of seconds on the clock">
+              <ToggleSwitch
+                label="Autopick"
+                value={roto.autopick}
+                setValue={roto.toggleAutopick}
+                wrapperClass="gap-2 p-0"
+                className="toggle-sm toggle-accent"
+              />
+            </span>
+          )
+        }
+      />
 
       {clickRoundBtn && (
         <RoundButton onClick={clickRoundBtn} label={getGameStatus(game)} />

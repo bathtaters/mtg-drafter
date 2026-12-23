@@ -384,3 +384,47 @@ describe("useLocalController: other draft types are unchanged", () => {
     expect(r.result.current.holding).toEqual([1, 1, 1]);
   });
 });
+
+describe("useLocalController: autopick", () => {
+  it("starts from the server's per-player flags", () => {
+    const r = setup({
+      players: seats().map((p, i) => ({ ...p, autopick: i === 1 })),
+    });
+    expect(r.result.current.players.map((p: any) => p.autopick)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it("updates the player list when anyone's autopick changes", () => {
+    const r = setup();
+    act(() => r.result.current.setAutopick("p1", true));
+    expect(r.result.current.players.map((p: any) => !!p.autopick)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    act(() => r.result.current.setAutopick("p1", false));
+    expect(r.result.current.players.map((p: any) => !!p.autopick)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("updates my own player when it's my seat, and leaves it alone otherwise", () => {
+    const r = setup();
+    act(() => r.result.current.setAutopick("p1", true));
+    expect((r.result.current.player as any).autopick).toBeFalsy(); // I'm p0
+    act(() => r.result.current.setAutopick("p0", true));
+    expect((r.result.current.player as any).autopick).toBe(true);
+  });
+
+  it("ignores an unknown player", () => {
+    const r = setup();
+    const before = r.result.current.players;
+    act(() => r.result.current.setAutopick("nobody", true));
+    expect(r.result.current.players).toEqual(before);
+  });
+});
