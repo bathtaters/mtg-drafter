@@ -50,6 +50,9 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
   const { filters, view } = roto;
   const selectedId = roto.selected?.id;
   useArtPrefetch(roto.visible, cardOptions.showArt);
+  const autopickCard = seat?.autopickCardId
+    ? roto.poolById.get(seat.autopickCardId)
+    : undefined;
 
   return (
     <CardContainerWrapper
@@ -117,17 +120,40 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                 onSelect={seat.backupSelected}
               />
               {!roto.state.ended && (
-                <span
-                  className="ml-auto"
-                  title="Pick for you from your queue, else the best card for your colors"
-                >
-                  <ToggleSwitch
-                    label="Autopick"
-                    value={roto.autopick}
-                    setValue={seat.toggleAutopick}
-                    wrapperClass="gap-2 p-0"
-                    className="toggle-sm toggle-accent"
-                  />
+                <span className="ml-auto flex flex-col items-end gap-1">
+                  {autopickCard && (
+                    // The card autopick would take (hover to see it)
+                    <span className="relative group" tabIndex={0}>
+                      <span className="badge badge-error gap-1 font-normal max-w-64">
+                        <span className="truncate">
+                          {autopickCard.card.name}
+                        </span>
+                        <span className="opacity-70 whitespace-nowrap">
+                          {seat.autopickCardId === seat.nextQueuedCard
+                            ? "(queue)"
+                            : "(best guess)"}
+                        </span>
+                      </span>
+                      <span className="hidden group-hover:block group-focus:block absolute right-0 top-full mt-2 z-50 pointer-events-none">
+                        <Card
+                          card={autopickCard.card}
+                          isFoil={autopickCard.foil}
+                          showImage={cardOptions.showArt}
+                          className="w-card h-card text-card"
+                          container={TabLabels.pack}
+                        />
+                      </span>
+                    </span>
+                  )}
+                  <span title="Pick for you from your queue, else the best card for your colors">
+                    <ToggleSwitch
+                      label="Autopick"
+                      value={roto.autopick}
+                      setValue={seat.toggleAutopick}
+                      wrapperClass="gap-2 p-0"
+                      className="toggle-sm toggle-accent"
+                    />
+                  </span>
                 </span>
               )}
             </PoolControls>
