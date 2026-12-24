@@ -58,7 +58,7 @@ export const rotoOptions = z.object({
     .int()
     .gte(setupLimits.pickCount.min)
     .lte(setupLimits.pickCount.max),
-  cardList: z.array(z.string().uuid()).max(setupLimits.cubeSize.max),
+  cardList: z.array(z.string().uuid()).max(setupLimits.rotoSize.max),
 });
 
 export const cubeFileOptions = z.object({

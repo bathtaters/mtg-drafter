@@ -71,6 +71,7 @@ export const setupLimits = {
     pickCount: { min: 1, max: 100 },
     boosterCode: { min: 5, max: 30 },
     cubeSize: { max: 720 * 4 },
+    rotoSize: { max: 6000 },
   },
   setupDefaults: GameOptions = Object.freeze({
     type: "Cube",
@@ -106,7 +107,7 @@ const meldDirection: { [setCode: string]: Direction } = {
 export const layoutDirection: {
   [layout in Layout]?: (
     card: CardFull,
-    showImages: boolean
+    showImages: boolean,
   ) => Direction | undefined;
 } = {
   /* Rotate otherFace */
