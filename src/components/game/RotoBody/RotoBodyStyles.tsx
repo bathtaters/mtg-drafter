@@ -227,7 +227,7 @@ export const ViewToggle = ({
             view === option ? "btn-secondary" : "btn-outline btn-secondary"
           }`}
         >
-          {option === "list" ? "List" : "Grid"}
+          {option === "list" ? "List" : "Cards"}
         </button>
       ))}
     </span>
