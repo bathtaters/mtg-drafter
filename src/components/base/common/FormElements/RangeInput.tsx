@@ -4,11 +4,12 @@ import {
   RangeContainer,
   RangeInputElem,
   RangeStepMarkers,
+  SpacedStepMarkers,
 } from "./styles/RangeInputStyles";
 
 const rangeValueError = (min: any, max: any, step: any) =>
   new Error(
-    `RangeInput requires numeric value for min(${min})/max(${max})/step(${step})`
+    `RangeInput requires numeric value for min(${min})/max(${max})/step(${step})`,
   );
 
 export type Props = HTMLProps<HTMLInputElement> & {
@@ -18,6 +19,7 @@ export type Props = HTMLProps<HTMLInputElement> & {
   boxClass?: string;
   captionClass?: string;
   setValue?: (value: string) => void;
+  markerEvery?: number;
 };
 
 export default function RangeInput({
@@ -31,11 +33,12 @@ export default function RangeInput({
   wrapperClass,
   boxClass,
   captionClass,
+  markerEvery,
   ...props
 }: Props) {
   const length = useMemo(
     () => Math.round((+max - +min) / +step + 1),
-    [min, max, step]
+    [min, max, step],
   );
   if (isNaN(length)) throw rangeValueError(min, max, step);
 
@@ -65,13 +68,16 @@ export default function RangeInput({
         {...props}
       />
 
-      {caption && (
-        <RangeStepMarkers
-          first={keys ? undefined : min}
-          last={keys ? undefined : max}
-          count={length}
-        />
-      )}
+      {caption &&
+        (markerEvery ? (
+          <SpacedStepMarkers min={+min} max={+max} every={markerEvery} />
+        ) : (
+          <RangeStepMarkers
+            first={keys ? undefined : min}
+            last={keys ? undefined : max}
+            count={length}
+          />
+        ))}
     </RangeContainer>
   );
 }

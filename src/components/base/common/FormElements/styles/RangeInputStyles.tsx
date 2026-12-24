@@ -80,3 +80,36 @@ export function RangeStepMarkers({
     </div>
   );
 }
+
+export function SpacedStepMarkers({
+  min,
+  max,
+  every,
+}: {
+  min: number;
+  max: number;
+  every: number;
+}) {
+  const values = [min];
+  for (let v = Math.ceil((min + 1) / every) * every; v < max; v += every)
+    values.push(v);
+  if (max > min) values.push(max);
+
+  return (
+    <div className="w-full text-xs px-2">
+      <div className="relative h-4">
+        {values.map((value, idx) => (
+          <span
+            key={value}
+            className="absolute w-1 overflow-visible"
+            style={{
+              left: `calc(${(value - min) / (max - min || 1)} * (100% - 0.25rem))`,
+            }}
+          >
+            {idx === 0 || idx === values.length - 1 ? value : MARKER_CHAR}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

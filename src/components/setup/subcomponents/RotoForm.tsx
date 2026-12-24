@@ -55,6 +55,7 @@ export default function RotoForm({
           value={options.pickCount}
           setValue={setOption.pickCount}
           {...setupLimits.pickCount}
+          markerEvery={10}
         />
         <RangeInput
           caption={<TimerLabel />}
