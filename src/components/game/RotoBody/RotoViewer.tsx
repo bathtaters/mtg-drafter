@@ -49,7 +49,11 @@ export default function RotoViewer({ cardOptions, ...props }: Props) {
       )}
 
       {typeof roto.countdown === "number" && (
-        <TimerStyle seconds={roto.countdown} paused={roto.paused} />
+        <TimerStyle
+          seconds={roto.countdown}
+          paused={roto.paused}
+          turnOf={roto.current?.name ?? ""}
+        />
       )}
     </div>
   );

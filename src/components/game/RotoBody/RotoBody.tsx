@@ -155,6 +155,7 @@ export default function RotoBody({
           seconds={roto.countdown}
           paused={roto.paused}
           isTurn={roto.isMyTurn}
+          turnOf={roto.isMyTurn ? undefined : (roto.current?.name ?? "")}
         />
       ) : (
         // (Untimed draft: just the outline)

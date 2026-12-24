@@ -105,36 +105,50 @@ export const TimerStyle = ({
   seconds = 0,
   paused,
   isTurn,
+  turnOf,
 }: {
   seconds?: number;
   paused?: boolean;
   /** Rotisserie: outline the screen while it's your turn */
   isTurn?: boolean;
+  /** Rotisserie: who's on the clock when it isn't you (shown dimmed, no outline) */
+  turnOf?: string;
 }) => (
   <div
     className={`fixed bottom-4 right-4 z-50 flex flex-col items-center p-2 rounded-box ${
-      seconds < redTimerSeconds
-        ? "bg-error text-error-content"
-        : "bg-secondary text-secondary-content"
+      turnOf != null
+        ? `bg-base-300 ${seconds < redTimerSeconds ? "text-error" : "text-base-content/70"}`
+        : seconds < redTimerSeconds
+          ? "bg-error text-error-content"
+          : "bg-secondary text-secondary-content"
     } ${paused ? "animate-pulse-pause" : "opacity-80"} text-xs md:text-base`}
   >
-    <ScreenOutline
-      className={`${
-        isTurn && seconds >= redTimerSeconds
-          ? "border-secondary"
-          : "border-red-500"
-      } ${
-        paused
-          ? "border-opacity-0"
-          : seconds < redTimerSeconds
-            ? "border-opacity-80"
-            : isTurn
-              ? "border-opacity-60"
-              : "border-opacity-0"
-      }`}
-    />
+    {turnOf == null && (
+      <ScreenOutline
+        className={`${
+          isTurn && seconds >= redTimerSeconds
+            ? "border-secondary"
+            : "border-red-500"
+        } ${
+          paused
+            ? "border-opacity-0"
+            : seconds < redTimerSeconds
+              ? "border-opacity-80"
+              : isTurn
+                ? "border-opacity-60"
+                : "border-opacity-0"
+        }`}
+      />
+    )}
 
-    <TimerIcon className="w-5 fill-current" />
+    {turnOf != null ? (
+      <span className="flex items-center gap-1 max-w-32">
+        <UserIcon className="w-4 shrink-0 fill-current" />
+        <span className="truncate">{turnOf}</span>
+      </span>
+    ) : (
+      <TimerIcon className="w-5 fill-current" />
+    )}
 
     <span className="countdown font-mono text-3xl md:text-5xl">
       {formatTime(seconds).map((value, idx) =>
