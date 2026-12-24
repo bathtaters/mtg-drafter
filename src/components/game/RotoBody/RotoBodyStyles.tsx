@@ -3,6 +3,7 @@ import type { CardOptions, GameCardFull } from "types/game";
 import { useEffect, useRef, useState } from "react";
 import { TabLabels } from "types/game";
 import Card from "../Card/Card";
+import PoolViewIcon from "components/svgs/PoolViewIcon";
 
 // -- STATUS STRIP -- \\
 
@@ -213,20 +214,23 @@ export const ViewToggle = ({
   view: "list" | "grid";
   setView: (view: "list" | "grid") => void;
 }) => (
-  <span className="join" role="group" aria-label="Pool view">
-    {(["list", "grid"] as const).map((option) => (
-      <button
-        key={option}
-        type="button"
-        aria-pressed={view === option}
-        onClick={() => setView(option)}
-        className={`btn btn-sm join-item ${
-          view === option ? "btn-secondary" : "btn-outline btn-secondary"
-        }`}
-      >
-        {option === "list" ? "List" : "Grid"}
-      </button>
-    ))}
+  <span className="flex items-center gap-2">
+    <PoolViewIcon className="h-7 w-auto fill-base-100 stroke-secondary" />
+    <span className="join" role="group" aria-label="Pool view">
+      {(["list", "grid"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={view === option}
+          onClick={() => setView(option)}
+          className={`btn btn-sm join-item ${
+            view === option ? "btn-secondary" : "btn-outline btn-secondary"
+          }`}
+        >
+          {option === "list" ? "List" : "Grid"}
+        </button>
+      ))}
+    </span>
   </span>
 );
 
