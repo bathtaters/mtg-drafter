@@ -12,6 +12,8 @@ import {
   RowButtons,
 } from "./QueueStyles";
 import { FloatingPreview } from "../RotoBodyStyles";
+import { containerIcon } from "../../GameBody/GameBodyStyles";
+import { RotoTabs } from "types/roto";
 import {
   cleanQueue,
   moveInSlot,
@@ -94,6 +96,7 @@ export default function QueuePanel({
         <>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="flex items-center">
+              {containerIcon[RotoTabs.queue]}
               Queue
               <CardCounter text={`${slots.length}`} />
             </span>

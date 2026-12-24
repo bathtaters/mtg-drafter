@@ -1,4 +1,5 @@
 import { TabLabels, WatcherTabs } from "types/game";
+import { RotoTabs } from "types/roto";
 import {
   type ReactNode,
   type MouseEventHandler,
@@ -11,6 +12,8 @@ import GearIcon from "components/svgs/GearIcon";
 import LogIcon from "components/svgs/LogIcon";
 import UserIcon from "components/svgs/UserIcon";
 import TimerIcon from "components/svgs/TimerIcon";
+import QueueIcon from "components/svgs/QueueIcon";
+import PicksIcon from "components/svgs/PicksIcon";
 import {
   formatTime,
   camelToTitle,
@@ -19,7 +22,7 @@ import { hostButtonLabel } from "assets/strings";
 import { redTimerSeconds } from "assets/constants";
 
 export const containerIcon: Record<
-  TabLabels | WatcherTabs | "select",
+  TabLabels | WatcherTabs | RotoTabs | "select",
   ReactNode
 > = {
   pack: (
@@ -45,6 +48,16 @@ export const containerIcon: Record<
   ),
   join: (
     <UserIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
+  ),
+  // Rotisserie
+  pool: (
+    <PackIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
+  ),
+  queue: (
+    <QueueIcon className="h-5 md:h-7 stroke-primary mr-1 md:mr-2 hidden sm:block" />
+  ),
+  picks: (
+    <PicksIcon className="h-5 md:h-7 stroke-primary mr-1 md:mr-2 hidden sm:block" />
   ),
 };
 
