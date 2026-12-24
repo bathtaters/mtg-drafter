@@ -142,7 +142,9 @@ export const StatsStyle = ({
           } ${iconColor(type)} ml-auto opacity-70`}
         />
       </span>
-      <span className="text-xs min-w-[1.1em] text-left mr-auto opacity-70">
+      <span
+        className={`text-xs min-w-[1.1em] text-left mr-auto opacity-70 ${type === "autopick" ? "pr-1" : ""}`}
+      >
         {count ?? "-"}
       </span>
     </>
