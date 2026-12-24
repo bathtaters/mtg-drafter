@@ -9,9 +9,9 @@ import CardIcon from "components/svgs/CardIcon";
 import PackIcon from "components/svgs/PackIcon";
 import { camelToTitle } from "components/base/services/common.services";
 import BotIcon from "components/svgs/BotIcon";
-import TimerIcon from "components/svgs/TimerIcon";
 import HistoryIcon from "components/svgs/HistoryIcon";
 import AutoIcon from "components/svgs/AutoIcon";
+import StopwatchIcon from "components/svgs/StopwatchIcon";
 
 // (drafted/upIn/autopick are the rotisserie stats: cards drafted, picks until
 // your turn, autopick on/off)
@@ -58,7 +58,13 @@ export const ClockMarker = () => (
     className="inline-block mr-1 tooltip tooltip-left"
     data-tip="On the clock"
   >
-    <TimerIcon className="fill-secondary animate-pulse h-4 md:h-5 w-auto" />
+    <StopwatchIcon className="stroke-secondary animate-pulse h-4 md:h-5 w-auto" />
+  </span>
+);
+/** Shown in place of "Up in" on your own box while you're on the clock */
+export const YourTurnStat = () => (
+  <span className="text-secondary font-medium">
+    <StopwatchIcon className="inline-block h-5 stroke-current" /> Your turn
   </span>
 );
 export const HostMarker = () => (
