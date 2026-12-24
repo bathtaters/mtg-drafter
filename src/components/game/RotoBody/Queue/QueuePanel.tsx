@@ -1,8 +1,11 @@
 import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import type { QueueSlot } from "types/roto";
 import { useEffect } from "react";
-import { CardCounter } from "../../CardContainer/CardContainerStyles";
-import { CardContainerWrapper } from "../../CardContainer/CardContainerStyles";
+import {
+  CardContainerWrapper,
+  CardCounter,
+  ContainerLabelStyle,
+} from "../../CardContainer/CardContainerStyles";
 import CardLine from "../CardLine";
 import {
   PreviewButton,
@@ -57,7 +60,7 @@ export default function QueuePanel({
   cardOptions,
   previewClass = "",
 }: Props) {
-  const hasTaken = cleanQueue(slots, isTaken) !== slots;
+  const cleaned = cleanQueue(slots, isTaken);
 
   // Preview buttons: hovering one shows its card, clicking keeps it up
   const peek = usePreviewLatch<{ id: string }>();
@@ -75,22 +78,22 @@ export default function QueuePanel({
       title={
         <>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="flex items-center">
+            <ContainerLabelStyle>
               {containerIcon[RotoTabs.queue]}
               Queue
               <CardCounter text={`${slots.length}`} />
-            </span>
+            </ContainerLabelStyle>
             <div className="flex flex-wrap items-center gap-2">
               <QueueButton
-                primary
+                filled
                 label="Pick next in queue"
                 disabled={!canPickFromQueue}
                 onClick={onPickFromQueue}
               />
               <QueueButton
                 label="Clear taken"
-                disabled={!hasTaken}
-                onClick={() => onChange(cleanQueue(slots, isTaken))}
+                disabled={cleaned === slots}
+                onClick={() => onChange(cleaned)}
               />
               <QueueButton
                 label="Clear all"
@@ -149,11 +152,7 @@ export default function QueuePanel({
                     <CardLine
                       card={card?.card}
                       taken={taken}
-                      takenBy={`${pickInfo[cardId]?.name ?? "Taken"}${
-                        pickInfo[cardId]?.pick
-                          ? ` #${pickInfo[cardId]?.pick}`
-                          : ""
-                      }`}
+                      takenBy={pickInfo[cardId]}
                     />
                     <RowButtons>
                       <PreviewButton

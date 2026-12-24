@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import type { CardFull } from "types/game";
+import type { CardFull, PickInfo } from "types/game";
 import type { QueuedAs } from "./Queue/queue.utils";
 import { symbolFix } from "../Card/RenderedCard/card.services";
 
@@ -11,6 +10,10 @@ export const QueueBadge = ({ slot, backup }: QueuedAs) => (
   >
     {`${backup ? "B" : "Q"}${slot}`}
   </span>
+);
+
+export const AutopickBadge = () => (
+  <span className="badge badge-error badge-sm shrink-0">autopick</span>
 );
 
 const ManaCost = ({ html }: { html: string }) =>
@@ -32,7 +35,7 @@ export default function CardLine({
   card?: Pick<CardFull, "name" | "type" | "manaCost">;
   /** Taken cards get a struck-out name and a badge (saying who, if known) */
   taken?: boolean;
-  takenBy?: ReactNode;
+  takenBy?: PickInfo[string];
   /** Where the card sits in the player's own queue */
   queued?: QueuedAs;
   /** This is the card the player's autopick would take */
@@ -49,10 +52,12 @@ export default function CardLine({
         </span>
         <span className="ml-2 text-xs opacity-60">{card?.type}</span>
       </span>
-      {autopick && <span className="badge badge-error badge-sm shrink-0">autopick</span>}
+      {autopick && <AutopickBadge />}
       {queued && <QueueBadge {...queued} />}
       {taken && (
-        <span className="badge badge-ghost badge-sm shrink-0">{takenBy}</span>
+        <span className="badge badge-ghost badge-sm shrink-0">
+          {`${takenBy?.name || "Taken"}${takenBy?.pick ? ` #${takenBy.pick}` : ""}`}
+        </span>
       )}
     </>
   );

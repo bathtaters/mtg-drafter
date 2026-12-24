@@ -1,8 +1,9 @@
-import type { ChangeEventHandler, MouseEventHandler, ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 import type { CardOptions, GameCardFull } from "types/game";
 import { useEffect, useRef, useState } from "react";
 import { TabLabels } from "types/game";
 import Card from "../Card/Card";
+import { CardsWrapper } from "../CardContainer/CardContainerStyles";
 import PoolViewIcon from "components/svgs/PoolViewIcon";
 
 // -- STATUS STRIP -- \\
@@ -39,10 +40,7 @@ export const PoolSearch = ({
     <input
       type="search"
       value={value}
-      onChange={
-        ((ev) =>
-          onChange(ev.target.value)) as ChangeEventHandler<HTMLInputElement>
-      }
+      onChange={(ev) => onChange(ev.target.value)}
       placeholder="Search name, type or rules text"
       aria-label="Search the pool"
       className="input input-bordered input-secondary input-sm flex-grow max-w-sm"
@@ -238,11 +236,24 @@ export const ShowMoreButton = ({
   </div>
 );
 
-export const NoMatches = () => (
-  <div className="italic opacity-60 my-12">No cards match.</div>
-);
-
 // -- DRAFT BOARD -- \\
+
+/** A pool card at full size, for previews */
+export const PreviewCard = ({
+  card,
+  cardOptions,
+}: {
+  card: GameCardFull;
+  cardOptions: CardOptions;
+}) => (
+  <Card
+    card={card.card}
+    isFoil={card.foil}
+    showImage={cardOptions.showArt}
+    className="w-card h-card text-card"
+    container={TabLabels.pack}
+  />
+);
 
 /** A card preview pinned to the bottom-left corner of the screen */
 export const FloatingPreview = ({
@@ -256,13 +267,7 @@ export const FloatingPreview = ({
 }) =>
   card && (
     <div className={`fixed bottom-4 left-4 z-40 pointer-events-none ${className}`}>
-      <Card
-        card={card.card}
-        isFoil={card.foil}
-        showImage={cardOptions.showArt}
-        className="w-card h-card text-card"
-        container={TabLabels.pack}
-      />
+      <PreviewCard card={card} cardOptions={cardOptions} />
     </div>
   );
 
@@ -288,13 +293,7 @@ export const AnchoredPreview = ({
         left: left ? anchor.left : anchor.right,
       }}
     >
-      <Card
-        card={card.card}
-        isFoil={card.foil}
-        showImage={cardOptions.showArt}
-        className="w-card h-card text-card"
-        container={TabLabels.pack}
-      />
+      <PreviewCard card={card} cardOptions={cardOptions} />
     </div>
   );
 };
@@ -369,6 +368,6 @@ export const BoardSection = ({
 }) => (
   <section className="mt-6">
     <h3 className="font-serif text-xl mb-3 text-secondary">{title}</h3>
-    <div className="flex gap-4 flex-wrap justify-center">{children}</div>
+    <CardsWrapper hideCards={false}>{children}</CardsWrapper>
   </section>
 );

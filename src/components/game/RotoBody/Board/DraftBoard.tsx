@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 import type { BasicPlayer, CardOptions, GameCardFull } from "types/game";
 import type { RotoPick, RotoState } from "types/roto";
-import { TabLabels } from "types/game";
-import Card from "../../Card/Card";
 import { getBgdColor } from "../../Card/RenderedCard/card.services";
 import {
   BoardCellStyle,
   BoardScroller,
   AnchoredPreview,
   BoardSection,
+  PreviewCard,
   SeatHeader,
 } from "../RotoBodyStyles";
 import { PreviewButton } from "../Queue/QueueStyles";
@@ -142,15 +141,8 @@ export default function DraftBoard({
         <BoardSection
           title={`${seat.name || "Player"}'s picks (${seatCards.length})`}
         >
-          {seatCards.map(({ id, foil, card }) => (
-            <Card
-              key={id}
-              card={card}
-              isFoil={foil}
-              showImage={cardOptions.showArt}
-              className="w-card h-card text-card"
-              container={TabLabels.pack}
-            />
+          {seatCards.map((card) => (
+            <PreviewCard key={card.id} card={card} cardOptions={cardOptions} />
           ))}
         </BoardSection>
       )}

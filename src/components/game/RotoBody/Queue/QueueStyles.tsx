@@ -8,19 +8,19 @@ import EyeIcon from "components/svgs/EyeIcon";
 export const QueueButton = ({
   label,
   disabled,
-  primary,
+  filled,
   onClick,
 }: {
   label: string;
   disabled?: boolean;
-  primary?: boolean;
+  filled?: boolean;
   onClick: MouseEventHandler;
 }) => (
   <button
     type="button"
     disabled={disabled}
     onClick={onClick}
-    className={`btn btn-sm ${primary ? "btn-secondary" : "btn-outline btn-secondary"}`}
+    className={`btn btn-sm ${filled ? "btn-secondary" : "btn-outline btn-secondary"}`}
   >
     {label}
   </button>

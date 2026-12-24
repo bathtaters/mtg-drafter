@@ -1,10 +1,8 @@
 import type { MouseEvent } from "react";
 import type { CardOptions, GameCardFull, PickInfo } from "types/game";
-import { TabLabels } from "types/game";
-import Card from "../../Card/Card";
 import type { QueuedAs } from "../Queue/queue.utils";
 import CardLine from "../CardLine";
-import { NoMatches } from "../RotoBodyStyles";
+import { PreviewCard } from "../RotoBodyStyles";
 
 type Props = {
   cards: GameCardFull[];
@@ -44,8 +42,6 @@ export default function PoolList({
   onCardClick,
   onHover,
 }: Props) {
-  if (!cards.length) return <NoMatches />;
-
   return (
     <div className="flex gap-4 items-start text-left">
       <ul
@@ -86,7 +82,7 @@ export default function PoolList({
                 <CardLine
                   card={card}
                   taken={taken}
-                  takenBy={`${info?.name ?? ""}${info?.pick ? ` #${info.pick}` : ""}`}
+                  takenBy={info}
                   queued={queuedAs?.get(id)}
                   autopick={autopickId === id}
                 />
@@ -101,13 +97,7 @@ export default function PoolList({
         className="hidden md:block sticky top-4 shrink-0"
       >
         {preview ? (
-          <Card
-            card={preview.card}
-            isFoil={preview.foil}
-            showImage={cardOptions.showArt}
-            className="w-card h-card text-card"
-            container={TabLabels.pack}
-          />
+          <PreviewCard card={preview} cardOptions={cardOptions} />
         ) : (
           <div className="w-card h-card text-card italic opacity-50 flex items-center justify-center text-center p-4">
             Card Preview

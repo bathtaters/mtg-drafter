@@ -6,11 +6,11 @@ import {
   CardContainerWrapper,
   CardCounter,
   CardsWrapper,
+  ContainerLabelStyle,
 } from "../../CardContainer/CardContainerStyles";
 import { containerIcon } from "../../GameBody/GameBodyStyles";
 import {
   BackupSplitButton,
-  NoMatches,
   PoolActionButton,
   PoolControls,
   PoolSearch,
@@ -20,8 +20,9 @@ import {
 import type { PoolBoard } from "../pool.controller";
 import type { RotoController } from "../roto.controller";
 import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
-import { QueueBadge } from "../CardLine";
+import { AutopickBadge, QueueBadge } from "../CardLine";
 import PoolFilterBar from "./PoolFilterBar";
+import { EmptyStyle } from "components/base/styles/AppStyles";
 import PoolList from "./PoolList";
 import useArtPrefetch from "./prefetch.hook";
 
@@ -31,11 +32,6 @@ type Props = {
   /** The player's pick / queue controls (spectators just browse) */
   seat?: RotoController;
 };
-
-/** List/grid view (players find this under the card toolbar's cog) */
-export const PoolViewOptions = ({ roto }: { roto: PoolBoard }) => (
-  <ViewToggle view={roto.view} setView={roto.setView} />
-);
 
 /** The card pool: search + filters, list or grid view, and (for players) pick/queue actions. */
 export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
@@ -52,19 +48,17 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
       isPrimary={false}
       title={
         <>
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="flex items-center">
-              {containerIcon[TabLabels.pack]}
-              Pool
-              <CardCounter
-                text={
-                  roto.sorted.length === roto.pool.length
-                    ? `${roto.unclaimedCount} of ${roto.pool.length} left`
-                    : `${roto.sorted.length} match`
-                }
-              />
-            </span>
-          </div>
+          <ContainerLabelStyle>
+            {containerIcon[TabLabels.pack]}
+            Pool
+            <CardCounter
+              text={
+                roto.sorted.length === roto.pool.length
+                  ? `${roto.unclaimedCount} of ${roto.pool.length} left`
+                  : `${roto.sorted.length} match`
+              }
+            />
+          </ContainerLabelStyle>
 
           <PoolControls>
             <PoolSearch
@@ -81,7 +75,8 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                 ? `Filters (${roto.activeFilters})`
                 : "Filters"}
             </button>
-            {!seat && <PoolViewOptions roto={roto} />}
+            {/* (Players find this under the card toolbar's cog) */}
+            {!seat && <ViewToggle view={view} setView={roto.setView} />}
           </PoolControls>
 
           {filtersOpen && (
@@ -153,8 +148,9 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
         </>
       }
     >
-      <>
-      {view === "list" ? (
+      {!roto.visible.length ? (
+        <EmptyStyle>No cards match.</EmptyStyle>
+      ) : view === "list" ? (
         <PoolList
           cards={roto.visible}
           pickInfo={roto.pickInfo}
@@ -169,43 +165,36 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
         />
       ) : (
         <CardsWrapper hideCards={false}>
-          {!roto.visible.length ? (
-            <NoMatches />
-          ) : (
-            roto.visible.map(({ id, foil, card, playerId }) => {
-              const queued = seat?.queuedAs.get(id);
-              return (
-                <div key={id} className="relative">
-                  <Card
-                    card={card}
-                    isFoil={foil}
-                    showImage={cardOptions.showArt}
-                    className={`w-card h-card text-card ${playerId ? "opacity-40" : ""}`}
-                    container={TabLabels.pack}
-                    isSelected={selectedId === id}
-                    isHighlighted={seat?.autopickCardId === id}
-                    selectedClass={roto.isMyTurn ? undefined : "bg-primary"}
-                    onClick={
-                      playerId || !seat
-                        ? undefined
-                        : (ev) => seat.clickPoolCard(id, ev)
-                    }
-                    pickInfo={roto.pickInfo[id]}
-                  />
-                  {(queued || seat?.autopickCardId === id) && (
-                    <span className="absolute top-2 left-2 z-30 pointer-events-none flex gap-1">
-                      {seat?.autopickCardId === id && (
-                        <span className="badge badge-error badge-sm">
-                          autopick
-                        </span>
-                      )}
-                      {queued && <QueueBadge {...queued} />}
-                    </span>
-                  )}
-                </div>
-              );
-            })
-          )}
+          {roto.visible.map(({ id, foil, card, playerId }) => {
+            const queued = seat?.queuedAs.get(id);
+            const isAutopick = seat?.autopickCardId === id;
+            return (
+              <div key={id} className="relative">
+                <Card
+                  card={card}
+                  isFoil={foil}
+                  showImage={cardOptions.showArt}
+                  className={`w-card h-card text-card ${playerId ? "opacity-40" : ""}`}
+                  container={TabLabels.pack}
+                  isSelected={selectedId === id}
+                  isHighlighted={isAutopick}
+                  selectedClass={roto.isMyTurn ? undefined : "bg-primary"}
+                  onClick={
+                    playerId || !seat
+                      ? undefined
+                      : (ev) => seat.clickPoolCard(id, ev)
+                  }
+                  pickInfo={roto.pickInfo[id]}
+                />
+                {(queued || isAutopick) && (
+                  <span className="absolute top-2 left-2 z-30 pointer-events-none flex gap-1">
+                    {isAutopick && <AutopickBadge />}
+                    {queued && <QueueBadge {...queued} />}
+                  </span>
+                )}
+              </div>
+            );
+          })}
         </CardsWrapper>
       )}
       {roto.visible.length < roto.sorted.length && (
@@ -214,7 +203,6 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           onClick={roto.showMore}
         />
       )}
-      </>
     </CardContainerWrapper>
   );
 }

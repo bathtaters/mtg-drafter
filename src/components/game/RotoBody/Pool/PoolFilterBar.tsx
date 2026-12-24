@@ -7,6 +7,7 @@ import {
   valueOptions,
 } from "./pool.utils";
 import { colorPip } from "components/base/styles/manaIcons";
+import { camelToTitle } from "components/base/services/common.services";
 
 type Props = {
   filters: PoolFilters;
@@ -46,7 +47,7 @@ const Chip = ({
     type="button"
     aria-pressed={active}
     aria-label={children ? label : undefined}
-    title={children ? (title ?? label) : undefined}
+    title={title ?? (children ? label : undefined)}
     onClick={onClick}
     className={`btn btn-xs ${active ? "btn-secondary" : "btn-outline btn-secondary"}`}
   >
@@ -73,8 +74,6 @@ const Group = ({
   </div>
 );
 
-const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
-
 /** Chips for color / type / mana value / rarity. Several chips in one row
  *  match any of them; different rows must all match. */
 export default function PoolFilterBar({
@@ -94,18 +93,14 @@ export default function PoolFilterBar({
           title="Include cards that have already been picked"
           active={!hideTaken}
           onClick={() => setHideTaken(!hideTaken)}
-        >
-          Show taken
-        </Chip>
+        />
         {showMine && (
           <Chip
             label="Mine only"
             title="Only cards you've picked, your queue and backups, and your next autopick"
             active={filters.mine}
             onClick={() => setFilters({ mine: !filters.mine })}
-          >
-            Mine only
-          </Chip>
+          />
         )}
       </Group>
       <Group label="Color">
@@ -172,7 +167,7 @@ export default function PoolFilterBar({
         {rarityOptions.map((rarity) => (
           <Chip
             key={rarity}
-            label={capitalize(rarity)}
+            label={camelToTitle(rarity)}
             active={filters.rarities.includes(rarity)}
             onClick={() =>
               setFilters({ rarities: toggleOption(filters.rarities, rarity) })

@@ -22,9 +22,10 @@ import {
   ScreenOutline,
   TimerStyle,
 } from "../GameBody/GameBodyStyles";
-import PoolBrowser, { PoolViewOptions } from "./Pool/PoolBrowser";
+import PoolBrowser from "./Pool/PoolBrowser";
 import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
+import { ViewToggle } from "./RotoBodyStyles";
 import useRotoController from "./roto.controller";
 import { gameIsEnded, getBoard, getGameStatus } from "../shared/game.utils";
 
@@ -95,7 +96,7 @@ export default function RotoBody({
         <ContainerTabs
           tabs={RotoTabs}
           selectedTab={selectedTab}
-          selectTab={roto.selectTab}
+          selectTab={selectTab}
           hideTabs={ended ? endedHiddenTabs : undefined}
           badges={badges}
           tabClass={{ [RotoTabs.queue]: "lg:hidden" }}
@@ -106,7 +107,7 @@ export default function RotoBody({
           notify={notify}
         >
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <PoolViewOptions roto={roto} />
+            <ViewToggle view={roto.view} setView={roto.setView} />
           </div>
         </CardToolbar>
       </GameBodyHeader>
