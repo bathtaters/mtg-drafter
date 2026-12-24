@@ -10,7 +10,6 @@ import { RotoError, getPickDeadline } from "backend/utils/roto/roto.utils";
 import getAutopickCard from "components/base/services/autoPick.service";
 import {
   getRotoState,
-  isAutopicking,
   removeSatisfiedSlots,
   resolveQueue,
   slotCards,
@@ -26,7 +25,11 @@ type RotoPickOptions = {
 };
 
 /** What a pick changed: the broadcast claim (minus its send time) + the game id. */
-export type RotoPickResult = Omit<ClaimUpdate, "now"> & { gameId: Game["id"] };
+export type RotoPickResult = Omit<ClaimUpdate, "now"> & {
+  gameId: Game["id"];
+  /** The pick used up the player's queue, which switched their autopick off */
+  autopickOff: boolean;
+};
 
 /** `retry` for transactions that throw RotoError on purpose: those are normal
  *  rejections (not your turn, card taken...) that go straight back to the user. */
@@ -159,12 +162,9 @@ export const rotoPick = (
       const next = getRotoState(players, game);
       const nextPlayerId = next.ended ? null : players[next.currentIdx].id;
 
+      // (The runtime shortens it for autopick seats)
       const timer = nextPlayerId
-        ? getPickDeadline(
-            game.timerBase,
-            game.pause,
-            isAutopicking(players[next.currentIdx]),
-          )
+        ? getPickDeadline(game.timerBase, game.pause)
         : null;
       if (nextPlayerId && timer)
         await tx.player.update({
@@ -172,13 +172,30 @@ export const rotoPick = (
           data: { timer: BigInt(timer) },
         });
 
-      // The picked card satisfies any queue slot containing it
+      // The picked card satisfies any queue slot containing it. Autopick
+      // stops once it has used up the queue (it doesn't guess for players
+      // who queued what they want)
       const queue = seat.queue as QueueSlot[];
       const remaining = removeSatisfiedSlots(queue, gameCardId);
-      if (remaining.length !== queue.length)
+      const changed = remaining.length !== queue.length;
+      const autopickOff =
+        changed &&
+        !remaining.length &&
+        current.autopick &&
+        current.sessionId !== BOT;
+      if (changed)
         await tx.player.update({
           where: { id: playerId },
-          data: { queue: remaining },
+          data: { queue: remaining, ...(autopickOff && { autopick: false }) },
+        });
+      if (autopickOff)
+        await tx.logEntry.create({
+          data: {
+            gameId: game.id,
+            playerId,
+            action: "settings",
+            data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
+          },
         });
 
       await tx.logEntry.create({
@@ -216,6 +233,7 @@ export const rotoPick = (
         round: next.round,
         nextPlayerId,
         timer,
+        autopickOff,
       };
     }),
   );
@@ -355,34 +373,28 @@ export const clearAutopick = (playerId: Player["id"]) =>
 
 /** Begin the draft: round 1, every pick counter at 1, first picker's clock set. */
 export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    select: {
-      type: true,
-      round: true,
-      timerBase: true,
-      pause: true,
-      players: {
-        select: { id: true, sessionId: true, autopick: true },
-        orderBy: { index: "asc" },
-      },
-    },
-  });
-  if (!game || game.type !== "rotisserie")
-    throw new RotoError("This is not a rotisserie draft");
-  if (game.round !== 0) throw new RotoError("The draft has already started");
-  if (!game.players.length || game.players.some((p) => !p.sessionId))
-    throw new RotoError("Every seat must be filled before starting");
-
-  const first = game.players[0].id;
-  const timer = getPickDeadline(
-    game.timerBase,
-    game.pause,
-    isAutopicking(game.players[0]),
-  );
-
   await rotoRetry(() =>
     prisma.$transaction(async (tx) => {
+      // (Read in the transaction, so seats can't be reordered or emptied meanwhile)
+      const game = await tx.game.findUnique({
+        where: { id: gameId },
+        select: {
+          type: true,
+          round: true,
+          timerBase: true,
+          pause: true,
+          players: {
+            select: { id: true, sessionId: true },
+            orderBy: { index: "asc" },
+          },
+        },
+      });
+      if (!game || game.type !== "rotisserie")
+        throw new RotoError("This is not a rotisserie draft");
+      if (game.round !== 0) throw new RotoError("The draft has already started");
+      if (!game.players.length || game.players.some((p) => !p.sessionId))
+        throw new RotoError("Every seat must be filled before starting");
+
       // Guarded so a double-click can't restart a draft in progress
       const started = await tx.game.updateMany({
         where: { id: gameId, round: 0 },
@@ -390,6 +402,8 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
       });
       if (!started.count) throw new RotoError("The draft has already started");
 
+      const first = game.players[0].id;
+      const timer = getPickDeadline(game.timerBase, game.pause);
       await tx.player.updateMany({ where: { gameId }, data: { pick: 1 } });
       if (timer)
         await tx.player.update({
@@ -445,39 +459,37 @@ export async function setOrder(
   playerIds: Player["id"][],
   hostId: Game["hostId"],
 ) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    select: {
-      type: true,
-      round: true,
-      players: { select: { id: true, name: true } },
-    },
-  });
-  if (!game || game.type !== "rotisserie")
-    throw new RotoError("This is not a rotisserie draft");
-  if (game.round !== 0)
-    throw new RotoError("Seat order cannot change after the draft starts");
+  await rotoRetry(() =>
+    prisma.$transaction(async (tx) => {
+      // (Read in the transaction, so the draft can't start meanwhile)
+      const game = await tx.game.findUnique({
+        where: { id: gameId },
+        select: {
+          type: true,
+          round: true,
+          players: { select: { id: true, name: true } },
+        },
+      });
+      if (!game || game.type !== "rotisserie")
+        throw new RotoError("This is not a rotisserie draft");
+      if (game.round !== 0)
+        throw new RotoError("Seat order cannot change after the draft starts");
 
-  const names = new Map(game.players.map(({ id, name }) => [id, name]));
-  if (
-    playerIds.length !== names.size ||
-    new Set(playerIds).size !== names.size ||
-    !playerIds.every((id) => names.has(id))
-  )
-    throw new RotoError("Seat order must list every player exactly once");
+      const names = new Map(game.players.map(({ id, name }) => [id, name]));
+      if (
+        playerIds.length !== names.size ||
+        new Set(playerIds).size !== names.size ||
+        !playerIds.every((id) => names.has(id))
+      )
+        throw new RotoError("Seat order must list every player exactly once");
 
-  const count = playerIds.length;
-
-  // (gameId, index) is unique: park everyone out of range first, then assign.
-  await retry(() =>
-    prisma.$transaction([
-      ...playerIds.map((id, i) =>
-        prisma.player.update({ where: { id }, data: { index: count + i } }),
-      ),
-      ...playerIds.map((id, i) =>
-        prisma.player.update({ where: { id }, data: { index: i } }),
-      ),
-      prisma.logEntry.create({
+      // (gameId, index) is unique: park everyone out of range first, then assign.
+      const count = playerIds.length;
+      for (const [i, id] of playerIds.entries())
+        await tx.player.update({ where: { id }, data: { index: count + i } });
+      for (const [i, id] of playerIds.entries())
+        await tx.player.update({ where: { id }, data: { index: i } });
+      await tx.logEntry.create({
         data: {
           gameId,
           hostId,
@@ -486,8 +498,8 @@ export async function setOrder(
             seatOrder: playerIds.map((id) => names.get(id) ?? "?").join(" > "),
           }),
         },
-      }),
-    ]),
+      });
+    }),
   );
   return playerIds;
 }

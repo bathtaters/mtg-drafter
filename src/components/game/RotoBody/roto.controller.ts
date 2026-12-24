@@ -169,15 +169,17 @@ export default function useRotoController({
 
   // -- Turn alerts -- \\
   const { send } = useNotification();
-  const wasMyTurn = useRef(false);
+  // (Also when autopick switches itself off mid-turn)
+  const needsMe = isMyTurn && !board.autopick;
+  const neededMe = useRef(false);
   useEffect(() => {
-    if (isMyTurn && !wasMyTurn.current && !board.autopick) {
+    if (needsMe && !neededMe.current) {
       notify({ message: "You're on the clock!", theme: "info" });
       if (document.hidden)
         send("It's your turn to pick!");
     }
-    wasMyTurn.current = isMyTurn;
-  }, [isMyTurn, board.autopick, notify, send]);
+    neededMe.current = needsMe;
+  }, [needsMe, notify, send]);
 
   const toggleAutopick = useCallback(
     (enabled: boolean) => setAutopick(player.id, enabled),

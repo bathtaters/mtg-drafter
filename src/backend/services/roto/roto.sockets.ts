@@ -77,16 +77,17 @@ export async function assertHost(
   return game;
 }
 
-/** If this player is on the clock, restart their clock (e.g. after their
- *  autopick mode changed) and tell clients to fetch the new deadline. */
-async function restartClockIfCurrent(
+/** If this player is on the clock, re-arm their timer (e.g. after their
+ *  autopick mode changed) and tell clients to fetch the deadline. Their clock
+ *  carries on: this must never hand out a fresh one. */
+async function rearmIfCurrent(
   io: GameNamespace,
   gameId: Game["id"],
   playerId: Player["id"],
 ) {
   const game = await getRotoSnapshot({ id: gameId });
   if (game?.current?.id !== playerId) return;
-  await continueDraft(io, gameId, true);
+  await continueDraft(io, gameId);
   io.emit("updateTimer");
 }
 
@@ -97,9 +98,9 @@ export async function resetSeat(
   playerId: Player["id"],
 ) {
   await clearQueue(playerId);
-  if (!(await clearAutopick(playerId))) return;
-  io.emit("updateAutopick", playerId, false);
-  await restartClockIfCurrent(io, gameId, playerId);
+  if (await clearAutopick(playerId)) io.emit("updateAutopick", playerId, false);
+  // (A bot's short delay no longer applies to a person taking its seat)
+  await rearmIfCurrent(io, gameId, playerId);
 }
 
 // -- HANDLERS CALLED FROM THE SHARED GAME LISTENERS -- \\
@@ -215,8 +216,7 @@ export default function addRotoListeners(
         hostId: byHost ? currentSessionId : null,
       });
       io.emit("updateAutopick", playerId, enabled);
-      // A repeated request must not hand out a fresh clock
-      if (changed) await restartClockIfCurrent(io, gameId, playerId);
+      if (changed) await rearmIfCurrent(io, gameId, playerId);
     } catch (err: any) {
       socket.emit("errorMsg", `Error setting autopick: ${errorText(err)}`);
     }

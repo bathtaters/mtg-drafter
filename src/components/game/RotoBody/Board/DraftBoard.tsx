@@ -27,7 +27,7 @@ type Props = {
 };
 
 /** A previewed card and where its eye button is */
-type Peek = { id: string; rect: DOMRect };
+type Peek = { id: string; eye: HTMLElement };
 
 export default function DraftBoard({
   players,
@@ -39,9 +39,8 @@ export default function DraftBoard({
   cardOptions,
 }: Props) {
   const [seatId, setSeatId] = useState<string>();
-  // A card's eye button previews the card beside it (the preview stays where
-  // the eye was, so scrolling puts a kept one away)
-  const peek = usePreviewLatch<Peek>(true);
+  // A card's eye button previews the card beside it
+  const peek = usePreviewLatch<Peek>();
 
   const board = useMemo(
     () => buildBoard(players, picks, roundCount),
@@ -107,13 +106,13 @@ export default function DraftBoard({
                         onClick={(eye) =>
                           peek.toggle({
                             id: pick.cardId,
-                            rect: eye.getBoundingClientRect(),
+                            eye,
                           })
                         }
                         onHover={(over, eye) =>
                           peek.hover(
                             over
-                              ? { id: pick.cardId, rect: eye.getBoundingClientRect() }
+                              ? { id: pick.cardId, eye }
                               : undefined,
                           )
                         }
@@ -135,7 +134,7 @@ export default function DraftBoard({
 
       <AnchoredPreview
         card={preview}
-        anchor={shown?.rect}
+        anchor={shown?.eye}
         cardOptions={cardOptions}
       />
 

@@ -18,6 +18,7 @@ import {
   getRotoState,
   type RotoSeatStats,
   getUpNextIdx,
+  isAutopicking,
   isRoto,
 } from "../shared/roto.utils";
 import { getTurnLabel } from "../RotoBody/turn.utils";
@@ -81,7 +82,7 @@ export default function GameHeader({
           game.roundCount,
           players[roto.currentIdx]?.name,
           roto.currentIdx === playerIdx,
-          !!players[roto.currentIdx]?.autopick,
+          !!players[roto.currentIdx] && isAutopicking(players[roto.currentIdx]),
         )
       : "";
 

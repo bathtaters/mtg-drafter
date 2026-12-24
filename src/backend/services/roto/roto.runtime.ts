@@ -39,11 +39,12 @@ const GRACE_MS = 1000;
 
 export function broadcastClaim(
   io: GameNamespace,
-  { gameId, ...claim }: RotoPickResult,
+  { gameId, autopickOff, ...claim }: RotoPickResult,
   actor: "human" | "bot" | "auto",
 ) {
   metrics.picksMade.inc({ actor });
   io.emit("updateClaim", { ...claim, now: Date.now() });
+  if (autopickOff) io.emit("updateAutopick", claim.playerId, false, "queueEmpty");
 }
 
 // -- TIMER -- \\
@@ -60,32 +61,41 @@ async function armTimer(gameId: Game["id"], run: Run, gen: number) {
 
   const game = await getRotoSnapshot({ id: gameId });
   if (run.gen !== gen) return; // A newer call took over
-  if (!game || game.type !== "rotisserie" || !game.current) return;
+  if (!game || game.type !== "rotisserie" || !game.current) {
+    // Over (or gone): nothing left to time
+    runs.delete(gameId);
+    namespaces.delete(gameId);
+    return;
+  }
   const { current } = game;
 
-  // Players on autopick (and bots) pick after a short fixed delay
-  const auto = isAutopicking(current);
-  const autoDeadline = getPickDeadline(game.timerBase, game.pause, true);
-
-  // Discard the stored deadline when asked to (or if it's longer than autopick's)
+  // The stored deadline is the player's own clock (discarded when asked to)
   const reset = run.reset;
   run.reset = false;
-  let deadline = reset ? null : current.timer;
-  if (auto && deadline != null && autoDeadline != null && deadline > autoDeadline)
-    deadline = null;
-  if (deadline == null) {
-    deadline = getPickDeadline(game.timerBase, game.pause, auto);
-    if (deadline !== current.timer)
+  let stored = reset ? null : current.timer;
+  if (stored == null) {
+    stored = getPickDeadline(game.timerBase, game.pause);
+    if (stored !== current.timer)
       await prisma.player.update({
         where: { id: current.id },
-        data: { timer: deadline == null ? null : BigInt(deadline) },
+        data: { timer: stored == null ? null : BigInt(stored) },
       });
   }
+  // Players on autopick (and bots) pick after a short delay without touching
+  // it, so switching autopick off hands back the rest of their clock
+  const autoDeadline = isAutopicking(current)
+    ? getPickDeadline(game.timerBase, game.pause, true)
+    : null;
+  const deadline =
+    autoDeadline != null && (stored == null || autoDeadline < stored)
+      ? autoDeadline
+      : stored;
   if (run.gen !== gen || deadline == null || game.pause != null) return;
 
   disarmTimer(gameId);
+  const clock = stored;
   const handle: NodeJS.Timeout = setTimeout(
-    () => void onExpire(gameId, current.id, deadline, handle),
+    () => void onExpire(gameId, current.id, clock, handle),
     Math.max(deadline - Date.now(), 0) + GRACE_MS,
   );
   timers.set(gameId, handle);
@@ -94,7 +104,8 @@ async function armTimer(gameId: Game["id"], run: Run, gen: number) {
 async function onExpire(
   gameId: Game["id"],
   playerId: Player["id"],
-  deadline: number,
+  /** The stored deadline when the timer was set */
+  clock: number | null,
   handle: NodeJS.Timeout,
 ) {
   if (timers.get(gameId) === handle) timers.delete(gameId);
@@ -106,12 +117,13 @@ async function onExpire(
     if (!game?.current || game.current.id !== playerId || game.pause != null)
       return;
     // The clock was changed after this timer was set: arm the stored one
-    if (game.current.timer !== deadline) return await continueDraft(io, gameId);
+    if (game.current.timer !== clock) return await continueDraft(io, gameId);
 
     const result = await autoPickFor(playerId);
     if (!result) {
-      // Autopick ran out of queue and switched itself off: give a full clock
-      await continueDraft(io, gameId, true);
+      // Autopick ran out of queue and switched itself off: back to the rest
+      // of their own clock
+      await continueDraft(io, gameId);
       io.emit("updateAutopick", playerId, false, "queueEmpty");
       return io.emit("updateTimer");
     }
@@ -151,9 +163,9 @@ export async function ensureRunning(
   where: Parameters<typeof getRotoSnapshot>[0],
 ) {
   const game = await getRotoSnapshot(where);
-  if (!game) return;
+  if (!game?.current) return;
   namespaces.set(game.id, io);
-  if (!game.current || game.pause != null || timers.has(game.id)) return;
+  if (game.pause != null || timers.has(game.id)) return;
   if (getRotoPickSeconds(game.timerBase, isAutopicking(game.current)) > 0)
     await continueDraft(io, game.id);
 }

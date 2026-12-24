@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { CardOptions, GameCardFull } from "types/game";
+import { useLayoutEffect, useState } from "react";
 import { TabLabels } from "types/game";
 import Card from "../Card/Card";
 import EyeIcon from "components/svgs/EyeIcon";
@@ -56,32 +57,45 @@ export const FloatingPreview = ({
   );
 
 /** A card preview beside an element: above and to the left of it, unless it's
- *  in the top or left half of the screen (then below / to the right) */
-export const AnchoredPreview = ({
+ *  in the top or left half of the screen (then below / to the right).
+ *  It follows the element when the page scrolls. */
+export function AnchoredPreview({
   card,
   anchor,
   cardOptions,
 }: {
   card?: GameCardFull;
-  anchor?: DOMRect;
+  anchor?: HTMLElement;
   cardOptions: CardOptions;
-}) => {
-  if (!card || !anchor) return null;
-  const above = anchor.top > window.innerHeight / 2;
-  const left = anchor.left > window.innerWidth / 2;
+}) {
+  const [rect, setRect] = useState<DOMRect>();
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    const place = () => setRect(anchor.getBoundingClientRect());
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [anchor]);
+
+  if (!card || !anchor || !rect) return null;
+  const above = rect.top > window.innerHeight / 2;
+  const left = rect.left > window.innerWidth / 2;
   return (
     <div
       className={`fixed z-40 pointer-events-none ${above ? "-translate-y-full" : ""} ${left ? "-translate-x-full" : ""}`}
       style={{
-        top: above ? anchor.top : anchor.bottom,
-        left: left ? anchor.left : anchor.right,
+        top: above ? rect.top : rect.bottom,
+        left: left ? rect.left : rect.right,
       }}
     >
       <PreviewCard card={card} cardOptions={cardOptions} />
     </div>
   );
-};
-
+}
 
 /** Shows the card where there's no preview panel: hover to peek, click to keep it up */
 export const PreviewButton = ({
