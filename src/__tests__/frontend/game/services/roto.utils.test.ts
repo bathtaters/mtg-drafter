@@ -1,5 +1,5 @@
 import {
-  isRoto,
+  isAutopicking,
   getPickNumber,
   getRotoState,
   getPicksUntil,
@@ -16,6 +16,7 @@ import {
   getRotoSeatStats,
   getSnakeOrder,
 } from "components/game/shared/roto.utils";
+import { BOT } from "assets/constants";
 
 // Build players whose pick counters correspond to `made` picks having happened
 // in a draft that started with every counter at 1.
@@ -330,5 +331,16 @@ describe("getSnakeOrder", () => {
 
   it("marks nobody once the draft is over", () => {
     expect(order(12).activePos).toBe(-1);
+  });
+});
+
+describe("isAutopicking", () => {
+  it("is true for players with autopick on and for bots", () => {
+    expect(isAutopicking({ autopick: true, sessionId: "someone" })).toBe(true);
+    expect(isAutopicking({ autopick: false, sessionId: BOT })).toBe(true);
+  });
+  it("is false for ordinary players and empty seats", () => {
+    expect(isAutopicking({ autopick: false, sessionId: "someone" })).toBe(false);
+    expect(isAutopicking({ autopick: false, sessionId: null })).toBe(false);
   });
 });

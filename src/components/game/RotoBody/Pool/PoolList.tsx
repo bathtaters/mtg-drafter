@@ -2,14 +2,15 @@ import type { MouseEvent } from "react";
 import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import { TabLabels } from "types/game";
 import Card from "../../Card/Card";
-import CardLine, { type QueuedAs } from "../CardLine";
+import type { QueuedAs } from "../Queue/queue.utils";
+import CardLine from "../CardLine";
 import { NoMatches } from "../RotoBodyStyles";
 
 type Props = {
   cards: GameCardFull[];
   pickInfo: PickInfo;
   selectedId?: string;
-  /** The card shown in the preview panel (hovered, else selected) */
+  /** The card shown in the preview panel (see `previewCard`) */
   preview?: GameCardFull;
   cardOptions: CardOptions;
   /** Where cards sit in the player's queue */

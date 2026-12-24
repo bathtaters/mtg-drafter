@@ -16,6 +16,7 @@ import getAutopickCard from "components/base/services/autoPick.service";
 import {
   getRotoState,
   getPicksUntil,
+  isAutopicking,
   resolveQueue,
   slotCards,
 } from "../shared/roto.utils";
@@ -26,7 +27,7 @@ import {
   filterPool,
   type PoolFilters,
 } from "./Pool/pool.utils";
-import { BOT, redTimerSeconds } from "assets/constants";
+import { redTimerSeconds } from "assets/constants";
 
 /** Cards shown per page of the pool (a grid card is an image, a list row is text). */
 const POOL_PAGE_SIZE = { grid: 60, list: 200 };
@@ -73,7 +74,6 @@ export default function usePoolBoard({
   const [hoverId, setHoverId] = useState<GameCard["id"]>();
   // A card shown in the preview over everything else (e.g. while hovering the autopick label)
   const [peekId, setPeekId] = useState<GameCard["id"]>();
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // -- Draft state -- \\
   const state = useMemo(() => getRotoState(players, game), [players, game]);
@@ -96,7 +96,7 @@ export default function usePoolBoard({
 
   // Autopick (and bot) turns only last a couple of seconds: no countdown for them
   const autopick = !!player?.autopick;
-  const currentAutopicks = !!current?.autopick || current?.sessionId === BOT;
+  const currentAutopicks = !!current && isAutopicking(current);
   const countdown = useTimer(
     clock && clock.playerId === current?.id && !currentAutopicks
       ? clock.at
@@ -197,43 +197,44 @@ export default function usePoolBoard({
 
   // Changing what's listed also resets the page and the hover preview (which
   // would otherwise stay stuck on a row that is no longer under the pointer)
-  const setFilters = useCallback((next: Partial<PoolFilters>) => {
-    updateFilters((prev) => ({ ...prev, ...next }));
+  const resetListing = useCallback(() => {
     setPages(1);
     setHoverId(undefined);
   }, []);
+  const setFilters = useCallback(
+    (next: Partial<PoolFilters>) => {
+      updateFilters((prev) => ({ ...prev, ...next }));
+      resetListing();
+    },
+    [resetListing],
+  );
   const toggleHideTaken = useCallback(
     (hide: boolean) => {
       setHideTaken(hide);
-      setPages(1);
-      setHoverId(undefined);
+      resetListing();
     },
-    [setHideTaken],
+    [setHideTaken, resetListing],
   );
   const clearFilters = useCallback(() => {
     updateFilters(defaultPoolFilters);
-    setPages(1);
-    setHoverId(undefined);
-  }, []);
+    resetListing();
+  }, [resetListing]);
   const setView = useCallback(
     (next: PoolView) => {
       updateView(next);
-      setPages(1);
-      setHoverId(undefined);
+      resetListing();
     },
-    [updateView],
+    [updateView, resetListing],
   );
   const showMore = useCallback(() => setPages((count) => count + 1), []);
 
-  const selected = useMemo(
-    () => pool.find(({ id, playerId }) => id === selectedId && !playerId),
-    [pool, selectedId],
-  );
-  const deselect = useCallback(() => setSelectedId(undefined), []);
+  const selectedCard = selectedId ? poolById.get(selectedId) : undefined;
+  const selected = selectedCard?.playerId ? undefined : selectedCard;
   // Esc, or a click anywhere but a control, lets go of the selected card
   // (cards handle their own clicks; controls like Backup act on the selection)
   useEffect(() => {
     if (!selected) return;
+    const deselect = () => setSelectedId(undefined);
     const onKey = (ev: KeyboardEvent) =>
       ev.key === "Escape" &&
       !(ev.target instanceof HTMLElement && ev.target.matches("input, select")) &&
@@ -247,7 +248,7 @@ export default function usePoolBoard({
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onClick);
     };
-  }, [selected, deselect]);
+  }, [selected]);
 
   return {
     state,
@@ -259,7 +260,6 @@ export default function usePoolBoard({
     autopick,
     pool,
     poolById,
-    owners,
     unclaimedCount,
     sorted,
     visible,
@@ -270,8 +270,6 @@ export default function usePoolBoard({
     hideTaken,
     setHideTaken: toggleHideTaken,
     activeFilters: countActiveFilters(filters),
-    filtersOpen,
-    setFiltersOpen,
     view,
     setView,
     pickInfo,
@@ -280,10 +278,9 @@ export default function usePoolBoard({
     autopickCardId,
     selected,
     setSelectedId,
-    deselect,
     setHoverId,
-    // A selected card stays previewed (hovering doesn't move it); click again to release
     setPeekId,
+    // A selected card stays previewed (hovering doesn't move it); click again to release
     previewCard:
       poolById.get(peekId ?? "") ?? selected ?? poolById.get(hoverId ?? ""),
   };

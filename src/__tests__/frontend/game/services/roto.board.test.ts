@@ -2,10 +2,7 @@ import {
   filterPool,
   matchesText,
   parseSearch,
-  countActiveFilters,
   defaultPoolFilters,
-  toggleOption,
-  valueBucket,
 } from "components/game/RotoBody/Pool/pool.utils";
 import {
   buildBoard,

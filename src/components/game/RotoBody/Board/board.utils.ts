@@ -1,6 +1,6 @@
 import type { BasicPlayer } from "types/game";
 import type { RotoPick } from "types/roto";
-import { getPickNumber } from "../../shared/roto.utils";
+import { getPickNumber, isAscending } from "../../shared/roto.utils";
 
 export type BoardCell = {
   seat: number;
@@ -10,7 +10,7 @@ export type BoardCell = {
   /** The pick made here, once it has happened */
   pick?: RotoPick;
 };
-export type BoardRow = {
+type BoardRow = {
   round: number;
   /** Round runs seat 0 -> last (odd rounds) */
   ascending: boolean;
@@ -31,7 +31,7 @@ export function buildBoard(
     const round = r + 1;
     return {
       round,
-      ascending: round % 2 === 1,
+      ascending: isAscending(round),
       cells: players.map(({ id }, seat) => {
         const n = getPickNumber(round, seat, seats) + 1;
         return { seat, playerId: id, n, pick: byNumber.get(n) };

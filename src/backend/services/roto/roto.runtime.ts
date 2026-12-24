@@ -6,8 +6,8 @@ import { metrics } from "backend/libs/metrics";
 import {
   getPickDeadline,
   getRotoPickSeconds,
-  isAutopicking,
 } from "backend/utils/roto/roto.utils";
+import { isAutopicking } from "components/game/shared/roto.utils";
 import {
   autoPickFor,
   getRotoSnapshot,

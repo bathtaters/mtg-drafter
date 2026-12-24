@@ -82,7 +82,7 @@ type Fields = { name: string; type: string; text: string; all: string };
 const haystacks = new WeakMap<object, Fields>();
 
 /** The searchable text of a card by field (other faces included). */
-export function getSearchText(card: Searchable): Fields {
+function getSearchText(card: Searchable): Fields {
   const cached = haystacks.get(card);
   if (cached) return cached;
 
@@ -139,14 +139,18 @@ export function parseSearch(text: string) {
   return terms;
 }
 
-export const matchesText = (card: Searchable, text: string) => {
-  const terms = parseSearch(text);
+type SearchTerm = ReturnType<typeof parseSearch>[number];
+
+const matchesTerms = (card: Searchable, terms: SearchTerm[]) => {
   if (!terms.length) return true;
   const haystack = getSearchText(card);
   return terms.every(({ field, value }) =>
     haystack[field ?? "all"].includes(value),
   );
 };
+
+export const matchesText = (card: Searchable, text: string) =>
+  matchesTerms(card, parseSearch(text));
 
 const mainTypes = new Set<string>(typeOptions.filter((t) => t !== "Other"));
 
@@ -185,7 +189,7 @@ const matchesTypes = (card: Searchable, types: TypeOption[]) => {
 };
 
 /** Mana values 7 and up share one bucket. */
-export const valueBucket = (manaValue?: number | null) =>
+const valueBucket = (manaValue?: number | null) =>
   Math.min(Math.floor(manaValue ?? 0), 7);
 
 const matchesValues = (card: Searchable, values: number[]) =>
@@ -207,22 +211,23 @@ export const filterPool = <
   cards: C[],
   filters: PoolFilters,
   mine?: { playerId: string; cardIds: Set<string> },
-) =>
-  cards.filter(
+) => {
+  const terms = parseSearch(filters.text);
+  return cards.filter(
     ({ id, playerId, card }) =>
       (!filters.hideTaken || !playerId) &&
       (!filters.mine ||
         (!!mine && (playerId === mine.playerId || mine.cardIds.has(id)))) &&
-      matchesText(card, filters.text) &&
+      matchesTerms(card, terms) &&
       matchesColors(card, filters.colors, filters.colorsAll, filters.colorsOnly) &&
       matchesTypes(card, filters.types) &&
       matchesValues(card, filters.values) &&
       matchesRarities(card, filters.rarities),
   );
+};
 
 export const countActiveFilters = (filters: PoolFilters) =>
   (filters.text.trim() ? 1 : 0) +
-  (filters.hideTaken ? 1 : 0) +
   (filters.mine ? 1 : 0) +
   (filters.colors.length ? 1 : 0) +
   (filters.types.length ? 1 : 0) +

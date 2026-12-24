@@ -1,16 +1,12 @@
-import type { Game, Player } from "@prisma/client";
+import type { Game } from "@prisma/client";
 import type { QueueSlot } from "types/roto";
-import { BOT, rotoAutopickSeconds, rotoTimerSeconds } from "assets/constants";
+import { rotoAutopickSeconds, rotoTimerSeconds } from "assets/constants";
 
 /** Errors thrown for expected rotisserie failures (turn order, taken cards...).
  *  Carries a non-Prisma `code` so `retry()` surfaces it immediately. */
 export class RotoError extends Error {
   code = "ROTO";
 }
-
-/** Seats that autopick on the short clock: autopick players & bots. */
-export const isAutopicking = (seat: Pick<Player, "autopick" | "sessionId">) =>
-  seat.autopick || seat.sessionId === BOT;
 
 /** Seconds allowed per pick for a `Game.timerBase` (0 = no timer). */
 export const getRotoPickSeconds = (

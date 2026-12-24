@@ -1,4 +1,5 @@
 import type { Game, BasicPlayer, PartialGame } from "types/game";
+import { BOT } from "assets/constants";
 import type {
   ClaimUpdate,
   QueueSlot,
@@ -15,7 +16,13 @@ export const isRoto = (
   (game as Partial<Pick<Game, "type">> | null | undefined)?.type ===
   "rotisserie";
 
-const isAscending = (round: number) => round % 2 === 1;
+/** Odd rounds run seat 0 -> last, even rounds back. */
+export const isAscending = (round: number) => round % 2 === 1;
+
+/** Seats that autopick on the short clock: autopick players & bots. */
+export const isAutopicking = (
+  seat: Pick<BasicPlayer, "autopick" | "sessionId">,
+) => seat.autopick || seat.sessionId === BOT;
 
 /** Overall pick number (0-based) of the given seat in the given round (1-based). */
 export const getPickNumber = (round: number, seat: number, seatCount: number) =>
@@ -135,8 +142,6 @@ export const removeSatisfiedSlots = (
 ): QueueSlot[] =>
   slots.filter((slot) => !slotCards(slot).includes(pickedCardId));
 
-// Client state updates for a live claim (pure, so they're easy to test)
-
 /** One entry per seat: 1 for the player on the clock, else 0
  *  (what the sidebar/header show as "packs held" in booster drafts). */
 export const getRotoHolding = (
@@ -146,6 +151,8 @@ export const getRotoHolding = (
   const { currentIdx } = getRotoState(players, game);
   return players.map((_, idx) => (idx === currentIdx ? 1 : 0));
 };
+
+// Client state updates for a live claim (pure, so they're easy to test)
 
 type PoolCard = { id: string; playerId: string | null; board: string };
 

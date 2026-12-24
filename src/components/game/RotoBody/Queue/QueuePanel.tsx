@@ -30,7 +30,6 @@ type Props = {
   /** The entry picked in the queue (the next "Backup for" goes to it) */
   selectedSlot: number;
   onSelectSlot: (slotIdx: number) => void;
-  className?: string;
   isTaken: (cardId: string) => boolean;
   canPickFromQueue: boolean;
   onChange: (slots: QueueSlot[]) => void;
@@ -49,7 +48,6 @@ export default function QueuePanel({
   pickInfo,
   selectedSlot,
   onSelectSlot,
-  className,
   isTaken,
   canPickFromQueue,
   onChange,
@@ -91,7 +89,6 @@ export default function QueuePanel({
   return (
     <CardContainerWrapper
       isPrimary
-      className={className}
       title={
         <>
           <div className="flex items-center justify-between gap-2 flex-wrap">

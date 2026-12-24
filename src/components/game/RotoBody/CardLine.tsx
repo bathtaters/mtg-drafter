@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import type { CardFull } from "types/game";
+import type { QueuedAs } from "./Queue/queue.utils";
 import { symbolFix } from "../Card/RenderedCard/card.services";
-
-export type QueuedAs = { slot: number; backup?: number };
 
 /** "Q3" = the 3rd queued pick; "B3" = a backup for it */
 export const QueueBadge = ({ slot, backup }: QueuedAs) => (

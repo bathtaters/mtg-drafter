@@ -6,14 +6,11 @@ import retry from "backend/libs/retry";
 import { shuffle } from "backend/libs/random";
 import { BOT, retryDefaults } from "assets/constants";
 import { adaptDbPlayer } from "backend/utils/game/game.utils";
-import {
-  RotoError,
-  getPickDeadline,
-  isAutopicking,
-} from "backend/utils/roto/roto.utils";
+import { RotoError, getPickDeadline } from "backend/utils/roto/roto.utils";
 import getAutopickCard from "components/base/services/autoPick.service";
 import {
   getRotoState,
+  isAutopicking,
   removeSatisfiedSlots,
   resolveQueue,
   slotCards,

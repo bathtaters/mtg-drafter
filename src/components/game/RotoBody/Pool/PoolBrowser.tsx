@@ -1,5 +1,6 @@
 import type { CardOptions } from "types/game";
 import { TabLabels } from "types/game";
+import { useState } from "react";
 import Card from "../../Card/Card";
 import {
   CardContainerWrapper,
@@ -39,6 +40,7 @@ export const PoolViewOptions = ({ roto }: { roto: PoolBoard }) => (
 /** The card pool: search + filters, list or grid view, and (for players) pick/queue actions. */
 export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
   const { filters, view } = roto;
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const selectedId = roto.selected?.id;
   useArtPrefetch(roto.visible, cardOptions.showArt);
   const autopickCard = seat?.autopickCardId
@@ -71,9 +73,9 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
             />
             <button
               type="button"
-              aria-expanded={roto.filtersOpen}
+              aria-expanded={filtersOpen}
               className="btn btn-sm btn-outline btn-secondary"
-              onClick={() => roto.setFiltersOpen((open) => !open)}
+              onClick={() => setFiltersOpen((open) => !open)}
             >
               {roto.activeFilters > 0
                 ? `Filters (${roto.activeFilters})`
@@ -82,7 +84,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
             {!seat && <PoolViewOptions roto={roto} />}
           </PoolControls>
 
-          {roto.filtersOpen && (
+          {filtersOpen && (
             <PoolFilterBar
               filters={filters}
               setFilters={roto.setFilters}
@@ -129,7 +131,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                     >
                       <span className="truncate">{autopickCard.card.name}</span>
                       <span className="opacity-70 whitespace-nowrap">
-                        {seat.autopickCardId === seat.nextQueuedCard
+                        {seat.autopickCardId === roto.nextQueued?.card
                           ? "(queue)"
                           : "(best guess)"}
                       </span>

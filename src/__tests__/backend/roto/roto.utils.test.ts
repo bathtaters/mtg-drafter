@@ -1,10 +1,9 @@
 import {
   getRotoPickSeconds,
-  isAutopicking,
   getPickDeadline,
   normalizeSlots,
 } from "backend/utils/roto/roto.utils";
-import { BOT, rotoAutopickSeconds, rotoTimerSeconds } from "assets/constants";
+import { rotoAutopickSeconds, rotoTimerSeconds } from "assets/constants";
 
 describe("getRotoPickSeconds", () => {
   it("maps timerBase to seconds, with off for missing/out of range", () => {
@@ -38,17 +37,6 @@ describe("getPickDeadline", () => {
   it("measures from the pause time while paused", () => {
     expect(getPickDeadline(1, 500)).toBe(500 + 30_000);
     expect(getPickDeadline(1, BigInt(500))).toBe(500 + 30_000);
-  });
-});
-
-describe("isAutopicking", () => {
-  it("is true for players with autopick on and for bots", () => {
-    expect(isAutopicking({ autopick: true, sessionId: "someone" })).toBe(true);
-    expect(isAutopicking({ autopick: false, sessionId: BOT })).toBe(true);
-  });
-  it("is false for ordinary players and empty seats", () => {
-    expect(isAutopicking({ autopick: false, sessionId: "someone" })).toBe(false);
-    expect(isAutopicking({ autopick: false, sessionId: null })).toBe(false);
   });
 });
 

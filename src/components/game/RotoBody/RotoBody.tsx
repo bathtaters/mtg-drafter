@@ -131,7 +131,7 @@ export default function RotoBody({
               cards={roto.poolById}
               pickInfo={roto.pickInfo}
               isTaken={roto.isTaken}
-              canPickFromQueue={roto.canAct && !!roto.nextQueuedCard}
+              canPickFromQueue={roto.canAct && !!roto.nextQueued}
               selectedSlot={roto.selectedSlot}
               onSelectSlot={roto.selectSlot}
               onChange={props.setQueue}

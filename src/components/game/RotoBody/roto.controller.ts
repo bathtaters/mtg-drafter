@@ -54,8 +54,7 @@ export default function useRotoController({
       gameIsEnded(args.game) ? RotoTabs.main : RotoTabs.pool,
     );
   const board = usePoolBoard({ ...args, queue, sort: cardOptions.sort });
-  const { selected, setSelectedId, isMyTurn, state, isTaken, nextQueued } =
-    board;
+  const { selected, setSelectedId, isMyTurn, state, nextQueued } = board;
 
   // -- Picking -- \\
   const canAct = isMyTurn && !board.paused && !loadingPack && !state.ended;
@@ -82,7 +81,6 @@ export default function useRotoController({
       return notify({ message: "Select a card to pick.", theme: "error" });
     makePick(selected.id);
   }, [selected, makePick, notify]);
-
 
   const clickBoardCard = useCallback(
     (cardBoard: Board) => (id: GameCard["id"], ev: MouseEvent) => {
@@ -121,9 +119,9 @@ export default function useRotoController({
     setQueue(next);
   }, [selected, queue, setQueue, notify]);
 
-  /** Back up the given queue entry (default: the one picked in the queue, else the top one) */
+  /** Back up the given queue entry */
   const backupSelected = useCallback(
-    (slotIdx = Math.max(selectedSlot, 0)) => {
+    (slotIdx: number) => {
       if (!selected)
         return notify({ message: "Select a card first.", theme: "error" });
       if (!queue[slotIdx])
@@ -136,7 +134,7 @@ export default function useRotoController({
         });
       setQueue(next);
     },
-    [selected, queue, selectedSlot, setQueue, notify],
+    [selected, queue, setQueue, notify],
   );
 
   // Double-click: pick the card on your turn, otherwise add it to / remove it from the queue
@@ -175,7 +173,7 @@ export default function useRotoController({
   useEffect(() => {
     if (isMyTurn && !wasMyTurn.current && !board.autopick) {
       notify({ message: "You're on the clock!", theme: "info" });
-      if (typeof document !== "undefined" && document.hidden)
+      if (document.hidden)
         send("It's your turn to pick!");
     }
     wasMyTurn.current = isMyTurn;
@@ -203,7 +201,7 @@ export default function useRotoController({
     queueSelected,
     backupSelected,
     pickFromQueue,
-    nextQueuedCard: nextQueued?.card,
+    // Backups go to the entry picked in the queue, else the top one
     backupDefault: Math.max(selectedSlot, 0),
     backupTargets: queue.map(
       ({ card }) => board.poolById.get(card)?.card.name ?? "Card",

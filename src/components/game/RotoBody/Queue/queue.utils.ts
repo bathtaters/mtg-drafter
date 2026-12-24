@@ -32,10 +32,12 @@ export function toggleInQueue(
     : addToQueue(slots, cardId);
 }
 
-/** Where each queued card sits: its pick number, and its backup number
- *  (1-based) when it's a backup. A card that's a pick shows as the pick. */
+/** A queued card's pick number, and its backup number when it's a backup (1-based). */
+export type QueuedAs = { slot: number; backup?: number };
+
+/** Where each queued card sits. A card that's a pick shows as the pick. */
 export function indexQueue(slots: QueueSlot[]) {
-  const index = new Map<string, { slot: number; backup?: number }>();
+  const index = new Map<string, QueuedAs>();
   slots.forEach((slot, slotIdx) =>
     slotCards(slot).forEach((cardId, cardIdx) => {
       const prev = index.get(cardId);
