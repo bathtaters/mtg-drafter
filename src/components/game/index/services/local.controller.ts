@@ -52,7 +52,7 @@ const isWatchRegex = RegExp(`^${shareWatch.url("")}[a-zA-Z0-9_-]+$`);
 export default function useLocalController(
   props: ServerProps,
   newError: AlertsReturn["newError"],
-  notify: AlertsReturn["newToast"]
+  notify: AlertsReturn["newToast"],
 ) {
   const router = useRouter();
   const isWatchPage = isWatchRegex.test(router.asPath);
@@ -94,7 +94,7 @@ export default function useLocalController(
 
   const { timer, startTimer, resetTimer, storeTimer } = useTimerStore(
     props.player?.timer,
-    props.now
+    props.now,
   );
 
   const isHost = sessionIsHost(game, props.sessionId);
@@ -143,8 +143,7 @@ export default function useLocalController(
         // Autopick ran out of queue and switched itself off (the server cleared the queue)
         setQueue([]);
         notify({
-          message:
-            "Your queue ran out, so autopick is off. You're back on the full pick clock.",
+          message: "Your queue ran out, so autopick was turned off.",
           theme: "info",
         });
       }
@@ -155,7 +154,9 @@ export default function useLocalController(
           (p) => ({ ...p, autopick: enabled }),
         ),
       );
-      updatePlayer((p) => (p?.id === playerId ? { ...p, autopick: enabled } : p));
+      updatePlayer((p) =>
+        p?.id === playerId ? { ...p, autopick: enabled } : p,
+      );
     },
     [notify],
   );
@@ -226,7 +227,7 @@ export default function useLocalController(
   const reload = useCallback(() => {
     setLoadingAll((v) => v + 1);
     reloadData(game?.url, updateLocal, newError).finally(() =>
-      setLoadingAll((v) => v && v - 1)
+      setLoadingAll((v) => v && v - 1),
     );
   }, [game?.url, updateLocal, newError]);
 
@@ -238,7 +239,7 @@ export default function useLocalController(
       updatePack(undefined);
       isHost && setLoadingPack((v) => v && v - 1);
     },
-    [isHost]
+    [isHost],
   );
 
   const pauseGame: Local.PauseGame = useCallback(
@@ -246,7 +247,7 @@ export default function useLocalController(
       if (pause) updateGame((g) => g && { ...g, pause });
       isHost && setLoadingAll((v) => v && v - 1);
     },
-    [isHost]
+    [isHost],
   );
 
   const renamePlayer: Local.RenamePlayer = useCallback(
@@ -258,11 +259,11 @@ export default function useLocalController(
           updateArrayIdx(
             list,
             ({ id }) => id === playerId,
-            (p) => ({ ...p, name })
-          )
+            (p) => ({ ...p, name }),
+          ),
       );
     },
-    [player?.id]
+    [player?.id],
   );
 
   const pickCard: Local.PickCard = useCallback(
@@ -271,8 +272,8 @@ export default function useLocalController(
         updateArrayIdx(
           list,
           ({ id }) => id === playerId,
-          (p) => ({ ...p, pick })
-        )
+          (p) => ({ ...p, pick }),
+        ),
       );
 
       if (playerId === player?.id) {
@@ -286,7 +287,7 @@ export default function useLocalController(
           return pack;
         });
     },
-    [game?.url, player?.id, updateLocal, resetTimer, newError]
+    [game?.url, player?.id, updateLocal, resetTimer, newError],
   );
 
   const swapCard: Local.SwapCard = useCallback((pickedCardId, board) => {
@@ -297,9 +298,9 @@ export default function useLocalController(
           cards: updateArrayIdx(
             p.cards,
             ({ id }) => id === pickedCardId,
-            (c) => ({ ...c, board })
+            (c) => ({ ...c, board }),
           ),
-        }
+        },
     );
   }, []);
 
@@ -318,13 +319,13 @@ export default function useLocalController(
                 watchers: join
                   ? game.watchers.concat({ sessionId, name: name || null })
                   : game.watchers.filter(
-                      ({ sessionId: session }) => session !== sessionId
+                      ({ sessionId: session }) => session !== sessionId,
                     ),
-              }
+              },
         );
 
       updateSlots((s) =>
-        join ? spliceInPlace(s, (pid) => pid === playerId) : s.concat(playerId)
+        join ? spliceInPlace(s, (pid) => pid === playerId) : s.concat(playerId),
       );
       updatePlayers(
         (list) =>
@@ -332,21 +333,21 @@ export default function useLocalController(
           updateArrayIdx(
             list,
             ({ id }) => id === playerId,
-            (p) => ({ ...p, sessionId: join ? sessionId : null })
-          )
+            (p) => ({ ...p, sessionId: join ? sessionId : null }),
+          ),
       );
       updatePlayer((p) =>
         p?.id !== playerId
           ? p
           : !join || !sessionId
             ? undefined
-            : { ...p, sessionId }
+            : { ...p, sessionId },
       );
 
       if (sessionId === props.sessionId) setJoined(true);
       if (!join) setLoadingAll((v) => v && v - 1);
     },
-    [props.sessionId]
+    [props.sessionId],
   );
 
   const banSession: Local.BanSession = useCallback(
@@ -363,7 +364,7 @@ export default function useLocalController(
             banned: !unban
               ? (game.banned || []).concat(data as Ban)
               : (game.banned || []).filter(
-                  ({ sessionId }) => sessionId !== (data.sessionId || null)
+                  ({ sessionId }) => sessionId !== (data.sessionId || null),
                 ),
           };
         return {
@@ -374,7 +375,7 @@ export default function useLocalController(
       });
       if (props.sessionId === data.sessionId) reload();
     },
-    [props.sessionId, reload, setStatus]
+    [props.sessionId, reload, setStatus],
   );
 
   return {
@@ -425,4 +426,3 @@ export default function useLocalController(
 }
 
 export type LocalController = ReturnType<typeof useLocalController>;
-

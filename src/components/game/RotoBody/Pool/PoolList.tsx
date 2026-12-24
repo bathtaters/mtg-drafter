@@ -63,7 +63,9 @@ export default function PoolList({
                 onFocus={() => onHover(id)}
                 onBlur={() => onHover(undefined)}
                 onClick={
-                  taken || !onCardClick ? undefined : (ev) => onCardClick(id, ev)
+                  taken || !onCardClick
+                    ? undefined
+                    : (ev) => onCardClick(id, ev)
                 }
                 className={`w-full flex items-center gap-2 px-2 py-1 rounded text-left ${
                   selectedId === id
@@ -107,7 +109,7 @@ export default function PoolList({
           />
         ) : (
           <div className="w-card h-card text-card italic opacity-50 flex items-center justify-center text-center p-4">
-            Hover a card to preview it; click to keep it
+            Card Preview
           </div>
         )}
       </aside>
