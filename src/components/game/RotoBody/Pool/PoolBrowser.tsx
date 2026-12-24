@@ -157,8 +157,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
         </>
       }
     >
-      {/* Clicking the background lets go of the selected card */}
-      <div onClick={roto.deselect}>
+      <>
       {view === "list" ? (
         <PoolList
           cards={roto.visible}
@@ -219,7 +218,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           onClick={roto.showMore}
         />
       )}
-      </div>
+      </>
     </CardContainerWrapper>
   );
 }

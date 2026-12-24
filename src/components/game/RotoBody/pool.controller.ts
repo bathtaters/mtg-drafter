@@ -39,6 +39,9 @@ export type PoolBoardArgs = {
 
 const noop = () => {};
 
+const controlSelector =
+  "button, a, input, select, textarea, label, [role=button]";
+
 /** What anyone watching a rotisserie draft sees: whose turn it is and the clock,
  *  plus the card pool (search, filters, paging) and who took what. */
 export default function usePoolBoard({
@@ -162,14 +165,23 @@ export default function usePoolBoard({
     [pool, selectedId],
   );
   const deselect = useCallback(() => setSelectedId(undefined), []);
+  // Esc, or a click anywhere but a control, lets go of the selected card
+  // (cards handle their own clicks; controls like Backup act on the selection)
   useEffect(() => {
     if (!selected) return;
     const onKey = (ev: KeyboardEvent) =>
       ev.key === "Escape" &&
       !(ev.target instanceof HTMLElement && ev.target.matches("input, select")) &&
       deselect();
+    const onClick = (ev: MouseEvent) =>
+      !(ev.target instanceof Element && ev.target.closest(controlSelector)) &&
+      deselect();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
   }, [selected, deselect]);
 
   return {
