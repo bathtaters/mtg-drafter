@@ -16,9 +16,10 @@ import {
   getRotoState,
   removeSatisfiedSlots,
   resolveQueue,
+  slotCards,
 } from "components/game/shared/roto.utils";
 
-export type RotoPickOptions = {
+type RotoPickOptions = {
   /** Session making the pick (null for server-made picks) */
   sessionId?: Player["sessionId"];
   /** Set when the host forced the pick */
@@ -28,10 +29,7 @@ export type RotoPickOptions = {
 };
 
 /** What a pick changed: the broadcast claim (minus its send time) + the game id. */
-export type RotoPickResult = Omit<ClaimUpdate, "now"> & {
-  gameId: Game["id"];
-  ended: boolean;
-};
+export type RotoPickResult = Omit<ClaimUpdate, "now"> & { gameId: Game["id"] };
 
 /** `retry` for transactions that throw RotoError on purpose: those are normal
  *  rejections (not your turn, card taken...) that go straight back to the user. */
@@ -94,7 +92,6 @@ export async function getRotoSnapshot(
     ...game,
     pause: game.pause == null ? null : Number(game.pause),
     players,
-    state,
     current: state.currentIdx < 0 ? null : players[state.currentIdx],
   };
 }
@@ -126,28 +123,7 @@ export const rotoPick = (
     prisma.$transaction(async (tx) => {
       const seat = await tx.player.findUnique({
         where: { id: playerId },
-        select: {
-          queue: true,
-          game: {
-            select: {
-              id: true,
-              type: true,
-              round: true,
-              roundCount: true,
-              pause: true,
-              timerBase: true,
-              players: {
-                select: {
-                  id: true,
-                  pick: true,
-                  autopick: true,
-                  sessionId: true,
-                },
-                orderBy: { index: "asc" },
-              },
-            },
-          },
-        },
+        select: { queue: true, game: { select: snapshotSelect } },
       });
       if (!seat) throw new RotoError("Player not found");
 
@@ -158,15 +134,15 @@ export const rotoPick = (
       const state = getRotoState(game.players, game);
       if (!state.started) throw new RotoError("The draft has not started");
       if (state.ended) throw new RotoError("The draft is over");
-      if (game.players[state.currentIdx].id !== playerId)
-        throw new RotoError("It is not your turn");
+      const current = game.players[state.currentIdx];
+      if (current.id !== playerId) throw new RotoError("It is not your turn");
       if (game.pause != null && !ignorePause)
         throw new RotoError("The game is paused");
 
       // Take the turn: compare-and-set on the pick counter, so two racing picks
       // for the same turn can never both succeed
       const turn = await tx.player.updateMany({
-        where: { id: playerId, pick: game.players[state.currentIdx].pick },
+        where: { id: playerId, pick: current.pick },
         data: { pick: { increment: 1 }, timer: null },
       });
       if (!turn.count) throw new RotoError("It is not your turn");
@@ -179,7 +155,7 @@ export const rotoPick = (
       if (!claimed.count)
         throw new RotoError("Card was already picked or does not exist");
 
-      const newPick = game.players[state.currentIdx].pick + 1;
+      const newPick = current.pick + 1;
       const players = game.players.map((p) =>
         p.id === playerId ? { ...p, pick: newPick } : p,
       );
@@ -241,7 +217,6 @@ export const rotoPick = (
         pick: newPick,
         n: state.picksMade + 1,
         round: next.round,
-        ended: next.ended,
         nextPlayerId,
         timer,
       };
@@ -272,9 +247,7 @@ export async function autoPickFor(
   if (!player) throw new RotoError("Player not found");
 
   const slots = player.queue as QueueSlot[];
-  const queuedIds = [
-    ...new Set(slots.flatMap(({ card, backups }) => [card, ...backups])),
-  ];
+  const queuedIds = [...new Set(slots.flatMap(slotCards))];
   const open = new Set(
     (
       await prisma.gameCard.findMany({
@@ -483,15 +456,14 @@ export async function setOrder(
   if (game.round !== 0)
     throw new RotoError("Seat order cannot change after the draft starts");
 
-  const known = new Set(game.players.map(({ id }) => id));
+  const names = new Map(game.players.map(({ id, name }) => [id, name]));
   if (
-    playerIds.length !== known.size ||
-    new Set(playerIds).size !== known.size ||
-    !playerIds.every((id) => known.has(id))
+    playerIds.length !== names.size ||
+    new Set(playerIds).size !== names.size ||
+    !playerIds.every((id) => names.has(id))
   )
     throw new RotoError("Seat order must list every player exactly once");
 
-  const names = new Map(game.players.map(({ id, name }) => [id, name]));
   const count = playerIds.length;
 
   // (gameId, index) is unique: park everyone out of range first, then assign.

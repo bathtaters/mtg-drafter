@@ -39,7 +39,7 @@ const GRACE_MS = 1000;
 
 export function broadcastClaim(
   io: GameNamespace,
-  { gameId, ended, ...claim }: RotoPickResult,
+  { gameId, ...claim }: RotoPickResult,
   actor: "human" | "bot" | "auto",
 ) {
   metrics.picksMade.inc({ actor });
@@ -140,8 +140,7 @@ export async function continueDraft(
   run.latest = armTimer(gameId, run, gen).catch((err) =>
     console.error(`Rotisserie engine error (game ${gameId})`, err),
   );
-  const mine = run.latest;
-  await mine;
+  await run.latest;
   if (run.gen !== gen) await run.latest; // Superseded: finish with the newest call
 }
 

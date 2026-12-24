@@ -2,7 +2,7 @@ import z from "backend/libs/validation";
 import gameData from "./game.validation";
 import { rotoLimits, setupLimits } from "assets/constants";
 
-export const cardId = z.string().cuid2();
+const cardId = gameData.id;
 
 export const queueSlots = z
   .array(

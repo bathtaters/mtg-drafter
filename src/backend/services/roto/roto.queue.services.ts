@@ -25,9 +25,7 @@ export async function setQueueSlots(
   if (!player) throw new RotoError("Player not found");
 
   const normalized = normalizeSlots(slots);
-  const ids = [
-    ...new Set(normalized.flatMap(({ card, backups }) => [card, ...backups])),
-  ];
+  const ids = [...new Set(normalized.flatMap(slotCards))];
 
   return retry(() =>
     prisma.$transaction(async (tx) => {
