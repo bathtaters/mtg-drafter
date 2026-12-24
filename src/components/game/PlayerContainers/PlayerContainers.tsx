@@ -103,7 +103,11 @@ export const PlayerContainerFull = ({
             <>
               <StatsStyle type="drafted" count={rotoStats.drafted} />
               <FullStatsDivider />
-              <StatsStyle type="upIn" count={upInText(rotoStats.upIn)} />
+              {rotoStats.upIn === 0 ? (
+                <span className="font-medium">Your turn</span>
+              ) : (
+                <StatsStyle type="upIn" count={upInText(rotoStats.upIn)} />
+              )}
             </>
           ) : (
             <>
