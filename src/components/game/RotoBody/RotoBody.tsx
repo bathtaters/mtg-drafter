@@ -75,7 +75,7 @@ export default function RotoBody({
     [RotoTabs.queue]: props.queue.length
       ? String(props.queue.length)
       : undefined,
-    [RotoTabs.board]: roto.state.started
+    [RotoTabs.picks]: roto.state.started
       ? `${Math.min(roto.state.picksMade + 1, roto.state.picksTotal)}/${roto.state.picksTotal}`
       : undefined,
   };
@@ -136,7 +136,7 @@ export default function RotoBody({
             />
           </div>
         </div>
-      ) : selectedTab === RotoTabs.board ? (
+      ) : selectedTab === RotoTabs.picks ? (
         <DraftBoard
           players={players}
           picks={props.picks}

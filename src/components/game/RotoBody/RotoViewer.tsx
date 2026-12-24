@@ -18,12 +18,12 @@ type Props = {
   cardOptions: CardOptions;
 };
 
-const viewTabs = { pool: RotoTabs.pool, board: RotoTabs.board };
+const viewTabs = { pool: RotoTabs.pool, picks: RotoTabs.picks };
 
-/** Follow a rotisserie draft without a seat: the pool and the draft board, read-only. */
+/** Follow a rotisserie draft without a seat: the pool and everyone's picks, read-only. */
 export default function RotoViewer({ cardOptions, ...props }: Props) {
   const roto = usePoolBoard({ ...props, sort: cardOptions.sort });
-  const [tab, selectTab] = useState<RotoTabs>(RotoTabs.board);
+  const [tab, selectTab] = useState<RotoTabs>(RotoTabs.picks);
 
   return (
     <div className="flex flex-col text-center w-full relative">
