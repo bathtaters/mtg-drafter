@@ -10,27 +10,13 @@ import PoolViewIcon from "components/svgs/PoolViewIcon";
 export const TurnStripStyle = ({
   title,
   detail,
-  isMine,
-  action,
 }: {
   title: ReactNode;
   detail?: ReactNode;
-  isMine?: boolean;
-  /** Controls shown at the right of the strip (e.g. the autopick switch) */
-  action?: ReactNode;
 }) => (
-  <div
-    className={`w-full max-w-6xl m-auto mb-6 px-4 py-3 rounded-lg shadow-sm shadow-black flex items-center justify-between gap-4 ${
-      isMine
-        ? "bg-secondary text-secondary-content"
-        : "bg-base-300 text-base-content"
-    }`}
-  >
-    <div className="text-left min-w-0">
-      <div className="font-serif text-xl md:text-2xl">{title}</div>
-      {detail && <div className="text-sm opacity-80">{detail}</div>}
-    </div>
-    {action && <div className="shrink-0">{action}</div>}
+  <div className="w-full max-w-6xl m-auto mb-6 px-4 py-3 rounded-lg shadow-sm shadow-black text-left bg-base-300 text-base-content">
+    <div className="font-serif text-xl md:text-2xl">{title}</div>
+    {detail && <div className="text-sm opacity-80">{detail}</div>}
   </div>
 );
 

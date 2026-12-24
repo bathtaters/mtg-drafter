@@ -15,12 +15,10 @@ import { packSort, sortKeys } from "components/base/services/cardSort.services";
 import getAutopickCard from "components/base/services/autoPick.service";
 import {
   getRotoState,
-  getPicksUntil,
   isAutopicking,
   resolveQueue,
   slotCards,
 } from "../shared/roto.utils";
-import { getTurnSummary } from "./turn.utils";
 import {
   countActiveFilters,
   defaultPoolFilters,
@@ -80,19 +78,6 @@ export default function usePoolBoard({
   const current = state.currentIdx >= 0 ? players[state.currentIdx] : undefined;
   const isMyTurn = !!player && current?.id === player.id;
   const paused = !!game.pause;
-  const turn = getTurnSummary(
-    state,
-    game.roundCount,
-    current?.name,
-    isMyTurn,
-    getPicksUntil(
-      state,
-      players.findIndex(({ id }) => id === player?.id),
-      players.length,
-      game.roundCount,
-    ),
-    !!current?.autopick,
-  );
 
   // Autopick (and bot) turns only last a couple of seconds: no countdown for them
   const autopick = !!player?.autopick;
@@ -252,7 +237,6 @@ export default function usePoolBoard({
 
   return {
     state,
-    turn,
     current,
     isMyTurn,
     paused,

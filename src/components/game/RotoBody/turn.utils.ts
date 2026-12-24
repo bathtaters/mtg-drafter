@@ -1,54 +1,31 @@
 import type { RotoState } from "types/roto";
 
-export type TurnSummary = {
-  /** Headline: who's on the clock */
-  title: string;
-  /** Secondary line: round / pick / when you're up */
-  detail: string;
-  /** The signed-in player is on the clock */
-  isMine: boolean;
-};
+const onTheClock = (
+  currentName: string | null | undefined,
+  isMine: boolean,
+  currentAutopick: boolean,
+) =>
+  (isMine ? "You're on the clock!" : `${currentName || "A player"} is on the clock`) +
+  (currentAutopick ? " (autopick)" : "");
 
-/** Status text for the strip above the cards.
- *  @param picksUntil Picks that must be made before the signed-in player's own
- *  pick, counting the one on the clock now (0 = my pick now, 1 = I'm next, -1 = none left) */
+/** Status text for spectators (the strip above the cards). */
 export function getTurnSummary(
   state: RotoState,
   roundCount: number,
   currentName: string | null | undefined,
-  isMine: boolean,
-  picksUntil: number,
   currentAutopick = false,
-): TurnSummary {
+) {
   if (!state.started)
     return {
       title: "Waiting for the draft to start",
-      detail: "Browse the pool and set up your queue in the meantime.",
-      isMine: false,
+      detail: "Browse the pool in the meantime.",
     };
   if (state.ended)
-    return {
-      title: "Draft complete",
-      detail: `${state.picksTotal} picks made`,
-      isMine: false,
-    };
-
-  const progress = `Round ${state.round} of ${roundCount} · Pick ${state.picksMade + 1} of ${state.picksTotal}`;
-  const until =
-    isMine || picksUntil < 0
-      ? ""
-      : picksUntil === 1
-        ? " · You're up next"
-        : ` · ${picksUntil} picks until your turn`;
-
-  const title = isMine
-    ? "You're on the clock!"
-    : `${currentName || "A player"} is on the clock`;
+    return { title: "Draft complete", detail: `${state.picksTotal} picks made` };
 
   return {
-    title: currentAutopick ? `${title} (autopick)` : title,
-    detail: progress + until,
-    isMine,
+    title: onTheClock(currentName, false, currentAutopick),
+    detail: `Round ${state.round} of ${roundCount} · Pick ${state.picksMade + 1} of ${state.picksTotal}`,
   };
 }
 
@@ -61,8 +38,5 @@ export function getTurnLabel(
   currentAutopick = false,
 ) {
   if (!state.started || state.ended) return "";
-  const who = isMine
-    ? "You're on the clock!"
-    : `${currentName || "A player"} is on the clock`;
-  return `Round ${state.round}/${roundCount} · ${who}${currentAutopick ? " (autopick)" : ""}`;
+  return `Round ${state.round}/${roundCount} · ${onTheClock(currentName, isMine, currentAutopick)}`;
 }

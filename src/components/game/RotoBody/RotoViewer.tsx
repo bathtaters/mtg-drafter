@@ -8,6 +8,7 @@ import PoolBrowser from "./Pool/PoolBrowser";
 import DraftBoard from "./Board/DraftBoard";
 import { TurnStripStyle } from "./RotoBodyStyles";
 import usePoolBoard from "./pool.controller";
+import { getTurnSummary } from "./turn.utils";
 
 type Props = {
   game: Game;
@@ -33,7 +34,14 @@ export default function RotoViewer({ cardOptions, ...props }: Props) {
         selectTab={selectTab}
         badges={{ [RotoTabs.pool]: String(roto.unclaimedCount) }}
       />
-      <TurnStripStyle {...roto.turn} />
+      <TurnStripStyle
+        {...getTurnSummary(
+          roto.state,
+          props.game.roundCount,
+          roto.current?.name,
+          !!roto.current?.autopick,
+        )}
+      />
 
       {tab === RotoTabs.pool ? (
         <PoolBrowser roto={roto} cardOptions={cardOptions} />
