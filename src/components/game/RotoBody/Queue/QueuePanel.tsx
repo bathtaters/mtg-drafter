@@ -5,7 +5,6 @@ import { CardContainerWrapper } from "../../CardContainer/CardContainerStyles";
 import CardLine from "../CardLine";
 import {
   QueueButton,
-  QueueHelp,
   QueueRowStyle,
   RowButton,
   RowButtons,
@@ -77,18 +76,11 @@ export default function QueuePanel({
               />
             </div>
           </div>
-          <QueueHelp>
-            Picked top to bottom when your clock runs out. Backups cover taken
-            cards.
-          </QueueHelp>
         </>
       }
     >
       {!slots.length ? (
-        <div className="italic opacity-60 my-10 px-4">
-          Your queue is empty. Select a card in the Pool tab, then use “Add to
-          queue” — or “Backup for…” to attach it to a pick you already queued.
-        </div>
+        <div className="italic opacity-60 my-10 px-4">Your queue is empty.</div>
       ) : (
         <ol className="flex flex-col gap-2 mt-4 text-left">
           {slots.map((slot, slotIdx) => (
@@ -128,7 +120,9 @@ export default function QueuePanel({
                       card={card?.card}
                       taken={taken}
                       takenBy={`${pickInfo[cardId]?.name ?? "Taken"}${
-                        pickInfo[cardId]?.pick ? ` #${pickInfo[cardId]?.pick}` : ""
+                        pickInfo[cardId]?.pick
+                          ? ` #${pickInfo[cardId]?.pick}`
+                          : ""
                       }`}
                     />
                     <RowButtons>

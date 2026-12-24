@@ -1,9 +1,5 @@
 import type { MouseEventHandler, ReactNode } from "react";
 
-export const QueueHelp = ({ children }: { children: ReactNode }) => (
-  <p className="text-sm opacity-70 text-left px-1 pt-2 max-w-3xl">{children}</p>
-);
-
 export const QueueButton = ({
   label,
   disabled,
