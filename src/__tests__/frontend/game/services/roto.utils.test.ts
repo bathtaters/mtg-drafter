@@ -14,6 +14,7 @@ import {
   getUpNextIdx,
   reorderPlayers,
   getRotoSeatStats,
+  getSnakeOrder,
 } from "components/game/shared/roto.utils";
 
 // Build players whose pick counters correspond to `made` picks having happened
@@ -307,5 +308,27 @@ describe("getRotoSeatStats", () => {
       { drafted: 1, upIn: 0 },
       { drafted: 2, upIn: 4 },
     ]);
+  });
+});
+
+describe("getSnakeOrder", () => {
+  const order = (made: number) =>
+    getSnakeOrder(
+      getRotoState(playersAfter(4, made), { round: 1, roundCount: 3 }),
+      4,
+    );
+
+  it("lists one full lap of the snake", () => {
+    expect(order(0).seats).toEqual([0, 1, 2, 3, 3, 2, 1, 0]);
+  });
+
+  it("marks the position on the clock, by direction", () => {
+    expect(order(2).activePos).toBe(2); // C after B
+    expect(order(5).activePos).toBe(5); // C after D
+    expect(order(9).activePos).toBe(1); // B, third round
+  });
+
+  it("marks nobody once the draft is over", () => {
+    expect(order(12).activePos).toBe(-1);
   });
 });
