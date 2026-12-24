@@ -18,7 +18,9 @@ const card = (over: Record<string, any> = {}) => ({
   text: "Lightning Bolt deals 3 damage to any target.",
   ...over,
 });
+let nextId = 0;
 const entry = (playerId: string | null, over = {}) => ({
+  id: `gc${++nextId}`,
   playerId,
   card: card(over),
 });
@@ -292,5 +294,23 @@ describe("attribute filters", () => {
     expect(
       names({ colors: ["G"], types: ["Instant"], rarities: ["common"] }),
     ).toEqual([]);
+  });
+
+  it("types and colors match any face", () => {
+    const mdfc = [
+      entry(null, {
+        name: "Front // Back",
+        colors: ["U"],
+        types: ["Creature"],
+        otherFaces: [{ card: card({ colors: ["B"], types: ["Land"] }) }],
+      }),
+    ];
+    const faces = (f: Partial<typeof defaultPoolFilters>) =>
+      filterPool(mdfc, { ...defaultPoolFilters, ...f }).length;
+    expect(faces({ types: ["Land"] })).toBe(1);
+    expect(faces({ types: ["Other"] })).toBe(0);
+    expect(faces({ colors: ["B"] })).toBe(1);
+    expect(faces({ colors: ["U", "B"], colorsAll: true })).toBe(1);
+    expect(faces({ colors: ["U"], colorsOnly: true })).toBe(0);
   });
 });

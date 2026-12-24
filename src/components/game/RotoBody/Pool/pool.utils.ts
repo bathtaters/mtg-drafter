@@ -147,6 +147,12 @@ export const matchesText = (card: Searchable, text: string) => {
 
 const mainTypes = new Set<string>(typeOptions.filter((t) => t !== "Other"));
 
+/** A card's colors or types, from every face */
+const fromFaces = (card: Searchable, key: "colors" | "types") => [
+  ...(card[key] ?? []),
+  ...(card.otherFaces ?? []).flatMap(({ card: face }) => face[key] ?? []),
+];
+
 /** Any selected color by default; `all`: every selected color; `only`: no other
  *  colors (both: exactly these). Colorless cards need "C" (and nothing else, with `all`). */
 const matchesColors = (
@@ -156,7 +162,7 @@ const matchesColors = (
   only = false,
 ) => {
   if (!colors.length) return true;
-  const own = card.colors ?? [];
+  const own = fromFaces(card, "colors");
   const picked = colors.filter((c) => c !== "C") as string[];
   if (!own.length) return colors.includes("C") && (!all || !picked.length);
   if (!picked.length) return false;
@@ -166,11 +172,14 @@ const matchesColors = (
     : own.some((c) => picked.includes(c));
 };
 
-const matchesTypes = (card: Searchable, types: TypeOption[]) =>
-  !types.length ||
-  (card.types ?? []).some((t) => (types as string[]).includes(t)) ||
-  (types.includes("Other") &&
-    !(card.types ?? []).some((t) => mainTypes.has(t)));
+const matchesTypes = (card: Searchable, types: TypeOption[]) => {
+  if (!types.length) return true;
+  const own = fromFaces(card, "types");
+  return (
+    own.some((t) => (types as string[]).includes(t)) ||
+    (types.includes("Other") && !own.some((t) => mainTypes.has(t)))
+  );
+};
 
 /** Mana values 7 and up share one bucket. */
 export const valueBucket = (manaValue?: number | null) =>
