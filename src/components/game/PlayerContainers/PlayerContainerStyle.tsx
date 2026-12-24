@@ -40,7 +40,7 @@ export default function PlayerContainerStyle({
       className={`stats shadow-sm shadow-black overflow-visible ${isMini ? "h-10 md:h-12 rounded-lg" : "min-h-24"} ${color ? themes[color][0] : ""} ${isActive ? "outline outline-2 -outline-offset-2 outline-secondary" : ""} ${className}`}
     >
       <div
-        className={`stat ${isMini ? "p-0 gap-0" : "rounded-2xl"} ${color ? themes[color][1] : ""} ${isActive ? "bg-secondary/15" : ""}`}
+        className={`stat ${isMini ? "p-0 gap-0" : "rounded-2xl"} ${color ? themes[color][1] : ""} ${isActive ? `bg-secondary/15 ${isMini ? "rounded-lg" : ""}` : ""}`}
       >
         <div
           className={`stat-figure ${
