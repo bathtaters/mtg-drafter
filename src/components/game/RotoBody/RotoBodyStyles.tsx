@@ -280,6 +280,39 @@ export const FloatingPreview = ({
     </div>
   );
 
+/** A card preview beside an element: above and to the left of it, unless it's
+ *  in the top or left half of the screen (then below / to the right) */
+export const AnchoredPreview = ({
+  card,
+  anchor,
+  cardOptions,
+}: {
+  card?: GameCardFull;
+  anchor?: DOMRect;
+  cardOptions: CardOptions;
+}) => {
+  if (!card || !anchor) return null;
+  const above = anchor.top > window.innerHeight / 2;
+  const left = anchor.left > window.innerWidth / 2;
+  return (
+    <div
+      className={`fixed z-40 pointer-events-none ${above ? "-translate-y-full" : ""} ${left ? "-translate-x-full" : ""}`}
+      style={{
+        top: above ? anchor.top : anchor.bottom,
+        left: left ? anchor.left : anchor.right,
+      }}
+    >
+      <Card
+        card={card.card}
+        isFoil={card.foil}
+        showImage={cardOptions.showArt}
+        className="w-card h-card text-card"
+        container={TabLabels.pack}
+      />
+    </div>
+  );
+};
+
 export const BoardScroller = ({ children }: { children: ReactNode }) => (
   <div className="w-full flex-grow overflow-x-auto pb-2">
     <table className="table table-xs md:table-sm min-w-max w-full text-left">
@@ -318,26 +351,15 @@ export const BoardCellStyle = ({
   isCurrent,
   isMine,
   title,
-  onClick,
-  onHover,
   children,
 }: {
   bgdClass?: string;
   isCurrent?: boolean;
   isMine?: boolean;
   title?: string;
-  onClick?: MouseEventHandler;
-  /** Pointer entered (true) / left (false) the cell */
-  onHover?: (over: boolean) => void;
   children: ReactNode;
 }) => (
-  <td
-    title={title}
-    onClick={onClick}
-    onMouseEnter={onHover && (() => onHover(true))}
-    onMouseLeave={onHover && (() => onHover(false))}
-    className={`align-top p-1 ${onClick ? "cursor-pointer" : ""}`}
-  >
+  <td title={title} className="align-top p-1">
     <div
       className={`rounded px-1.5 py-1 min-h-10 text-xs md:text-sm leading-tight ${
         bgdClass

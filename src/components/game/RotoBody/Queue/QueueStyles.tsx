@@ -85,8 +85,9 @@ export const PreviewButton = ({
 }: {
   active: boolean;
   className?: string;
-  onClick: () => void;
-  onHover: (isHovered: boolean) => void;
+  /** (Given the button, to place a preview beside it) */
+  onClick: (button: HTMLElement) => void;
+  onHover: (isHovered: boolean, button: HTMLElement) => void;
 }) => (
   <button
     type="button"
@@ -94,9 +95,9 @@ export const PreviewButton = ({
     aria-label="Preview card"
     aria-pressed={active}
     data-preview-button
-    onClick={onClick}
-    onMouseEnter={() => onHover(true)}
-    onMouseLeave={() => onHover(false)}
+    onClick={(ev) => onClick(ev.currentTarget)}
+    onMouseEnter={(ev) => onHover(true, ev.currentTarget)}
+    onMouseLeave={(ev) => onHover(false, ev.currentTarget)}
     className={`btn btn-ghost btn-xs join-item px-2 ${active ? "btn-active" : ""} ${className}`}
   >
     <EyeIcon open={true} className="w-4 h-4 fill-current" />

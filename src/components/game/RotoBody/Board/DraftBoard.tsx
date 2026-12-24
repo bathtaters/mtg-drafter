@@ -7,10 +7,11 @@ import { getBgdColor } from "../../Card/RenderedCard/card.services";
 import {
   BoardCellStyle,
   BoardScroller,
+  AnchoredPreview,
   BoardSection,
-  FloatingPreview,
   SeatHeader,
 } from "../RotoBodyStyles";
+import { PreviewButton } from "../Queue/QueueStyles";
 import { buildBoard, getPlayerPickList } from "./board.utils";
 
 type Props = {
@@ -23,6 +24,9 @@ type Props = {
   cardOptions: CardOptions;
 };
 
+/** A previewed card and where its eye button is */
+type Peek = { id: string; rect: DOMRect };
+
 export default function DraftBoard({
   players,
   picks,
@@ -33,17 +37,30 @@ export default function DraftBoard({
   cardOptions,
 }: Props) {
   const [seatId, setSeatId] = useState<string>();
-  // Hovering previews a card; clicking one keeps it up until it's clicked again
-  const [hoverId, setHoverId] = useState<string>();
-  const [latchedId, setLatchedId] = useState<string>();
+  // A card's eye button: hovering it previews the card beside it, clicking keeps
+  // it up (Esc, a click elsewhere or scrolling puts it away)
+  const [hovered, setHovered] = useState<Peek>();
+  const [latched, setLatched] = useState<Peek>();
 
   useEffect(() => {
-    if (!latchedId) return;
-    const onKey = (ev: KeyboardEvent) =>
-      ev.key === "Escape" && setLatchedId(undefined);
+    if (!latched) return;
+    const close = () => setLatched(undefined);
+    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && close();
+    const onClick = (ev: MouseEvent) =>
+      !(
+        ev.target instanceof Element &&
+        ev.target.closest("[data-preview-button]")
+      ) && close();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [latchedId]);
+    document.addEventListener("click", onClick);
+    // (The preview stays where the eye was, so it goes when the eye moves)
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [latched]);
 
   const board = useMemo(
     () => buildBoard(players, picks, roundCount),
@@ -60,7 +77,8 @@ export default function DraftBoard({
           }),
     [seatId, picks, cards],
   );
-  const preview = cards.get(latchedId ?? hoverId ?? "");
+  const shown = hovered ?? latched;
+  const preview = shown && cards.get(shown.id);
   const currentPick = state.picksMade + 1;
 
   return (
@@ -100,20 +118,28 @@ export default function DraftBoard({
                     isCurrent={isCurrent}
                     isMine={playerId === selfId}
                     title={card ? card.card.name : `Pick #${n}`}
-                    onClick={
-                      card
-                        ? () =>
-                            setLatchedId((cur) =>
-                              cur === pick.cardId ? undefined : pick.cardId,
-                            )
-                        : undefined
-                    }
-                    onHover={
-                      card
-                        ? (over) => setHoverId(over ? pick.cardId : undefined)
-                        : undefined
-                    }
                   >
+                    {card && (
+                      <PreviewButton
+                        active={latched?.id === pick.cardId}
+                        className="float-right -mr-1 -my-0.5 h-auto min-h-0 px-0.5"
+                        onClick={(eye) => {
+                          setHovered(undefined);
+                          setLatched((cur) =>
+                            cur?.id === pick.cardId
+                              ? undefined
+                              : { id: pick.cardId, rect: eye.getBoundingClientRect() },
+                          );
+                        }}
+                        onHover={(over, eye) =>
+                          setHovered(
+                            over
+                              ? { id: pick.cardId, rect: eye.getBoundingClientRect() }
+                              : undefined,
+                          )
+                        }
+                      />
+                    )}
                     <span className="opacity-50 mr-1">{`#${n}`}</span>
                     {card
                       ? card.card.faceName || card.card.name
@@ -128,7 +154,11 @@ export default function DraftBoard({
         </tbody>
       </BoardScroller>
 
-      <FloatingPreview card={preview} cardOptions={cardOptions} />
+      <AnchoredPreview
+        card={preview}
+        anchor={shown?.rect}
+        cardOptions={cardOptions}
+      />
 
       {seat && (
         <BoardSection
