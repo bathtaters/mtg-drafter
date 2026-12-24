@@ -10,6 +10,7 @@ import {
   RoundCounter,
   LowerContainer,
   PlayerSeperator,
+  SeatLabel,
 } from "./GameHeaderStyles";
 import { getPlayerColor } from "../PlayerSidebar/playersidebar.controller";
 import {
@@ -153,26 +154,24 @@ export default function GameHeader({
           ) : roto ? (
             <>
               {roto.currentIdx >= 0 && roto.currentIdx !== playerIdx && (
-                <>
-                  <PlayerSeperator alt="on the clock" isLabel />
+                <SeatLabel label="On the clock">
                   <HeaderPlayerContainer
                     idx={roto.currentIdx}
                     isActive
                     {...playerProps}
                   />
-                </>
+                </SeatLabel>
               )}
               {/* (In a snake the same seat can pick twice in a row) */}
               {upNextIdx >= 0 &&
                 upNextIdx !== playerIdx &&
                 upNextIdx !== roto.currentIdx && (
-                  <>
-                    <PlayerSeperator alt="next" isLabel />
+                  <SeatLabel label="Next">
                     <HeaderPlayerContainer
                       idx={upNextIdx}
                       {...playerProps}
                     />
-                  </>
+                  </SeatLabel>
                 )}
             </>
           ) : (
