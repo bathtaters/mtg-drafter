@@ -64,7 +64,7 @@ export default function PlayerSidebar({
           button={
             playerIdx < 0 && !forceShow ? undefined : (
               <SidebarButton
-                hide={!forceShow && players.length < (roto ? 5 : 4)}
+                hide={!forceShow && !roto && players.length < 4}
                 active={isOpen}
                 onClick={setOpen && (() => setOpen((show) => !show))}
               />
