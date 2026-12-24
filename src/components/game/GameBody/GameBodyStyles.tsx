@@ -94,6 +94,13 @@ export const TabStyle = ({
   </div>
 );
 
+/** Border around the whole screen (timer warning, rotisserie "your turn") */
+export const ScreenOutline = ({ className = "" }: { className?: string }) => (
+  <div
+    className={`fixed z-0 w-full inset-0 border-8 pointer-events-none motion-reduce:hidden animate-pulse transition-colors duration-500 ease-in-out ${className}`}
+  />
+);
+
 export const TimerStyle = ({
   seconds = 0,
   paused,
@@ -111,12 +118,12 @@ export const TimerStyle = ({
         : "bg-secondary text-secondary-content"
     } ${paused ? "animate-pulse-pause" : "opacity-80"} text-xs md:text-base`}
   >
-    <div
-      className={`fixed z-0 w-full inset-0 border-8 ${
+    <ScreenOutline
+      className={`${
         isTurn && seconds >= redTimerSeconds
           ? "border-secondary"
           : "border-red-500"
-      } pointer-events-none ${
+      } ${
         paused
           ? "border-opacity-0"
           : seconds < redTimerSeconds
@@ -124,7 +131,7 @@ export const TimerStyle = ({
             : isTurn
               ? "border-opacity-60"
               : "border-opacity-0"
-      } motion-reduce:hidden animate-pulse transition-colors duration-500 ease-in-out`}
+      }`}
     />
 
     <TimerIcon className="w-5 fill-current" />

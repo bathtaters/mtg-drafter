@@ -19,6 +19,7 @@ import {
   GameBodyHeader,
   GameBodyWrapper,
   RoundButton,
+  ScreenOutline,
   TimerStyle,
 } from "../GameBody/GameBodyStyles";
 import PoolBrowser, { PoolViewOptions } from "./Pool/PoolBrowser";
@@ -149,12 +150,19 @@ export default function RotoBody({
         />
       )}
 
-      {typeof roto.countdown === "number" && (
+      {typeof roto.countdown === "number" ? (
         <TimerStyle
           seconds={roto.countdown}
           paused={roto.paused}
           isTurn={roto.isMyTurn}
         />
+      ) : (
+        // (Untimed draft: just the outline)
+        roto.isMyTurn &&
+        !roto.autopick &&
+        !roto.paused && (
+          <ScreenOutline className="border-secondary border-opacity-60" />
+        )
       )}
     </GameBodyWrapper>
   );
