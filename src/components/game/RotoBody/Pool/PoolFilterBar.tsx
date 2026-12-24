@@ -15,6 +15,9 @@ type Props = {
   activeCount: number;
   /** Players can narrow the pool to their own cards */
   showMine?: boolean;
+  /** (Remembered separately from the other filters, so Clear doesn't reset it) */
+  hideTaken: boolean;
+  setHideTaken: (hide: boolean) => void;
 };
 
 const colorName = {
@@ -80,11 +83,21 @@ export default function PoolFilterBar({
   clearFilters,
   activeCount,
   showMine,
+  hideTaken,
+  setHideTaken,
 }: Props) {
   return (
     <div className="flex flex-col gap-2 pt-3">
-      {showMine && (
-        <Group label="Show">
+      <Group label="Show">
+        <Chip
+          label="Show taken"
+          title="Include cards that have already been picked"
+          active={!hideTaken}
+          onClick={() => setHideTaken(!hideTaken)}
+        >
+          Show taken
+        </Chip>
+        {showMine && (
           <Chip
             label="Mine only"
             title="Only cards you've picked, your queue and backups, and your next autopick"
@@ -93,8 +106,8 @@ export default function PoolFilterBar({
           >
             Mine only
           </Chip>
-        </Group>
-      )}
+        )}
+      </Group>
       <Group label="Color">
         {colorOptions.map((color) => (
           <Chip

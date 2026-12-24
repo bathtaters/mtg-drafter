@@ -31,18 +31,9 @@ type Props = {
   seat?: RotoController;
 };
 
-/** Hide taken cards and list/grid view (players find these under the card toolbar's cog) */
+/** List/grid view (players find this under the card toolbar's cog) */
 export const PoolViewOptions = ({ roto }: { roto: PoolBoard }) => (
-  <>
-    <ToggleSwitch
-      label="Hide taken"
-      value={roto.hideTaken}
-      setValue={roto.setHideTaken}
-      wrapperClass="gap-2 py-0"
-      className="toggle-secondary toggle-sm"
-    />
-    <ViewToggle view={roto.view} setView={roto.setView} />
-  </>
+  <ViewToggle view={roto.view} setView={roto.setView} />
 );
 
 /** The card pool: search + filters, list or grid view, and (for players) pick/queue actions. */
@@ -98,6 +89,8 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
               clearFilters={roto.clearFilters}
               activeCount={roto.activeFilters}
               showMine={!!seat}
+              hideTaken={roto.hideTaken}
+              setHideTaken={roto.setHideTaken}
             />
           )}
 
