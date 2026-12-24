@@ -252,7 +252,7 @@ export const NoMatches = () => (
 // -- DRAFT BOARD -- \\
 
 export const BoardScroller = ({ children }: { children: ReactNode }) => (
-  <div className="w-full overflow-x-auto pb-2">
+  <div className="w-full flex-grow overflow-x-auto pb-2">
     <table className="table table-xs md:table-sm min-w-max w-full text-left">
       {children}
     </table>
