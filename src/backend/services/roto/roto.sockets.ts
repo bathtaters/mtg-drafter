@@ -16,10 +16,11 @@ import {
   endRoto,
 } from "./roto.services";
 import {
+  clearQueue,
   getQueueSlots,
   serialized,
   setQueueSlots,
-} from "./roto.queue.services";
+} from "./queue.services";
 import { broadcastClaim, continueDraft, ensureRunning } from "./roto.runtime";
 import { RotoError } from "backend/utils/roto/roto.utils";
 import validation from "types/game.validation";
@@ -68,11 +69,12 @@ export async function assertHost(
 ) {
   const game = await prisma.game.findUnique({
     where: { id: gameId },
-    select: { url: true, hostId: true },
+    select: { url: true, hostId: true, round: true },
   });
   if (!game || game.url !== getNsUrl(io)) throw new RotoError("Game not found");
   if (!sessionId || game.hostId !== sessionId)
     throw new RotoError("Only the host can do that");
+  return game;
 }
 
 /** If this player is on the clock, restart their clock (e.g. after their
@@ -88,12 +90,13 @@ async function restartClockIfCurrent(
   io.emit("updateTimer");
 }
 
-/** A seat changed hands: its new occupant starts with autopick off. */
-export async function resetAutopick(
+/** A seat changed hands: its new occupant starts with no queue and autopick off. */
+export async function resetSeat(
   io: GameNamespace,
   gameId: Game["id"],
   playerId: Player["id"],
 ) {
+  await clearQueue(playerId);
   if (!(await clearAutopick(playerId))) return;
   io.emit("updateAutopick", playerId, false);
   await restartClockIfCurrent(io, gameId, playerId);
@@ -124,16 +127,13 @@ export async function handleRotoRound(
   io: GameNamespace,
   gameId: Game["id"],
   sessionId: Player["sessionId"],
-  end: boolean,
 ) {
-  await assertHost(io, gameId, sessionId);
-  if (end) {
-    const ended = await endRoto(gameId, sessionId);
-    io.emit("updateRound", ended.round);
+  const { round } = await assertHost(io, gameId, sessionId);
+  if (round > 0) {
+    io.emit("updateRound", await endRoto(gameId, sessionId));
     return;
   }
-  const started = await startRoto(gameId, sessionId);
-  io.emit("updateRound", started.round);
+  io.emit("updateRound", await startRoto(gameId, sessionId));
   await continueDraft(io, gameId);
 }
 
@@ -144,11 +144,12 @@ export default function addRotoListeners(
   socket: GameSocket,
   currentSessionId: Player["sessionId"],
 ) {
+  if (!socket.data.isRoto) return;
+
   // A draft in progress needs its clock/bots running (e.g. after a restart)
-  if (socket.data.isRoto)
-    ensureRunning(io, { url: getNsUrl(io) }).catch((err) =>
-      console.error("Rotisserie resume failed", err),
-    );
+  ensureRunning(io, { url: getNsUrl(io) }).catch((err) =>
+    console.error("Rotisserie resume failed", err),
+  );
 
   socket.on("setQueue", (playerId, slots, callback) =>
     // Queue the whole handler (validation included) synchronously, so edits
@@ -159,12 +160,10 @@ export default function addRotoListeners(
       try {
         const id = validation.id.parse(playerId);
         const parsed = queueSlots.parse(slots);
-        if (!socket.data.isRoto)
-          throw new RotoError("This is not a rotisserie draft");
-        await assertOwnSeat(io, id, currentSessionId);
+        const { gameId } = await assertOwnSeat(io, id, currentSessionId);
         ownedId = id;
 
-        reply(await setQueueSlots(id, parsed));
+        reply(await setQueueSlots(id, gameId, parsed));
       } catch (err: any) {
         socket.emit("errorMsg", `Error saving queue: ${errorText(err)}`);
         // Queues are private: only hand the stored queue back to its owner
@@ -204,8 +203,6 @@ export default function addRotoListeners(
     try {
       playerId = validation.id.parse(playerId);
       enabled = validation.bool.parse(enabled);
-      if (!socket.data.isRoto)
-        throw new RotoError("This is not a rotisserie draft");
 
       // A player switches their own seat; the host can switch anyone's
       const { gameId } = byHost

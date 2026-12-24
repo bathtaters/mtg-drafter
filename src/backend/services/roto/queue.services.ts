@@ -1,8 +1,8 @@
-import type { Player } from "@prisma/client";
+import type { Game, Player } from "@prisma/client";
 import type { QueueSlot } from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
-import { RotoError, normalizeSlots } from "backend/utils/roto/roto.utils";
+import { normalizeSlots } from "backend/utils/roto/roto.utils";
 import { slotCards } from "components/game/shared/roto.utils";
 
 export const getQueueSlots = (playerId: Player["id"]) =>
@@ -16,14 +16,9 @@ export const getQueueSlots = (playerId: Player["id"]) =>
  *  still has such a slot must not bring it back). Returns the queue as stored. */
 export async function setQueueSlots(
   playerId: Player["id"],
+  gameId: Game["id"],
   slots: QueueSlot[],
 ): Promise<QueueSlot[]> {
-  const player = await prisma.player.findUnique({
-    where: { id: playerId },
-    select: { gameId: true },
-  });
-  if (!player) throw new RotoError("Player not found");
-
   const normalized = normalizeSlots(slots);
   const ids = [...new Set(normalized.flatMap(slotCards))];
 
@@ -32,7 +27,7 @@ export async function setQueueSlots(
       // Read ownership inside the transaction so a racing pick conflicts
       // with (and re-runs) this save instead of being overwritten by it
       const cards = await tx.gameCard.findMany({
-        where: { id: { in: ids }, gameId: player.gameId },
+        where: { id: { in: ids }, gameId },
         select: { id: true, playerId: true },
       });
       const inGame = new Set(cards.map(({ id }) => id));

@@ -1,11 +1,5 @@
 import type { Ban } from "@prisma/client";
-import type {
-  Game,
-  PackFull,
-  ServerProps,
-  Local,
-  PlayerFull,
-} from "types/game";
+import type { PackFull, ServerProps, Local, PlayerFull } from "types/game";
 import type {
   ClaimUpdate,
   QueueSlot,

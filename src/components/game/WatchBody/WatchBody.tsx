@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { BasicController } from "../index/basic.controller";
-import { WatcherTabs, type Game } from "types/game";
+import { WatcherTabs } from "types/game";
 import GameLog from "components/game/GameLog/GameLog";
 import PackViewer from "../PackViewer/PackViewer";
 import RotoViewer from "../RotoBody/RotoViewer";

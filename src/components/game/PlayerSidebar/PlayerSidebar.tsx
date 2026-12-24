@@ -1,5 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import type { Game, GameProps } from "types/game";
+import type { GameProps } from "types/game";
 import { PlayerContainerSmall } from "../PlayerContainers/PlayerContainers";
 import {
   Arrow,

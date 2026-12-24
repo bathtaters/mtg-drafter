@@ -42,7 +42,7 @@ export const getDraftType = (url: string) =>
     .then((game) => game?.type);
 
 /** Timer length setting and pause time (ms) of a game. */
-export const getGameClock = (gameId: Game["id"]) =>
+export const getTimerSettings = (gameId: Game["id"]) =>
   prisma.game
     .findUnique({
       where: { id: gameId },
@@ -266,21 +266,25 @@ export async function autoPickFor(
     player.sessionId !== BOT
   ) {
     // (Only if they haven't switched autopick off meanwhile)
-    const [{ count }] = await prisma.$transaction([
-      prisma.player.updateMany({
-        where: { id: playerId, autopick: true },
-        data: { autopick: false, queue: [] },
+    const switchedOff = await retry(() =>
+      prisma.$transaction(async (tx) => {
+        const { count } = await tx.player.updateMany({
+          where: { id: playerId, autopick: true },
+          data: { autopick: false, queue: [] },
+        });
+        if (count)
+          await tx.logEntry.create({
+            data: {
+              gameId: player.gameId,
+              playerId,
+              action: "settings",
+              data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
+            },
+          });
+        return count > 0;
       }),
-      prisma.logEntry.create({
-        data: {
-          gameId: player.gameId,
-          playerId,
-          action: "settings",
-          data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
-        },
-      }),
-    ]);
-    if (count) return null;
+    );
+    if (switchedOff) return null;
   }
   if (!cardId) {
     const pool = await prisma.gameCard.findMany({
@@ -317,6 +321,7 @@ export async function setAutopick(
   });
   if (!seat) throw new RotoError("Player not found");
   if (seat.sessionId === BOT) throw new RotoError("Bots always autopick");
+  if (seat.autopick === enabled) return false; // (Nothing to change or log)
 
   await retry(() =>
     prisma.$transaction([
@@ -336,7 +341,7 @@ export async function setAutopick(
       }),
     ]),
   );
-  return seat.autopick !== enabled; // Whether the setting actually changed
+  return true; // (The setting changed)
 }
 
 /** Turn autopick off when a seat changes hands (the setting belongs to the
@@ -399,7 +404,7 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
       });
     }),
   );
-  return { round: 1 };
+  return 1;
 }
 
 /** End a draft once every pick is made (the host's call): the round moves one
@@ -433,7 +438,7 @@ export async function endRoto(gameId: Game["id"], hostId: Game["hostId"]) {
       });
     }),
   );
-  return { round };
+  return round;
 }
 
 /** Rewrite seat order (before the draft starts). `playerIds` lists every

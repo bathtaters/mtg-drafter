@@ -22,7 +22,7 @@ import {
   userIsWatcher,
   canView,
 } from "./log.services";
-import { getGameClock } from "backend/services/roto/roto.services";
+import { getTimerSettings } from "backend/services/roto/roto.services";
 import { getRotoPickSeconds } from "backend/utils/roto/roto.utils";
 import { continueDraft } from "backend/services/roto/roto.runtime";
 import {
@@ -53,7 +53,7 @@ export default function addGameListeners(
       if (isRoto && (options.timerBase ?? 0) >= rotoTimerSeconds.length)
         throw new Error("Invalid timer setting");
       const prevTimer = isRoto
-        ? ((await getGameClock(gameId))?.timerBase ?? null)
+        ? ((await getTimerSettings(gameId))?.timerBase ?? null)
         : null;
 
       // Update DB
@@ -90,12 +90,7 @@ export default function addGameListeners(
       // Rotisserie: the host only starts and ends the draft (its rounds are
       // picks, so they go past the pack limit the round check uses)
       if (socket.data.isRoto)
-        return await handleRotoRound(
-          io,
-          gameId,
-          currentSessionId,
-          typeof round === "number" && round > 1,
-        );
+        return await handleRotoRound(io, gameId, currentSessionId);
 
       round = validation.round.parse(round);
 
@@ -123,7 +118,7 @@ export default function addGameListeners(
       const { isRoto } = socket.data;
       if (isRoto) {
         await assertHost(io, gameId, currentSessionId);
-        const paused = (await getGameClock(gameId))?.pause ?? null;
+        const paused = (await getTimerSettings(gameId))?.pause ?? null;
         if ((paused != null) === pause) {
           io.emit("updateTimer", paused);
           return;
