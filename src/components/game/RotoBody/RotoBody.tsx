@@ -26,7 +26,7 @@ import PoolBrowser, { PoolViewOptions } from "./Pool/PoolBrowser";
 import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
 import useRotoController from "./roto.controller";
-import { getBoard, getGameStatus } from "../shared/game.utils";
+import { gameIsEnded, getBoard, getGameStatus } from "../shared/game.utils";
 
 type Props = {
   game: Game;
@@ -46,6 +46,8 @@ type Props = {
   clickReload?: () => void;
   notify: AlertsReturn["newToast"];
 };
+
+const endedHiddenTabs = [RotoTabs.pool, RotoTabs.queue];
 
 export default function RotoBody({
   clickRoundBtn,
@@ -68,6 +70,13 @@ export default function RotoBody({
     return () => wide.removeEventListener("change", onWide);
   }, [selectedTab, selectTab]);
 
+  // Once the host ends the draft, only the deck and the picks are left to see
+  const ended = gameIsEnded(game);
+  useEffect(() => {
+    if (ended && endedHiddenTabs.includes(selectedTab))
+      selectTab(RotoTabs.main);
+  }, [ended, selectedTab, selectTab]);
+
   const deckBoard = selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side;
   const badges = {
     ...getTabBadges(player as PlayerFull),
@@ -87,6 +96,7 @@ export default function RotoBody({
           tabs={RotoTabs}
           selectedTab={selectedTab}
           selectTab={roto.selectTab}
+          hideTabs={ended ? endedHiddenTabs : undefined}
           badges={badges}
           tabClass={{ [RotoTabs.queue]: "lg:hidden" }}
         />

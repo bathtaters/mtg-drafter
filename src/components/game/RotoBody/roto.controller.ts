@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotoTabs } from "types/roto";
 import useNotification from "components/base/libs/notifications";
 import { useTabController } from "../GameBody/pick.controller";
+import { gameIsEnded } from "../shared/game.utils";
 import useCardClick from "../shared/cardClick.hook";
 import usePoolBoard, { type PoolBoardArgs } from "./pool.controller";
 import {
@@ -49,7 +50,9 @@ export default function useRotoController({
 }: Args) {
   const { player } = args;
   const { selectedTab, selectTab, cardOptions, setCardOptions } =
-    useTabController<RotoTabs>(RotoTabs.pool);
+    useTabController<RotoTabs>(
+      gameIsEnded(args.game) ? RotoTabs.main : RotoTabs.pool,
+    );
   const board = usePoolBoard({ ...args, queue, sort: cardOptions.sort });
   const { selected, setSelectedId, isMyTurn, state, isTaken, nextQueued } =
     board;

@@ -28,7 +28,7 @@ import { continueDraft } from "backend/services/roto/roto.runtime";
 import {
   assertHost,
   handleRotoPick,
-  handleRotoStart,
+  handleRotoRound,
 } from "backend/services/roto/roto.sockets";
 import { rotoTimerSeconds } from "assets/constants";
 import validation, { authPassword, gameOptions } from "types/game.validation";
@@ -86,11 +86,18 @@ export default function addGameListeners(
     try {
       // Validation
       gameId = validation.id.parse(gameId);
-      round = validation.round.parse(round);
 
-      // Rotisserie: the only round change is starting the draft
+      // Rotisserie: the host only starts and ends the draft (its rounds are
+      // picks, so they go past the pack limit the round check uses)
       if (socket.data.isRoto)
-        return await handleRotoStart(io, gameId, currentSessionId);
+        return await handleRotoRound(
+          io,
+          gameId,
+          currentSessionId,
+          typeof round === "number" && round > 1,
+        );
+
+      round = validation.round.parse(round);
 
       // Update DB
       const newRound = await nextRound(gameId, round, currentSessionId);

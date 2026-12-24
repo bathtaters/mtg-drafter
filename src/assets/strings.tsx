@@ -69,7 +69,9 @@ export const roundCounter = (
       ? "Starting Soon"
       : status === "end"
         ? "Finished"
-        : `${game.type === "rotisserie" ? "Round" : "Pack"} ${game?.round ?? "–"} of ${game?.roundCount ?? "–"}`;
+        : game.type === "rotisserie" && game.round > game.roundCount
+          ? "All picks made"
+          : `${game.type === "rotisserie" ? "Round" : "Pack"} ${game?.round ?? "–"} of ${game?.roundCount ?? "–"}`;
 
 export const hostButtonLabel: { [label in GameStatus]?: string } & {
   packShow?: string;
@@ -261,7 +263,11 @@ export const formatLogAction = (
       } `;
 
     case "round":
-      return data === "END" ? "Ended" : `Round ${data || "?"}`;
+      return data === "END"
+        ? "Ended"
+        : data === "DONE"
+          ? "All picks made"
+          : `Round ${data || "?"}`;
 
     case "pause":
       return data ? "Resumed" : "Paused";

@@ -228,7 +228,8 @@ export const rotoPick = (
           data: {
             gameId: game.id,
             action: "round",
-            data: next.ended ? "END" : `${next.round}`,
+            // (The host ends the draft once every pick is made)
+            data: next.ended ? "DONE" : `${next.round}`,
           },
         });
       }
@@ -426,6 +427,40 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
     }),
   );
   return { round: 1 };
+}
+
+/** End a draft once every pick is made (the host's call): the round moves one
+ *  past "all picks made". */
+export async function endRoto(gameId: Game["id"], hostId: Game["hostId"]) {
+  const game = await prisma.game.findUnique({
+    where: { id: gameId },
+    select: { type: true, round: true, roundCount: true },
+  });
+  if (!game || game.type !== "rotisserie")
+    throw new RotoError("This is not a rotisserie draft");
+  const picksDone = game.roundCount + 1;
+  if (game.round !== picksDone)
+    throw new RotoError(
+      game.round > picksDone
+        ? "The draft has already ended"
+        : "Every pick must be made before ending the draft",
+    );
+
+  const round = picksDone + 1;
+  await rotoRetry(() =>
+    prisma.$transaction(async (tx) => {
+      // Guarded so a double-click doesn't log it twice
+      const ended = await tx.game.updateMany({
+        where: { id: gameId, round: picksDone },
+        data: { round },
+      });
+      if (!ended.count) throw new RotoError("The draft has already ended");
+      await tx.logEntry.create({
+        data: { gameId, hostId, action: "round", data: "END" },
+      });
+    }),
+  );
+  return { round };
 }
 
 /** Rewrite seat order (before the draft starts). `playerIds` lists every

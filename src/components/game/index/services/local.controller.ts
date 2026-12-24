@@ -234,12 +234,15 @@ export default function useLocalController(
   const nextRound: Local.NextRound = useCallback(
     (round) => {
       updateGame((g) => g && { ...g, round });
-      updatePlayers((list) => list.map((p) => ({ ...p, pick: 1 })));
-      updatePlayer((p) => p && { ...p, pick: 1 });
+      // (Ending a rotisserie draft keeps everyone's pick counts)
+      if (!isRoto(game) || round <= 1) {
+        updatePlayers((list) => list.map((p) => ({ ...p, pick: 1 })));
+        updatePlayer((p) => p && { ...p, pick: 1 });
+      }
       updatePack(undefined);
       isHost && setLoadingPack((v) => v && v - 1);
     },
-    [isHost],
+    [isHost, game],
   );
 
   const pauseGame: Local.PauseGame = useCallback(

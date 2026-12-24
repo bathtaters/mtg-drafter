@@ -203,6 +203,10 @@ export const getPlayerGame = (playerId: Player["id"]) =>
   prisma.player
     .findFirst({
       where: { id: playerId },
-      select: { game: { select: { id: true, round: true, roundCount: true } } },
+      select: {
+        game: {
+          select: { id: true, type: true, round: true, roundCount: true },
+        },
+      },
     })
     .then((res) => res?.game);

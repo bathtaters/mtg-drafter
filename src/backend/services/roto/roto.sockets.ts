@@ -13,6 +13,7 @@ import {
   setOrder,
   shuffleOrder,
   startRoto,
+  endRoto,
 } from "./roto.services";
 import {
   getQueueSlots,
@@ -118,14 +119,21 @@ export async function handleRotoPick(
   await continueDraft(io, result.gameId);
 }
 
-export async function handleRotoStart(
+/** The host's round button: start the draft, or end it once every pick is made. */
+export async function handleRotoRound(
   io: GameNamespace,
   gameId: Game["id"],
   sessionId: Player["sessionId"],
+  end: boolean,
 ) {
   await assertHost(io, gameId, sessionId);
-  const { round } = await startRoto(gameId, sessionId);
-  io.emit("updateRound", round);
+  if (end) {
+    const ended = await endRoto(gameId, sessionId);
+    io.emit("updateRound", ended.round);
+    return;
+  }
+  const started = await startRoto(gameId, sessionId);
+  io.emit("updateRound", started.round);
   await continueDraft(io, gameId);
 }
 

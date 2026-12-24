@@ -21,8 +21,12 @@ export const gameIsPaused = (
   game?: Partial<Game>
 ): game is Game & { pause: number } => typeof game?.pause === "number";
 
+// (Rotisserie: the round after the last is "all picks made"; the draft ends
+// when the host ends it, one round later)
 export const gameIsEnded = (game?: Partial<Game>): boolean =>
-  typeof game?.round === "number" && game.round > (game.roundCount || 0);
+  typeof game?.round === "number" &&
+  game.round >
+    (game.roundCount || 0) + (game.type === "rotisserie" ? 1 : 0);
 
 export const gameIsLocked = (id?: Game["id"], banned?: Game["banned"]) =>
   !id || !banned
@@ -39,7 +43,7 @@ export const getGameStatus = (game?: Partial<Game>): GameStatus | undefined =>
       ? GameStatus.start
       : gameIsEnded(game)
         ? GameStatus.end
-        : game.round === game.roundCount
+        : game.roundCount != null && game.round >= game.roundCount
           ? GameStatus.last
           : GameStatus.active;
 
