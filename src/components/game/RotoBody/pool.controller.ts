@@ -7,12 +7,18 @@ import type {
   BasicPlayer,
   PickInfo,
 } from "types/game";
-import type { RotoClockState, RotoPick } from "types/roto";
+import type { QueueSlot, RotoClockState, RotoPick } from "types/roto";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTimer } from "components/base/libs/hooks";
 import { useLocalStorage } from "components/base/libs/storage";
 import { packSort, sortKeys } from "components/base/services/cardSort.services";
-import { getRotoState, getPicksUntil } from "../shared/roto.utils";
+import getAutopickCard from "components/base/services/autoPick.service";
+import {
+  getRotoState,
+  getPicksUntil,
+  resolveQueue,
+  slotCards,
+} from "../shared/roto.utils";
 import { getTurnSummary } from "./turn.utils";
 import {
   countActiveFilters,
@@ -35,7 +41,11 @@ export type PoolBoardArgs = {
   picks: RotoPick[];
   clock: RotoClockState | null;
   sort: CardOptions["sort"];
+  /** The signed-in player's queue */
+  queue?: QueueSlot[];
 };
+
+const noQueue: QueueSlot[] = [];
 
 const noop = () => {};
 
@@ -52,6 +62,7 @@ export default function usePoolBoard({
   picks,
   clock,
   sort,
+  queue = noQueue,
 }: PoolBoardArgs) {
   const [filters, updateFilters] = useState<PoolFilters>(defaultPoolFilters);
   // (Remembered between visits, like the card toolbar settings)
@@ -105,12 +116,66 @@ export default function usePoolBoard({
     () => pool.filter(({ playerId }) => !playerId).length,
     [pool],
   );
+
+  // -- Queue -- \\
+  // (Until the pool has loaded, don't claim that everything is taken)
+  const isTaken = useCallback(
+    (cardId: string) => {
+      if (!poolById.size) return false;
+      const card = poolById.get(cardId);
+      return !card || !!card.playerId;
+    },
+    [poolById],
+  );
+  const nextQueued = useMemo(
+    () => resolveQueue(queue, isTaken),
+    [queue, isTaken],
+  );
+
+  // With an empty queue, autopick's best guess for your colors (the server
+  // picks in the same id order for ties). Only worked out when it's shown.
+  const autopickGuess = useMemo(() => {
+    if (!player || !state.started || state.ended || queue.length) return;
+    if (!autopick && !filters.mine) return;
+    const open = pool
+      .filter(({ playerId }) => !playerId)
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    return getAutopickCard({ cards: open } as PackFull, player.cards)?.id;
+  }, [
+    autopick,
+    filters.mine,
+    pool,
+    state.started,
+    state.ended,
+    queue.length,
+    player,
+  ]);
+  // With autopick on: the card it will take (the queue's next, else the guess;
+  // a queue with nothing left means autopick will switch itself off)
+  const autopickCardId =
+    !autopick || !state.started || state.ended
+      ? undefined
+      : (nextQueued?.card ?? autopickGuess);
+
+  // The cards the "mine" filter shows besides the player's picks: their queue
+  // (with backups), else autopick's guess
+  const mine = useMemo(
+    () =>
+      player && {
+        playerId: player.id,
+        cardIds: new Set(
+          queue.flatMap(slotCards).concat(autopickGuess ?? []),
+        ),
+      },
+    [player, queue, autopickGuess],
+  );
+
   const sorted = useMemo(
     () =>
-      filterPool(pool, { ...filters, hideTaken }).toSorted((a, b) =>
+      filterPool(pool, { ...filters, hideTaken }, mine).toSorted((a, b) =>
         packSort[sort ?? sortKeys[0]](a.card, b.card),
       ),
-    [pool, filters, hideTaken, sort],
+    [pool, filters, hideTaken, mine, sort],
   );
   const visible = useMemo(
     () => sorted.slice(0, pages * POOL_PAGE_SIZE[view]),
@@ -210,6 +275,9 @@ export default function usePoolBoard({
     view,
     setView,
     pickInfo,
+    isTaken,
+    nextQueued,
+    autopickCardId,
     selected,
     setSelectedId,
     deselect,

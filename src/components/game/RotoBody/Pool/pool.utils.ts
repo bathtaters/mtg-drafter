@@ -6,6 +6,8 @@ export type PoolFilters = {
   text: string;
   /** Hide cards that have already been picked */
   hideTaken: boolean;
+  /** Only the player's own cards: their picks, queue (with backups) and next autopick */
+  mine: boolean;
   /** Card colors ("C" = colorless) */
   colors: ColorOption[];
   /** Cards must have every selected color (not just one of them) */
@@ -48,6 +50,7 @@ export type RarityOption = (typeof rarityOptions)[number];
 export const defaultPoolFilters: PoolFilters = {
   text: "",
   hideTaken: false,
+  mine: false,
   colors: [],
   colorsAll: false,
   colorsOnly: false,
@@ -197,15 +200,19 @@ const matchesRarities = (card: Searchable, rarities: RarityOption[]) =>
       : "other",
   );
 
+/** `mine`: who the player is and the cards they're after (for `filters.mine`) */
 export const filterPool = <
-  C extends { playerId: string | null; card: Searchable },
+  C extends { id: string; playerId: string | null; card: Searchable },
 >(
   cards: C[],
   filters: PoolFilters,
+  mine?: { playerId: string; cardIds: Set<string> },
 ) =>
   cards.filter(
-    ({ playerId, card }) =>
+    ({ id, playerId, card }) =>
       (!filters.hideTaken || !playerId) &&
+      (!filters.mine ||
+        (!!mine && (playerId === mine.playerId || mine.cardIds.has(id)))) &&
       matchesText(card, filters.text) &&
       matchesColors(card, filters.colors, filters.colorsAll, filters.colorsOnly) &&
       matchesTypes(card, filters.types) &&
@@ -216,6 +223,7 @@ export const filterPool = <
 export const countActiveFilters = (filters: PoolFilters) =>
   (filters.text.trim() ? 1 : 0) +
   (filters.hideTaken ? 1 : 0) +
+  (filters.mine ? 1 : 0) +
   (filters.colors.length ? 1 : 0) +
   (filters.types.length ? 1 : 0) +
   (filters.values.length ? 1 : 0) +

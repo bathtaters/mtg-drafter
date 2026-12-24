@@ -13,6 +13,8 @@ type Props = {
   setFilters: (filters: Partial<PoolFilters>) => void;
   clearFilters: () => void;
   activeCount: number;
+  /** Players can narrow the pool to their own cards */
+  showMine?: boolean;
 };
 
 const colorName = {
@@ -77,9 +79,22 @@ export default function PoolFilterBar({
   setFilters,
   clearFilters,
   activeCount,
+  showMine,
 }: Props) {
   return (
     <div className="flex flex-col gap-2 pt-3">
+      {showMine && (
+        <Group label="Show">
+          <Chip
+            label="Mine only"
+            title="Only cards you've picked, your queue and backups, and your next autopick"
+            active={filters.mine}
+            onClick={() => setFilters({ mine: !filters.mine })}
+          >
+            Mine only
+          </Chip>
+        </Group>
+      )}
       <Group label="Color">
         {colorOptions.map((color) => (
           <Chip

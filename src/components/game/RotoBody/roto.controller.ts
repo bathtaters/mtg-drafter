@@ -3,7 +3,6 @@ import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type { MouseEvent } from "react";
 import type {
   BasicPlayer,
-  PackFull,
   PickCard,
   SwapCard,
   Board,
@@ -11,11 +10,9 @@ import type {
 import type { QueueSlot } from "types/roto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotoTabs } from "types/roto";
-import getAutopickCard from "components/base/services/autoPick.service";
 import useNotification from "components/base/libs/notifications";
 import { useTabController } from "../GameBody/pick.controller";
 import useCardClick from "../shared/cardClick.hook";
-import { resolveQueue } from "../shared/roto.utils";
 import usePoolBoard, { type PoolBoardArgs } from "./pool.controller";
 import {
   addBackup,
@@ -53,8 +50,9 @@ export default function useRotoController({
   const { player } = args;
   const { selectedTab, selectTab, cardOptions, setCardOptions } =
     useTabController<RotoTabs>(RotoTabs.pool);
-  const board = usePoolBoard({ ...args, sort: cardOptions.sort });
-  const { selected, setSelectedId, isMyTurn, state, poolById } = board;
+  const board = usePoolBoard({ ...args, queue, sort: cardOptions.sort });
+  const { selected, setSelectedId, isMyTurn, state, isTaken, nextQueued } =
+    board;
 
   // -- Picking -- \\
   const canAct = isMyTurn && !board.paused && !loadingPack && !state.ended;
@@ -92,20 +90,6 @@ export default function useRotoController({
   );
 
   // -- Queue -- \\
-  // (Until the pool has loaded, don't claim that everything is taken)
-  const isTaken = useCallback(
-    (cardId: string) => {
-      if (!poolById.size) return false;
-      const card = poolById.get(cardId);
-      return !card || !!card.playerId;
-    },
-    [poolById],
-  );
-  const nextQueued = useMemo(
-    () => resolveQueue(queue, isTaken),
-    [queue, isTaken],
-  );
-
   const queuedAs = useMemo(() => indexQueue(queue), [queue]);
 
   // The queue entry picked in the queue panel (kept by its card, so it lets
@@ -119,26 +103,6 @@ export default function useRotoController({
       ),
     [queue],
   );
-
-  // With autopick on: the card it will take (the queue's next, else its best
-  // guess for your colors; the server picks in the same id order for ties)
-  const autopickCardId = useMemo(() => {
-    if (!board.autopick || !state.started || state.ended) return undefined;
-    if (nextQueued) return nextQueued.card;
-    if (queue.length) return undefined; // (Autopick will switch itself off)
-    const open = board.pool
-      .filter(({ playerId }) => !playerId)
-      .sort((a, b) => (a.id < b.id ? -1 : 1));
-    return getAutopickCard({ cards: open } as PackFull, player.cards)?.id;
-  }, [
-    board.autopick,
-    board.pool,
-    state.started,
-    state.ended,
-    nextQueued,
-    queue.length,
-    player.cards,
-  ]);
 
   const queueSelected = useCallback(() => {
     if (!selected)
@@ -231,17 +195,15 @@ export default function useRotoController({
     clickPoolCard,
     clickBoardCard,
     queuedAs,
-    autopickCardId,
     selectedSlot,
     selectSlot,
     queueSelected,
     backupSelected,
     pickFromQueue,
-    isTaken,
     nextQueuedCard: nextQueued?.card,
     backupDefault: Math.max(selectedSlot, 0),
     backupTargets: queue.map(
-      ({ card }) => poolById.get(card)?.card.name ?? "Card",
+      ({ card }) => board.poolById.get(card)?.card.name ?? "Card",
     ),
     toggleAutopick,
   };

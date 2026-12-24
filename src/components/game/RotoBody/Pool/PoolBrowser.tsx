@@ -97,6 +97,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
               setFilters={roto.setFilters}
               clearFilters={roto.clearFilters}
               activeCount={roto.activeFilters}
+              showMine={!!seat}
             />
           )}
 

@@ -93,6 +93,19 @@ describe("filterPool", () => {
       filterPool(cards, { ...defaultPoolFilters, hideTaken: true }),
     ).toHaveLength(2);
   });
+  it("mine: the player's picks plus the cards they're after", () => {
+    const mine = { playerId: "p1", cardIds: new Set([cards[2].id]) };
+    const names = (f: Partial<typeof defaultPoolFilters>) =>
+      filterPool(cards, { ...defaultPoolFilters, mine: true, ...f }, mine).map(
+        (c) => c.card.name,
+      );
+    expect(names({})).toEqual(["Bolt Twin", "Counterspell"]);
+    expect(names({ hideTaken: true })).toEqual(["Counterspell"]);
+    // (Spectators have no cards of their own)
+    expect(
+      filterPool(cards, { ...defaultPoolFilters, mine: true }),
+    ).toHaveLength(0);
+  });
   it("combines filters", () => {
     expect(
       filterPool(cards, {
