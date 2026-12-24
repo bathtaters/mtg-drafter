@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import type { GameCard } from "@prisma/client";
+import type { Board } from "types/game";
 import { useCallback, useRef } from "react";
 
 const DBL_CLICK_DELAY = 500;
@@ -28,3 +29,15 @@ export default function useCardClick(
     [selectedCard, selectCard, onDoubleClick]
   );
 }
+
+/** Click handler for deck cards: moves the card to the other board. */
+export const useBoardClick = (
+  swapCard: (id: GameCard["id"], board: Board) => void
+) =>
+  useCallback(
+    (board: Board) => (id: GameCard["id"], ev: MouseEvent) => {
+      swapCard(id, board === "side" ? "main" : "side");
+      ev.preventDefault();
+    },
+    [swapCard]
+  );

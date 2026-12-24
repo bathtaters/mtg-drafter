@@ -1,4 +1,3 @@
-import type { MouseEvent } from "react";
 import type { GameCard } from "@prisma/client";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type {
@@ -9,7 +8,6 @@ import type {
   PickCard,
   PlayerFull,
   SwapCard,
-  Board,
   BasicPlayer,
 } from "types/game";
 import { TabLabels } from "types/game";
@@ -17,7 +15,7 @@ import { useCallback, useRef, useState, useEffect } from "react";
 import { useTimer, useLoadElements } from "components/base/libs/hooks";
 import getAutopickCard from "components/base/services/autoPick.service";
 import { usePickInfo } from "../PackViewer/packViewer.controller";
-import useCardClick from "../shared/cardClick.hook";
+import useCardClick, { useBoardClick } from "../shared/cardClick.hook";
 import { redTimerSeconds } from "assets/constants";
 
 const NEXT_PICK_DELAY = 100;
@@ -106,13 +104,7 @@ export default function usePickController(
     clickPickButton
   );
 
-  const clickBoardCard = useCallback(
-    (board: Board) => (id: GameCard["id"], ev: MouseEvent) => {
-      swapCard(id, board === "side" ? "main" : "side");
-      ev.preventDefault();
-    },
-    [swapCard]
-  );
+  const clickBoardCard = useBoardClick(swapCard);
 
   const deselectCard = useCallback(() => {
     setSelectedCard(undefined);

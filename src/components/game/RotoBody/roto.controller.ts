@@ -1,11 +1,9 @@
 import type { GameCard } from "@prisma/client";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
-import type { MouseEvent } from "react";
 import type {
   BasicPlayer,
   PickCard,
   SwapCard,
-  Board,
 } from "types/game";
 import type { QueueSlot } from "types/roto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +11,7 @@ import { RotoTabs } from "types/roto";
 import useNotification from "components/base/libs/notifications";
 import { useTabController } from "../GameBody/pick.controller";
 import { gameIsEnded } from "../shared/game.utils";
-import useCardClick from "../shared/cardClick.hook";
+import useCardClick, { useBoardClick } from "../shared/cardClick.hook";
 import usePoolBoard, { type PoolBoardArgs } from "./pool.controller";
 import {
   addBackup,
@@ -82,13 +80,7 @@ export default function useRotoController({
     makePick(selected.id);
   }, [selected, makePick, notify]);
 
-  const clickBoardCard = useCallback(
-    (cardBoard: Board) => (id: GameCard["id"], ev: MouseEvent) => {
-      swapCard(id, cardBoard === "side" ? "main" : "side");
-      ev.preventDefault();
-    },
-    [swapCard],
-  );
+  const clickBoardCard = useBoardClick(swapCard);
 
   // -- Queue -- \\
   const queuedAs = useMemo(() => indexQueue(queue), [queue]);
