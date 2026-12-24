@@ -8,7 +8,7 @@ import type {
   PickInfo,
 } from "types/game";
 import type { QueueSlot, RotoClockState, RotoPick } from "types/roto";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTimer } from "components/base/libs/hooks";
 import { useLocalStorage } from "components/base/libs/storage";
 import { packSort, sortKeys } from "components/base/services/cardSort.services";
@@ -25,6 +25,7 @@ import {
   filterPool,
   type PoolFilters,
 } from "./Pool/pool.utils";
+import useDismiss from "./dismiss.hook";
 import { redTimerSeconds } from "assets/constants";
 
 /** Cards shown per page of the pool (a grid card is an image, a list row is text). */
@@ -217,23 +218,8 @@ export default function usePoolBoard({
   const selected = selectedCard?.playerId ? undefined : selectedCard;
   // Esc, or a click anywhere but a control, lets go of the selected card
   // (cards handle their own clicks; controls like Backup act on the selection)
-  useEffect(() => {
-    if (!selected) return;
-    const deselect = () => setSelectedId(undefined);
-    const onKey = (ev: KeyboardEvent) =>
-      ev.key === "Escape" &&
-      !(ev.target instanceof HTMLElement && ev.target.matches("input, select")) &&
-      deselect();
-    const onClick = (ev: MouseEvent) =>
-      !(ev.target instanceof Element && ev.target.closest(controlSelector)) &&
-      deselect();
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("click", onClick);
-    };
-  }, [selected]);
+  const deselect = useCallback(() => setSelectedId(undefined), []);
+  useDismiss(!!selected, deselect, controlSelector);
 
   return {
     state,

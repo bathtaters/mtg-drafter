@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { BasicPlayer, CardOptions, GameCardFull } from "types/game";
 import type { RotoPick, RotoState } from "types/roto";
 import { TabLabels } from "types/game";
@@ -13,6 +13,7 @@ import {
 } from "../RotoBodyStyles";
 import { PreviewButton } from "../Queue/QueueStyles";
 import { buildBoard, getPlayerPickList } from "./board.utils";
+import { usePreviewLatch } from "../dismiss.hook";
 
 type Props = {
   players: BasicPlayer[];
@@ -37,30 +38,9 @@ export default function DraftBoard({
   cardOptions,
 }: Props) {
   const [seatId, setSeatId] = useState<string>();
-  // A card's eye button: hovering it previews the card beside it, clicking keeps
-  // it up (Esc, a click elsewhere or scrolling puts it away)
-  const [hovered, setHovered] = useState<Peek>();
-  const [latched, setLatched] = useState<Peek>();
-
-  useEffect(() => {
-    if (!latched) return;
-    const close = () => setLatched(undefined);
-    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && close();
-    const onClick = (ev: MouseEvent) =>
-      !(
-        ev.target instanceof Element &&
-        ev.target.closest("[data-preview-button]")
-      ) && close();
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("click", onClick);
-    // (The preview stays where the eye was, so it goes when the eye moves)
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("click", onClick);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [latched]);
+  // A card's eye button previews the card beside it (the preview stays where
+  // the eye was, so scrolling puts a kept one away)
+  const peek = usePreviewLatch<Peek>(true);
 
   const board = useMemo(
     () => buildBoard(players, picks, roundCount),
@@ -77,7 +57,7 @@ export default function DraftBoard({
           }),
     [seatId, picks, cards],
   );
-  const shown = hovered ?? latched;
+  const shown = peek.shown;
   const preview = shown && cards.get(shown.id);
   const currentPick = state.picksMade + 1;
 
@@ -121,18 +101,16 @@ export default function DraftBoard({
                   >
                     {card && (
                       <PreviewButton
-                        active={latched?.id === pick.cardId}
+                        active={peek.isLatched(pick.cardId)}
                         className="float-right -mr-1 -my-0.5 h-auto min-h-0 px-0.5"
-                        onClick={(eye) => {
-                          setHovered(undefined);
-                          setLatched((cur) =>
-                            cur?.id === pick.cardId
-                              ? undefined
-                              : { id: pick.cardId, rect: eye.getBoundingClientRect() },
-                          );
-                        }}
+                        onClick={(eye) =>
+                          peek.toggle({
+                            id: pick.cardId,
+                            rect: eye.getBoundingClientRect(),
+                          })
+                        }
                         onHover={(over, eye) =>
-                          setHovered(
+                          peek.hover(
                             over
                               ? { id: pick.cardId, rect: eye.getBoundingClientRect() }
                               : undefined,
