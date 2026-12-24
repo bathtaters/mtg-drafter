@@ -30,7 +30,7 @@ import {
   handleRotoPick,
   handleRotoRound,
 } from "backend/services/roto/roto.sockets";
-import { rotoTimerSeconds } from "assets/constants";
+import { setupLimits } from "assets/constants";
 import validation, { authPassword, gameOptions } from "types/game.validation";
 import { gameIsEnded } from "components/game/shared/game.utils";
 import { banMsg, noPwMsg, viewAuthError } from "assets/strings";
@@ -50,7 +50,7 @@ export default function addGameListeners(
       // Rotisserie settings drive the pick engine: host only
       const { isRoto } = socket.data;
       if (isRoto) await assertHost(io, gameId, currentSessionId);
-      if (isRoto && (options.timerBase ?? 0) >= rotoTimerSeconds.length)
+      if (isRoto && (options.timerBase ?? 0) > setupLimits.rotoTimer.max)
         throw new Error("Invalid timer setting");
       const prevTimer = isRoto
         ? ((await getTimerSettings(gameId))?.timerBase ?? null)

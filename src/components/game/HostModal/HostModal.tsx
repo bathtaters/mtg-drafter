@@ -19,7 +19,7 @@ import {
   WatchersContainer,
 } from "./HostModalStyles";
 import useHostController from "./host.controller";
-import { rotoTimerSeconds, setupLimits } from "assets/constants";
+import { setupLimits } from "assets/constants";
 import { rotoTimerText } from "assets/strings";
 import { getRotoState, isRoto } from "../shared/roto.utils";
 import CopyLink from "components/base/common/CopyLink";
@@ -123,11 +123,7 @@ export default function HostModal({
               value={timer}
               setValue={updateTimer}
               {...(roto
-                ? {
-                    min: 0,
-                    max: rotoTimerSeconds.length - 1,
-                    keys: rotoTimerText,
-                  }
+                ? { ...setupLimits.rotoTimer, keys: rotoTimerText }
                 : setupLimits.timer)}
             />
           )}

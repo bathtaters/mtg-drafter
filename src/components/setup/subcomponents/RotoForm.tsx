@@ -13,7 +13,7 @@ import {
   HelpButton,
   TimerLabel,
 } from "../styles/FormStyles";
-import { fileSettings, rotoTimerSeconds, setupLimits } from "assets/constants";
+import { fileSettings, setupLimits } from "assets/constants";
 import { rotoTimerText, uploadHelp } from "assets/strings";
 
 type Props = {
@@ -61,8 +61,7 @@ export default function RotoForm({
           caption={<TimerLabel />}
           value={options.pickTimer}
           setValue={setOption.pickTimer}
-          min={0}
-          max={rotoTimerSeconds.length - 1}
+          {...setupLimits.rotoTimer}
           keys={rotoTimerText}
           boxClass="w-16"
           wrapperClass="px-4 pb-4 w-full tooltip-bottom"

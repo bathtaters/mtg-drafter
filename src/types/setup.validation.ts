@@ -1,5 +1,5 @@
 import z, { file } from "backend/libs/validation";
-import { fileSettings, rotoTimerSeconds, setupLimits } from "assets/constants";
+import { fileSettings, setupLimits } from "assets/constants";
 
 const commonOptionsObj = {
   name: z
@@ -51,8 +51,8 @@ export const rotoOptions = z.object({
   timer: z
     .number()
     .int()
-    .gte(setupLimits.timer.min)
-    .lte(rotoTimerSeconds.length - 1),
+    .gte(setupLimits.rotoTimer.min)
+    .lte(setupLimits.rotoTimer.max),
   pickCount: z
     .number()
     .int()

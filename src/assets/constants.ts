@@ -66,6 +66,7 @@ export const setupLimits = {
     name: { minLength: 1, maxLength: 22 },
     players: { min: 1, max: 12 },
     timer: { min: 0, max: timerOptions.length - 1 },
+    rotoTimer: { min: 0, max: rotoTimerSeconds.length - 1 },
     packs: { min: 1, max: 5 },
     packSize: { min: 1, max: 20 },
     pickCount: { min: 1, max: 100 },
