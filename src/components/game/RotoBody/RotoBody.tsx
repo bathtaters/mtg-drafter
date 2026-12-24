@@ -107,14 +107,14 @@ export default function RotoBody({
 
       {selectedTab === RotoTabs.pool || selectedTab === RotoTabs.queue ? (
         // Side by side on wide screens, one tab at a time on narrow ones
-        <div className="flex gap-4 items-start">
+        <div className="flex-grow flex gap-4 lg:items-start">
           <div
-            className={`flex-grow min-w-0 ${selectedTab === RotoTabs.queue ? "hidden lg:block" : ""}`}
+            className={`flex-grow min-w-0 flex flex-col ${selectedTab === RotoTabs.queue ? "hidden lg:flex" : ""}`}
           >
             <PoolBrowser roto={roto} seat={roto} cardOptions={cardOptions} />
           </div>
           <div
-            className={`w-full lg:w-1/4 lg:min-w-72 shrink-0 lg:sticky lg:top-4 ${selectedTab === RotoTabs.pool ? "hidden lg:block" : ""}`}
+            className={`w-full lg:w-1/4 lg:min-w-72 shrink-0 lg:sticky lg:top-4 flex flex-col ${selectedTab === RotoTabs.pool ? "hidden lg:flex" : ""}`}
           >
             <QueuePanel
               slots={props.queue}
