@@ -219,7 +219,7 @@ export default function usePoolBoard({
   // Esc, or a click anywhere but a control, lets go of the selected card
   // (cards handle their own clicks; controls like Backup act on the selection)
   const deselect = useCallback(() => setSelectedId(undefined), []);
-  useDismiss(!!selected, deselect, controlSelector);
+  useDismiss(!!selectedCard, deselect, controlSelector);
 
   return {
     state,
@@ -250,9 +250,12 @@ export default function usePoolBoard({
     setSelectedId,
     setHoverId,
     setPeekId,
-    // A selected card stays previewed (hovering doesn't move it); click again to release
+    // A selected card stays previewed (hovering doesn't move it, nor does
+    // someone taking it); click again to release
     previewCard:
-      poolById.get(peekId ?? "") ?? selected ?? poolById.get(hoverId ?? ""),
+      poolById.get(peekId ?? "") ??
+      selectedCard ??
+      poolById.get(hoverId ?? ""),
   };
 }
 

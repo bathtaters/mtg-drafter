@@ -118,13 +118,16 @@ async function onExpire(
       return;
     // The clock was changed after this timer was set: arm the stored one
     if (game.current.timer !== clock) return await continueDraft(io, gameId);
+    // Autopick was switched off after this timer was set: their own clock runs
+    if (!isAutopicking(game.current) && (clock == null || clock > Date.now()))
+      return await continueDraft(io, gameId);
 
     const result = await autoPickFor(playerId);
-    if (!result) {
-      // Autopick ran out of queue and switched itself off: back to the rest
-      // of their own clock
+    if (typeof result === "string") {
+      // No pick after all: back to the rest of their own clock
       await continueDraft(io, gameId);
-      io.emit("updateAutopick", playerId, false, "queueEmpty");
+      if (result === "queueEmpty")
+        io.emit("updateAutopick", playerId, false, "queueEmpty");
       return io.emit("updateTimer");
     }
     broadcastClaim(io, result, game.current.sessionId === BOT ? "bot" : "auto");

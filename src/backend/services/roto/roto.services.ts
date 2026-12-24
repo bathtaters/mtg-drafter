@@ -25,6 +25,10 @@ type RotoPickOptions = {
 };
 
 /** What a pick changed: the broadcast claim (minus its send time) + the game id. */
+/** Why `autoPickFor` didn't pick: the queue ran out (autopick switched itself
+ *  off), or the player switched autopick off meanwhile */
+export type NoAutoPick = "queueEmpty" | "autopickOff";
+
 export type RotoPickResult = Omit<ClaimUpdate, "now"> & {
   gameId: Game["id"];
   /** The pick used up the player's queue, which switched their autopick off */
@@ -242,11 +246,11 @@ export const rotoPick = (
  *  (falling back through backups), otherwise the best card for their colors.
  *  A player on autopick whose queue has run dry isn't picked for (a guess
  *  could cost them a card they wanted): their autopick is switched off, their
- *  queue cleared, and `null` returned. Host force-picks always pick. */
+ *  queue cleared, and "queueEmpty" returned. Host force-picks always pick. */
 export async function autoPickFor(
   playerId: Player["id"],
   options: RotoPickOptions = {},
-): Promise<RotoPickResult | null> {
+): Promise<RotoPickResult | NoAutoPick> {
   const player = await prisma.player.findUnique({
     where: { id: playerId },
     select: {
@@ -280,26 +284,32 @@ export async function autoPickFor(
     player.autopick &&
     player.sessionId !== BOT
   ) {
-    // (Only if they haven't switched autopick off meanwhile)
-    const switchedOff = await retry(() =>
-      prisma.$transaction(async (tx) => {
-        const { count } = await tx.player.updateMany({
-          where: { id: playerId, autopick: true },
+    // (Unless they switched autopick off or edited their queue meanwhile)
+    const outcome = await retry(() =>
+      prisma.$transaction(async (tx): Promise<NoAutoPick | "edited"> => {
+        const now = await tx.player.findUnique({
+          where: { id: playerId },
+          select: { autopick: true, queue: true },
+        });
+        if (!now?.autopick) return "autopickOff";
+        if (JSON.stringify(now.queue) !== JSON.stringify(slots)) return "edited";
+        await tx.player.update({
+          where: { id: playerId },
           data: { autopick: false, queue: [] },
         });
-        if (count)
-          await tx.logEntry.create({
-            data: {
-              gameId: player.gameId,
-              playerId,
-              action: "settings",
-              data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
-            },
-          });
-        return count > 0;
+        await tx.logEntry.create({
+          data: {
+            gameId: player.gameId,
+            playerId,
+            action: "settings",
+            data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
+          },
+        });
+        return "queueEmpty";
       }),
     );
-    if (switchedOff) return null;
+    if (outcome === "edited") return autoPickFor(playerId, options);
+    return outcome;
   }
   if (!cardId) {
     const pool = await prisma.gameCard.findMany({
