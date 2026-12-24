@@ -15,7 +15,7 @@ import UserIcon from "components/svgs/UserIcon";
 import BotIcon from "components/svgs/BotIcon";
 import EmptyIcon from "components/svgs/EmptyIcon";
 import LockIcon from "components/svgs/LockIcon";
-import TimerIcon from "components/svgs/TimerIcon";
+import AutoIcon from "components/svgs/AutoIcon";
 import { ExitIcon } from "components/svgs/MenuIcons";
 import { BanIcon, UnbanIcon } from "components/svgs/BanIcons";
 import { TimerLabel } from "components/setup/styles/FormStyles";
@@ -137,7 +137,7 @@ const buttonIcon: { [name in IconType]: ReactNode } = {
   kick: <ExitIcon className="w-5 m-auto ml-1.5 fill-current" />,
   ban: <BanIcon className="text-3xl -mt-1.5" />,
   unban: <UnbanIcon className="text-2xl" />,
-  autopick: <TimerIcon className="w-5 m-auto fill-current" />,
+  autopick: <AutoIcon className="w-5 m-auto stroke-current fill-none" />,
 };
 
 export const PlayersWrapper = ({
