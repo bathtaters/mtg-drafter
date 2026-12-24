@@ -1,7 +1,7 @@
 import { useId } from "react";
 
-/* The pack icon's fan of cards, with the front card split diagonally into a
- * list (top left) and a grid (bottom right): the pool's view options */
+/* The pack icon's fan of cards, with the front card split diagonally (by a
+ * small gap) into a list (top left) and a grid (bottom right): the pool's view options */
 export default function PoolViewIcon({ className }: { className?: string }) {
   const id = useId();
   return (
@@ -12,10 +12,10 @@ export default function PoolViewIcon({ className }: { className?: string }) {
     >
       <defs>
         <clipPath id={`${id}list`}>
-          <polygon points="7.5,43 122.5,43 7.5,193" />
+          <polygon points="-50,-50 186,-50 -44,250" />
         </clipPath>
         <clipPath id={`${id}grid`}>
-          <polygon points="122.5,43 122.5,193 7.5,193" />
+          <polygon points="201,-50 250,-50 250,250 -29,250" />
         </clipPath>
       </defs>
       <g strokeWidth="6">
@@ -34,7 +34,6 @@ export default function PoolViewIcon({ className }: { className?: string }) {
         <rect x="72" y="148" width="34" height="34" rx="4" />
         <rect x="72" y="60" width="34" height="34" rx="4" />
       </g>
-      <path d="M118 48 L12 188" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
