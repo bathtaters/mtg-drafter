@@ -54,10 +54,10 @@ export const containerIcon: Record<
     <PackIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
   ),
   queue: (
-    <QueueIcon className="h-5 md:h-7 stroke-primary mr-1 md:mr-2 hidden sm:block" />
+    <QueueIcon className="h-5 md:h-7 fill-primary-content stroke-primary mr-1 md:mr-2 hidden sm:block" />
   ),
   picks: (
-    <PicksIcon className="h-5 md:h-7 stroke-primary mr-1 md:mr-2 hidden sm:block" />
+    <PicksIcon className="h-5 md:h-7 fill-primary-content stroke-primary mr-1 md:mr-2 hidden sm:block" />
   ),
 };
 

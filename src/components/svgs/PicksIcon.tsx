@@ -1,17 +1,15 @@
-/* Table (rotisserie picks by seat and round) */
+/* A table on a card (rotisserie picks by seat and round), styled like the deck/pack icons */
 export default function PicksIcon({ className }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      viewBox="0 0 160 194"
       className={className}
     >
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M3 9.5 H21 M3 14.75 H21 M9 4 V20 M15 4 V20" />
+      <g strokeWidth="6">
+        <rect rx="10" height="174" width="130" y="10" x="15" />
+        <path d="M15 53.5 H145 M15 97 H145 M15 140.5 H145 M58.3 10 V184 M101.7 10 V184" />
+      </g>
     </svg>
   );
 }
