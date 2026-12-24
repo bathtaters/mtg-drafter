@@ -8,6 +8,7 @@ import {
   BoardCellStyle,
   BoardScroller,
   BoardSection,
+  FloatingPreview,
   SeatHeader,
 } from "../RotoBodyStyles";
 import { buildBoard, getPlayerPickList } from "./board.utils";
@@ -127,17 +128,7 @@ export default function DraftBoard({
         </tbody>
       </BoardScroller>
 
-      {preview && (
-        <div className="fixed bottom-4 left-4 z-40 pointer-events-none">
-          <Card
-            card={preview.card}
-            isFoil={preview.foil}
-            showImage={cardOptions.showArt}
-            className="w-card h-card text-card"
-            container={TabLabels.pack}
-          />
-        </div>
-      )}
+      <FloatingPreview card={preview} cardOptions={cardOptions} />
 
       {seat && (
         <BoardSection

@@ -126,6 +126,13 @@ export default function RotoBody({
               onSelectSlot={roto.selectSlot}
               onChange={props.setQueue}
               onPickFromQueue={roto.pickFromQueue}
+              onPeek={roto.setPeekId}
+              cardOptions={cardOptions}
+              // (The pool's list view has a preview panel beside it on wide
+              // screens, unless nothing matches the filters)
+              previewClass={
+                roto.view === "list" && roto.visible.length ? "lg:hidden" : ""
+              }
             />
           </div>
         </div>

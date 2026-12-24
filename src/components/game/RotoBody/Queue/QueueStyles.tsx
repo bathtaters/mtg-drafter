@@ -1,4 +1,9 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import type {
+  MouseEventHandler,
+  PointerEventHandler,
+  ReactNode,
+} from "react";
+import EyeIcon from "components/svgs/EyeIcon";
 
 export const QueueButton = ({
   label,
@@ -24,13 +29,16 @@ export const QueueButton = ({
 export const QueueRowStyle = ({
   isBackup,
   isTaken,
+  onPointerEnter,
   children,
 }: {
   isBackup?: boolean;
   isTaken?: boolean;
+  onPointerEnter?: PointerEventHandler;
   children: ReactNode;
 }) => (
   <div
+    onPointerEnter={onPointerEnter}
     className={`flex items-center gap-2 min-h-8 ${isBackup ? "pl-8 text-sm" : ""} ${
       isTaken ? "opacity-50" : ""
     }`}
@@ -65,5 +73,32 @@ export const RowButton = ({
     className="btn btn-ghost btn-xs join-item px-2"
   >
     {label}
+  </button>
+);
+
+/** Shows the card where there's no preview panel: hover to peek, click to keep it up */
+export const PreviewButton = ({
+  active,
+  className = "",
+  onClick,
+  onHover,
+}: {
+  active: boolean;
+  className?: string;
+  onClick: () => void;
+  onHover: (isHovered: boolean) => void;
+}) => (
+  <button
+    type="button"
+    title="Preview card"
+    aria-label="Preview card"
+    aria-pressed={active}
+    data-preview-button
+    onClick={onClick}
+    onMouseEnter={() => onHover(true)}
+    onMouseLeave={() => onHover(false)}
+    className={`btn btn-ghost btn-xs join-item px-2 ${active ? "btn-active" : ""} ${className}`}
+  >
+    <EyeIcon open={true} className="w-4 h-4 fill-current" />
   </button>
 );

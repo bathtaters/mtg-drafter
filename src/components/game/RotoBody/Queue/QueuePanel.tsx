@@ -1,14 +1,17 @@
-import type { GameCardFull, PickInfo } from "types/game";
+import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import type { QueueSlot } from "types/roto";
+import { useEffect, useState } from "react";
 import { CardCounter } from "../../CardContainer/CardContainerStyles";
 import { CardContainerWrapper } from "../../CardContainer/CardContainerStyles";
 import CardLine from "../CardLine";
 import {
+  PreviewButton,
   QueueButton,
   QueueRowStyle,
   RowButton,
   RowButtons,
 } from "./QueueStyles";
+import { FloatingPreview } from "../RotoBodyStyles";
 import {
   cleanQueue,
   moveInSlot,
@@ -30,6 +33,12 @@ type Props = {
   canPickFromQueue: boolean;
   onChange: (slots: QueueSlot[]) => void;
   onPickFromQueue: () => void;
+  /** Show a card in the pool's preview panel while it's hovered (undefined to stop) */
+  onPeek: (cardId?: string) => void;
+  cardOptions: CardOptions;
+  /** Classes for the preview buttons and their preview (hide them where the
+   *  pool's preview panel is on screen) */
+  previewClass?: string;
 };
 
 export default function QueuePanel({
@@ -43,8 +52,39 @@ export default function QueuePanel({
   canPickFromQueue,
   onChange,
   onPickFromQueue,
+  onPeek,
+  cardOptions,
+  previewClass = "",
 }: Props) {
   const hasTaken = cleanQueue(slots, isTaken) !== slots;
+
+  // Preview buttons: hovering one shows its card, clicking keeps it up
+  const [latchedId, setLatchedId] = useState<string>();
+  const [eyeHoverId, setEyeHoverId] = useState<string>();
+  const shownId = eyeHoverId ?? latchedId;
+  const shownCard =
+    shownId && slots.some((slot) => slotCards(slot).includes(shownId))
+      ? cards.get(shownId)
+      : undefined;
+  // Esc or a click anywhere else puts the kept card away
+  useEffect(() => {
+    if (!latchedId) return;
+    const onKey = (ev: KeyboardEvent) =>
+      ev.key === "Escape" && setLatchedId(undefined);
+    const onClick = (ev: MouseEvent) =>
+      !(
+        ev.target instanceof Element &&
+        ev.target.closest("[data-preview-button]")
+      ) && setLatchedId(undefined);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, [latchedId]);
+  // Rows that change or go away under the mouse don't report it leaving
+  useEffect(() => () => onPeek(undefined), [slots, onPeek]);
 
   return (
     <CardContainerWrapper
@@ -82,7 +122,10 @@ export default function QueuePanel({
       {!slots.length ? (
         <div className="italic opacity-60 my-10 px-4">Your queue is empty.</div>
       ) : (
-        <ol className="flex flex-col gap-2 mt-4 text-left">
+        <ol
+          className="flex flex-col gap-2 mt-4 text-left"
+          onMouseLeave={() => onPeek(undefined)}
+        >
           {slots.map((slot, slotIdx) => (
             <li
               key={`${slotIdx}-${slot.card}`}
@@ -112,6 +155,10 @@ export default function QueuePanel({
                     key={`${cardIdx}-${cardId}`}
                     isBackup={isBackup}
                     isTaken={taken}
+                    // (A tap isn't a hover: it would leave the card stuck in the preview)
+                    onPointerEnter={(ev) =>
+                      ev.pointerType === "mouse" && onPeek(cardId)
+                    }
                   >
                     <span className="w-6 text-right opacity-60 shrink-0">
                       {isBackup ? "↳" : slotIdx + 1}
@@ -126,6 +173,19 @@ export default function QueuePanel({
                       }`}
                     />
                     <RowButtons>
+                      <PreviewButton
+                        active={latchedId === cardId}
+                        className={previewClass}
+                        onClick={() => {
+                          setEyeHoverId(undefined);
+                          setLatchedId((id) =>
+                            id === cardId ? undefined : cardId,
+                          );
+                        }}
+                        onHover={(isHovered) =>
+                          setEyeHoverId(isHovered ? cardId : undefined)
+                        }
+                      />
                       <RowButton
                         label="↑"
                         title={`Move ${what} up`}
@@ -167,6 +227,12 @@ export default function QueuePanel({
           ))}
         </ol>
       )}
+
+      <FloatingPreview
+        card={shownCard}
+        cardOptions={cardOptions}
+        className={previewClass}
+      />
     </CardContainerWrapper>
   );
 }

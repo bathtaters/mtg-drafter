@@ -1,5 +1,8 @@
 import type { ChangeEventHandler, MouseEventHandler, ReactNode } from "react";
+import type { CardOptions, GameCardFull } from "types/game";
 import { useEffect, useRef, useState } from "react";
+import { TabLabels } from "types/game";
+import Card from "../Card/Card";
 
 // -- STATUS STRIP -- \\
 
@@ -250,6 +253,28 @@ export const NoMatches = () => (
 );
 
 // -- DRAFT BOARD -- \\
+
+/** A card preview pinned to the bottom-left corner of the screen */
+export const FloatingPreview = ({
+  card,
+  cardOptions,
+  className = "",
+}: {
+  card?: GameCardFull;
+  cardOptions: CardOptions;
+  className?: string;
+}) =>
+  card && (
+    <div className={`fixed bottom-4 left-4 z-40 pointer-events-none ${className}`}>
+      <Card
+        card={card.card}
+        isFoil={card.foil}
+        showImage={cardOptions.showArt}
+        className="w-card h-card text-card"
+        container={TabLabels.pack}
+      />
+    </div>
+  );
 
 export const BoardScroller = ({ children }: { children: ReactNode }) => (
   <div className="w-full flex-grow overflow-x-auto pb-2">
