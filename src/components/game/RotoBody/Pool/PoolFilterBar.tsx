@@ -2,12 +2,14 @@ import type { PoolFilters } from "./pool.utils";
 import {
   colorOptions,
   rarityOptions,
-  toggleOption,
   typeOptions,
   valueOptions,
 } from "./pool.utils";
 import { colorPip } from "components/base/styles/manaIcons";
-import { camelToTitle } from "components/base/services/common.services";
+import {
+  camelToTitle,
+  toggleOption,
+} from "components/base/services/common.services";
 
 type Props = {
   filters: PoolFilters;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BasicPlayer, Socket } from "types/game";
 import { RowButton, RowButtons } from "../RotoBody/Queue/QueueStyles";
-import { move } from "../RotoBody/Queue/queue.utils";
+import { move } from "components/base/services/common.services";
 
 type Props = {
   players: BasicPlayer[];

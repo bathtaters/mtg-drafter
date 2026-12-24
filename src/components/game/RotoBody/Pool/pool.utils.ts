@@ -233,7 +233,3 @@ export const countActiveFilters = (filters: PoolFilters) =>
   (filters.types.length ? 1 : 0) +
   (filters.values.length ? 1 : 0) +
   (filters.rarities.length ? 1 : 0);
-
-/** Add the option if missing, remove it if present. */
-export const toggleOption = <T>(list: T[], option: T): T[] =>
-  list.includes(option) ? list.filter((o) => o !== option) : [...list, option];

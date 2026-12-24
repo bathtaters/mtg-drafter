@@ -1,20 +1,17 @@
 import type { CubeFile, GameOptions } from "types/setup";
 import type { SetFile } from "../services/cubeFile.controller";
-import FilePreview from "./FilePreview";
-import FileInput from "components/base/common/FormElements/FileInput";
+import CubeFileField from "./CubeFileField";
 import RangeInput from "components/base/common/FormElements/RangeInput";
-import Spinner from "components/base/common/Spinner";
 import {
   FieldWrapper,
   InputWrapper,
   PlayersLabel,
   PicksLabel,
   PoolStatus,
-  HelpButton,
   TimerLabel,
 } from "../styles/FormStyles";
-import { fileSettings, setupLimits } from "assets/constants";
-import { rotoTimerText, uploadHelp } from "assets/strings";
+import { setupLimits } from "assets/constants";
+import { rotoTimerText } from "assets/strings";
 
 type Props = {
   options: GameOptions;
@@ -68,29 +65,15 @@ export default function RotoForm({
         />
       </FieldWrapper>
 
-      <FieldWrapper label="Cube File">
-        {!file && !fileLoading && <HelpButton tip={uploadHelp} />}
-        {fileLoading ? (
-          <Spinner />
-        ) : file ? (
-          <>
-            <FilePreview file={file} clearFile={() => setFile(null)} />
-            {!!file.data && (
-              <PoolStatus
-                size={poolSize}
-                needed={picksNeeded}
-                isShort={notEnoughCards}
-              />
-            )}
-          </>
-        ) : (
-          <FileInput
-            fileMimeType={fileSettings.type}
-            helperText="DROP HERE"
-            setFile={setFile}
+      <CubeFileField file={file} fileLoading={fileLoading} setFile={setFile}>
+        {!!file?.data && (
+          <PoolStatus
+            size={poolSize}
+            needed={picksNeeded}
+            isShort={notEnoughCards}
           />
         )}
-      </FieldWrapper>
+      </CubeFileField>
     </InputWrapper>
   );
 }

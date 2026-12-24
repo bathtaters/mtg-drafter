@@ -1,6 +1,7 @@
 import type { QueueSlot } from "types/roto";
 import { slotCards } from "../../shared/roto.utils";
 import { rotoLimits } from "assets/constants";
+import { move } from "components/base/services/common.services";
 
 // Pure queue editing. A slot is an ordered list of cards [pick, ...backups]
 // where any one card satisfies it. Every function returns the same array
@@ -92,16 +93,6 @@ export function removeFromSlot(
     ? slots.map((s, i) => (i === slotIdx ? fromCards(rest) : s))
     : removeSlot(slots, slotIdx);
 }
-
-/** Swap an item with its neighbor (returns the same list if it can't move). */
-export const move = <T>(list: T[], from: number, delta: number) => {
-  const to = from + delta;
-  if (from < 0 || from >= list.length || to < 0 || to >= list.length)
-    return list;
-  const next = [...list];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
-};
 
 /** Move a whole pick up (-1) or down (+1) the queue. */
 export function moveSlot(

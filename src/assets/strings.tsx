@@ -167,6 +167,16 @@ export const rotoTimerText: Record<"value" | "tooltip", string>[] = [
   { value: "24hr", tooltip: "24 hours per pick" },
 ];
 
+// Rotisserie pool search syntax (see pool.utils: parseSearch): [example, meaning]
+export const searchHelp: [string, string][] = [
+  ["goblin token", "Both words, anywhere (name, type or rules)"],
+  ['"draw a card"', "That exact phrase"],
+  ["name:bolt  (or n:, title:)", "Card name only"],
+  ["type:goblin  (or t:)", "Type line only"],
+  ['text:flying  (or o:, rules:)', "Rules text only"],
+  ['o:"enters the"', "Combine a field with a phrase"],
+];
+
 // Text to display on rendered card, key is card layout (auto displays <Layout> if card has multiple faces)
 export const cardLayoutText: { [layout in Layout]?: string } = {
   modal_dfc: "Modal",

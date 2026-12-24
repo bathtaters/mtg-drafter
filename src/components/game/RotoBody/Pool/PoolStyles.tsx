@@ -1,5 +1,6 @@
 import type { MouseEventHandler, ReactNode } from "react";
 import PoolViewIcon from "components/svgs/PoolViewIcon";
+import { searchHelp } from "assets/strings";
 
 export const PoolControls = ({ children }: { children: ReactNode }) => (
   <div className="flex flex-wrap items-center gap-2 pt-3">
@@ -26,15 +27,6 @@ export const PoolSearch = ({
     <SearchHelp />
   </>
 );
-
-const searchHelp: [string, string][] = [
-  ["goblin token", "Both words, anywhere (name, type or rules)"],
-  ['"draw a card"', "That exact phrase"],
-  ["name:bolt  (or n:, title:)", "Card name only"],
-  ["type:goblin  (or t:)", "Type line only"],
-  ['text:flying  (or o:, rules:)', "Rules text only"],
-  ['o:"enters the"', "Combine a field with a phrase"],
-];
 
 /** "?" that lists the search syntax on hover (or keyboard focus) */
 const SearchHelp = () => (
