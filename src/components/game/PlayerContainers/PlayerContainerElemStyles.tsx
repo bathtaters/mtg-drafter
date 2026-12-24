@@ -11,6 +11,7 @@ import { camelToTitle } from "components/base/services/common.services";
 import BotIcon from "components/svgs/BotIcon";
 import TimerIcon from "components/svgs/TimerIcon";
 import HistoryIcon from "components/svgs/HistoryIcon";
+import AutoIcon from "components/svgs/AutoIcon";
 
 // (drafted/upIn/autopick are the rotisserie stats: cards drafted, picks until
 // your turn, autopick on/off)
@@ -19,18 +20,16 @@ const statsIcon = {
   holding: PackIcon,
   drafted: PackIcon,
   upIn: HistoryIcon,
-  autopick: TimerIcon,
+  autopick: AutoIcon,
 };
 const statsLabel: Partial<Record<keyof typeof statsIcon, string>> = {
   drafted: "Drafted",
   upIn: "Up in",
   autopick: "Autopick",
 };
-// HistoryIcon and TimerIcon are filled shapes, the others are outlines
+// HistoryIcon is a filled shape, the others are outlines
 const iconColor = (type: keyof typeof statsIcon) =>
-  type === "upIn" || type === "autopick"
-    ? "fill-current"
-    : "stroke-current fill-base-100";
+  type === "upIn" ? "fill-current" : "stroke-current fill-base-100";
 
 export const EmptyPlayerContainer = ({
   className = "h-20",
