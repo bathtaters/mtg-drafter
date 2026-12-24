@@ -41,7 +41,6 @@ export const PlayerContainerSmall = ({
     ) : rotoStats ? (
       <>
         <StatsStyle isMini={true} type="drafted" count={rotoStats.drafted} />
-        <StatsStyle isMini={true} type="upIn" count={upInText(rotoStats.upIn)} />
       </>
     ) : (
       <>
