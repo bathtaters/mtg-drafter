@@ -3,6 +3,7 @@ import { BOT } from "assets/constants";
 import type {
   ClaimUpdate,
   QueueSlot,
+  RotoClockState,
   RotoPick,
   RotoState,
 } from "types/roto";
@@ -253,3 +254,13 @@ export const toClientDeadline = (
   serverDeadline == null || serverNow == null
     ? undefined
     : serverDeadline - serverNow + clientNow;
+
+/** Who's on the clock and their client-clock deadline (null when nobody is). */
+export const toClockState = (
+  playerId: string | null | undefined,
+  serverDeadline: number | null | undefined,
+  serverNow: number | null | undefined,
+): RotoClockState | null =>
+  playerId
+    ? { playerId, at: toClientDeadline(serverDeadline, serverNow) }
+    : null;

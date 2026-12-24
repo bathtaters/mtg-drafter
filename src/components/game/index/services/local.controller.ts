@@ -1,12 +1,6 @@
 import type { Ban } from "@prisma/client";
 import type { PackFull, ServerProps, Local, PlayerFull } from "types/game";
-import type {
-  ClaimUpdate,
-  QueueSlot,
-  RotoClockState,
-  RotoPick,
-} from "types/roto";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import {
   spliceInPlace,
@@ -24,19 +18,9 @@ import {
   playerIsBanned,
   sessionIsHost,
 } from "components/game/shared/player.utils";
-import {
-  claimForPlayers,
-  claimForSelf,
-  claimInPicks,
-  claimInPool,
-  getRotoHolding,
-  isRoto,
-  removeSatisfiedSlots,
-  reorderPlayers,
-  selectNewerClaims,
-  toClientDeadline,
-} from "../../shared/roto.utils";
+import { getRotoHolding, isRoto } from "../../shared/roto.utils";
 import { reloadData } from "../basic.controller";
+import useRotoLocal from "./rotoLocal.controller";
 import { useTimerStore } from "components/base/libs/hooks";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import { shareWatch } from "assets/constants";
@@ -66,25 +50,14 @@ export default function useLocalController(
   const [hasJoined, setJoined] = useState(props.hasJoined ?? false);
   const [hasViewed, setViewed] = useState(props.hasViewed ?? false);
 
-  // Rotisserie: ordered picks + the running pick clock (client clock, ms)
-  const [picks, updatePicks] = useState<RotoPick[]>(props.picks ?? []);
-  const [clock, setClock] = useState<RotoClockState | null>(
-    props.clock
-      ? {
-          playerId: props.clock.playerId,
-          at: toClientDeadline(props.clock.timer, props.now),
-        }
-      : null,
-  );
-  // Rotisserie: the signed-in player's private pick queue
-  const [queue, setQueue] = useState<QueueSlot[]>(props.queue ?? []);
-  const packsRef = useRef(packs);
-  packsRef.current = packs;
-  const selfIdRef = useRef(player?.id);
-  selfIdRef.current = player?.id;
-  // Recent claims, replayed on top of a reload so a pick that happened while
-  // the data was loading isn't missing from it
-  const claimLog = useRef<ClaimUpdate[]>([]);
+  const { loadRoto, ...roto } = useRotoLocal(props, notify, {
+    packs,
+    selfId: player?.id,
+    updateGame,
+    updatePacks,
+    updatePlayers,
+    updatePlayer,
+  });
 
   const { timer, startTimer, resetTimer, storeTimer } = useTimerStore(
     props.player?.timer,
@@ -93,79 +66,14 @@ export default function useLocalController(
 
   const isHost = sessionIsHost(game, props.sessionId);
   const isBanned = playerIsBanned(game, props.sessionId);
-  const holding = isRoto(game)
+  const rotoGame = isRoto(game);
+  const holding = rotoGame
     ? getRotoHolding(players, game)
     : getHolding(players, maxPackSize, game);
   const canAdvance = isHost && getCanAdvance(game, players, holding);
   const playerIdx = useMemo(
     () => getPlayerIdx(players, player),
     [player, players],
-  );
-
-  // Rotisserie: apply a claim (someone's pick) to the local copy of the draft
-  const applyClaim = useCallback((claim: ClaimUpdate) => {
-    updatePicks((list) => claimInPicks(list, claim));
-    updatePacks((list) => claimInPool(list, claim));
-    updatePlayers((list) => claimForPlayers(list, claim));
-    updatePlayer((p) =>
-      claimForSelf(
-        p,
-        packsRef.current.flatMap(({ cards }) => cards),
-        claim,
-      ),
-    );
-    updateGame((g) => g && { ...g, round: claim.round });
-    // The server drops every queue slot a pick satisfies
-    setQueue((slots) =>
-      claim.playerId === selfIdRef.current
-        ? removeSatisfiedSlots(slots, claim.gameCardId)
-        : slots,
-    );
-    setClock(
-      claim.nextPlayerId
-        ? {
-            playerId: claim.nextPlayerId,
-            at: toClientDeadline(claim.timer, claim.now),
-          }
-        : null,
-    );
-  }, []);
-
-  const setAutopick: Local.SetAutopick = useCallback(
-    (playerId, enabled, reason) => {
-      if (reason === "queueEmpty" && playerId === selfIdRef.current) {
-        // Autopick ran out of queue and switched itself off (the server cleared the queue)
-        setQueue([]);
-        notify({
-          message: "Your queue ran out, so autopick was turned off.",
-          theme: "info",
-        });
-      }
-      updatePlayers((list) =>
-        updateArrayIdx(
-          list,
-          ({ id }) => id === playerId,
-          (p) => ({ ...p, autopick: enabled }),
-        ),
-      );
-      updatePlayer((p) =>
-        p?.id === playerId ? { ...p, autopick: enabled } : p,
-      );
-    },
-    [notify],
-  );
-
-  const reorderSeats: Local.ReorderPlayers = useCallback(
-    (playerIds) => updatePlayers((list) => reorderPlayers(list, playerIds)),
-    [],
-  );
-
-  const claimCard: Local.ClaimCard = useCallback(
-    (claim) => {
-      claimLog.current = [...claimLog.current, claim].slice(-100);
-      applyClaim(claim);
-    },
-    [applyClaim],
   );
 
   const updateLocal = useCallback(
@@ -195,27 +103,9 @@ export default function useLocalController(
       updatePlayer(data.player || undefined);
       setJoined(data.hasJoined ?? false);
       setViewed(data.hasViewed ?? false);
-      setQueue(data.queue ?? []);
-
-      if (rotoData) {
-        const latestPicks = data.picks ?? [];
-        updatePicks(latestPicks);
-        setClock(
-          data.clock
-            ? {
-                playerId: data.clock.playerId,
-                at: toClientDeadline(data.clock.timer, data.now),
-              }
-            : null,
-        );
-        // Claims that arrived while this snapshot was loading aren't in it.
-        // (Replaying them must see the pool just loaded, not last render's.)
-        packsRef.current = data.packs || [];
-        claimLog.current = selectNewerClaims(claimLog.current, latestPicks);
-        claimLog.current.forEach(applyClaim);
-      }
+      loadRoto(data);
     },
-    [storeTimer, resetTimer, applyClaim],
+    [storeTimer, resetTimer, loadRoto],
   );
 
   const reload = useCallback(() => {
@@ -229,14 +119,14 @@ export default function useLocalController(
     (round) => {
       updateGame((g) => g && { ...g, round });
       // (Ending a rotisserie draft keeps everyone's pick counts)
-      if (!isRoto(game) || round <= 1) {
+      if (!rotoGame || round <= 1) {
         updatePlayers((list) => list.map((p) => ({ ...p, pick: 1 })));
         updatePlayer((p) => p && { ...p, pick: 1 });
       }
       updatePack(undefined);
       isHost && setLoadingPack((v) => v && v - 1);
     },
-    [isHost, game],
+    [isHost, rotoGame],
   );
 
   const pauseGame: Local.PauseGame = useCallback(
@@ -399,13 +289,7 @@ export default function useLocalController(
     isWatchPage,
     hasJoined,
     hasViewed,
-    picks,
-    clock,
-    queue,
-    setQueue,
-    claimCard,
-    reorderSeats,
-    setAutopick,
+    ...roto,
     sessionId: props.sessionId,
     renamePlayer,
     nextRound,

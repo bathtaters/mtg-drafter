@@ -120,13 +120,10 @@ export const ScreenOutline = ({ className = "" }: { className?: string }) => (
 export const TimerStyle = ({
   seconds = 0,
   paused,
-  isTurn,
   turnOf,
 }: {
   seconds?: number;
   paused?: boolean;
-  /** Rotisserie: outline the screen while it's your turn */
-  isTurn?: boolean;
   /** Rotisserie: who's on the clock when it isn't you (shown dimmed, no outline) */
   turnOf?: string;
 }) => (
@@ -141,18 +138,10 @@ export const TimerStyle = ({
   >
     {turnOf == null && (
       <ScreenOutline
-        className={`${
-          isTurn && seconds >= redTimerSeconds
-            ? "border-secondary"
-            : "border-red-500"
-        } ${
-          paused
-            ? "border-opacity-0"
-            : seconds < redTimerSeconds
-              ? "border-opacity-80"
-              : isTurn
-                ? "border-opacity-60"
-                : "border-opacity-0"
+        className={`border-red-500 ${
+          seconds < redTimerSeconds && !paused
+            ? "border-opacity-80"
+            : "border-opacity-0"
         }`}
       />
     )}

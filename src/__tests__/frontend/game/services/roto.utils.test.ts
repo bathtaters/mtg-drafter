@@ -15,6 +15,7 @@ import {
   reorderPlayers,
   getRotoSeatStats,
   getSnakeOrder,
+  toClockState,
 } from "components/game/shared/roto.utils";
 import { BOT } from "assets/constants";
 
@@ -342,5 +343,24 @@ describe("isAutopicking", () => {
   it("is false for ordinary players and empty seats", () => {
     expect(isAutopicking({ autopick: false, sessionId: "someone" })).toBe(false);
     expect(isAutopicking({ autopick: false, sessionId: null })).toBe(false);
+  });
+});
+
+describe("toClockState", () => {
+  it("converts the deadline to client time", () => {
+    expect(toClockState("p1", 5_000, 1_000)).toEqual({
+      playerId: "p1",
+      at: expect.any(Number),
+    });
+  });
+  it("is null when nobody is on the clock", () => {
+    expect(toClockState(null, 5_000, 1_000)).toBeNull();
+    expect(toClockState(undefined, undefined, undefined)).toBeNull();
+  });
+  it("keeps the player when the draft is untimed", () => {
+    expect(toClockState("p1", null, 1_000)).toEqual({
+      playerId: "p1",
+      at: undefined,
+    });
   });
 });

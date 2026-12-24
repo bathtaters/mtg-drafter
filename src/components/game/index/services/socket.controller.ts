@@ -239,6 +239,7 @@ export function useGameEmitters(
     [emit, local.game?.id, local.setLoadingAll, newError],
   );
 
+  const rotoGame = isRoto(local.game);
   const pickCard: Socket.PickCard = useCallback(
     (gameCardOrPack) => {
       if (!local.player?.id)
@@ -248,7 +249,6 @@ export function useGameEmitters(
 
       local.setLoadingPack((v) => v + 1);
 
-      const rotoGame = isRoto(local.game);
       emit("pickCard", local.player.id, gameCardOrPack, (pick?: number) => {
         if (typeof pick !== "number")
           newError(formatError("Error picking: Failed to pick card"));
@@ -265,7 +265,8 @@ export function useGameEmitters(
     [
       emit,
       local.player?.id,
-      local.game,
+      local.game?.url,
+      rotoGame,
       local.setLoadingPack,
       local.updateLocal,
       newError,

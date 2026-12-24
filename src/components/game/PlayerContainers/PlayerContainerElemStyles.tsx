@@ -22,11 +22,6 @@ const statsIcon = {
   upIn: HistoryIcon,
   autopick: AutoIcon,
 };
-const statsLabel: Partial<Record<keyof typeof statsIcon, string>> = {
-  drafted: "Drafted",
-  upIn: "Up in",
-  autopick: "Autopick",
-};
 // HistoryIcon is a filled shape, the others are outlines
 const iconColor = (type: keyof typeof statsIcon) =>
   type === "upIn" ? "fill-current" : "stroke-current fill-base-100";
@@ -139,7 +134,7 @@ export const StatsStyle = ({
   return isMini ? (
     <>
       <span
-        data-tip={statsLabel[type] ?? camelToTitle(type)}
+        data-tip={camelToTitle(type)}
         className="w-full h-full tooltip tooltip-left"
       >
         <Icon
@@ -159,7 +154,7 @@ export const StatsStyle = ({
       <Icon
         className={`inline-block ${type === "pick" ? "h-4 pr-0.5" : "h-5"} ${iconColor(type)}`}
       />
-      <span className="">{`${statsLabel[type] ?? camelToTitle(type)} ${count ?? "-"}`}</span>
+      <span className="">{`${camelToTitle(type)} ${count ?? "-"}`}</span>
     </>
   );
 };

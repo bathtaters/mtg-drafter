@@ -12,6 +12,7 @@ import type { QueueSlot, RotoClockState, RotoPick } from "types/roto";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import { TabLabels } from "types/game";
 import { RotoTabs } from "types/roto";
+import { redTimerSeconds } from "assets/constants";
 import CardContainer from "../CardContainer/CardContainer";
 import CardToolbar from "../CardToolbar/CardToolbar";
 import ContainerTabs, { getTabBadges } from "../GameBody/ContainerTabs";
@@ -168,21 +169,20 @@ export default function RotoBody({
         />
       )}
 
-      {typeof roto.countdown === "number" ? (
+      {typeof roto.countdown === "number" && (
         <TimerStyle
           seconds={roto.countdown}
           paused={roto.paused}
-          isTurn={roto.isMyTurn}
           turnOf={roto.isMyTurn ? undefined : (roto.current?.name ?? "")}
         />
-      ) : (
-        // (Untimed draft: just the outline)
-        roto.isMyTurn &&
-        !roto.autopick &&
-        !roto.paused && (
-          <ScreenOutline className="border-secondary border-opacity-60" />
-        )
       )}
+      {/* Your turn: outline the screen (the timer turns it red near the end) */}
+      {roto.isMyTurn &&
+        !roto.autopick &&
+        !roto.paused &&
+        (roto.countdown ?? Infinity) >= redTimerSeconds && (
+          <ScreenOutline className="border-secondary border-opacity-60" />
+        )}
     </GameBodyWrapper>
   );
 }
