@@ -7,6 +7,7 @@ import {
   UserHeader,
   FullStatsWrapper,
   FullStatsDivider,
+  YourTurnStat,
 } from "./PlayerContainerElemStyles";
 import type { RotoSeatStats } from "../shared/roto.utils";
 import { setupLimits } from "assets/constants";
@@ -86,6 +87,7 @@ export const PlayerContainerFull = ({
     <PlayerContainerStyle
       color="self"
       isHost={isHost}
+      isActive={rotoStats?.upIn === 0}
       className={className}
       title={
         <PlayerNameEditor
@@ -108,7 +110,7 @@ export const PlayerContainerFull = ({
               <StatsStyle type="drafted" count={rotoStats.drafted} />
               <FullStatsDivider />
               {rotoStats.upIn === 0 ? (
-                <span className="font-medium">Your turn</span>
+                <YourTurnStat />
               ) : (
                 <StatsStyle type="upIn" count={upInText(rotoStats.upIn)} />
               )}
