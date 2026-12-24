@@ -150,7 +150,11 @@ export default function RotoBody({
       )}
 
       {typeof roto.countdown === "number" && (
-        <TimerStyle seconds={roto.countdown} paused={roto.paused} />
+        <TimerStyle
+          seconds={roto.countdown}
+          paused={roto.paused}
+          isTurn={roto.isMyTurn}
+        />
       )}
     </GameBodyWrapper>
   );

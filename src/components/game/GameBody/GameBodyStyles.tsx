@@ -97,9 +97,12 @@ export const TabStyle = ({
 export const TimerStyle = ({
   seconds = 0,
   paused,
+  isTurn,
 }: {
   seconds?: number;
   paused?: boolean;
+  /** Rotisserie: outline the screen while it's your turn */
+  isTurn?: boolean;
 }) => (
   <div
     className={`fixed bottom-4 right-4 z-50 flex flex-col items-center p-2 rounded-box ${
@@ -109,10 +112,18 @@ export const TimerStyle = ({
     } ${paused ? "animate-pulse-pause" : "opacity-80"} text-xs md:text-base`}
   >
     <div
-      className={`fixed z-0 w-full inset-0 border-8 border-red-500 pointer-events-none ${
-        seconds < redTimerSeconds && !paused
-          ? "border-opacity-80"
-          : "border-opacity-0"
+      className={`fixed z-0 w-full inset-0 border-8 ${
+        isTurn && seconds >= redTimerSeconds
+          ? "border-secondary"
+          : "border-red-500"
+      } pointer-events-none ${
+        paused
+          ? "border-opacity-0"
+          : seconds < redTimerSeconds
+            ? "border-opacity-80"
+            : isTurn
+              ? "border-opacity-60"
+              : "border-opacity-0"
       } motion-reduce:hidden animate-pulse transition-colors duration-500 ease-in-out`}
     />
 
