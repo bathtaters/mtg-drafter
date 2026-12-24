@@ -41,6 +41,11 @@ export const PlayerContainerSmall = ({
     ) : rotoStats ? (
       <>
         <StatsStyle isMini={true} type="drafted" count={rotoStats.drafted} />
+        <StatsStyle
+          isMini={true}
+          type="autopick"
+          count={isBot || player.autopick ? "On" : "Off"}
+        />
       </>
     ) : (
       <>

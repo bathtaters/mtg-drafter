@@ -12,20 +12,25 @@ import BotIcon from "components/svgs/BotIcon";
 import TimerIcon from "components/svgs/TimerIcon";
 import HistoryIcon from "components/svgs/HistoryIcon";
 
-// (drafted/upIn are the rotisserie stats: cards drafted, picks until your turn)
+// (drafted/upIn/autopick are the rotisserie stats: cards drafted, picks until
+// your turn, autopick on/off)
 const statsIcon = {
   pick: CardIcon,
   holding: PackIcon,
   drafted: PackIcon,
   upIn: HistoryIcon,
+  autopick: TimerIcon,
 };
 const statsLabel: Partial<Record<keyof typeof statsIcon, string>> = {
   drafted: "Drafted",
   upIn: "Up in",
+  autopick: "Autopick",
 };
-// HistoryIcon is a filled shape, the others are outlines
+// HistoryIcon and TimerIcon are filled shapes, the others are outlines
 const iconColor = (type: keyof typeof statsIcon) =>
-  type === "upIn" ? "fill-current" : "stroke-current fill-base-100";
+  type === "upIn" || type === "autopick"
+    ? "fill-current"
+    : "stroke-current fill-base-100";
 
 export const EmptyPlayerContainer = ({
   className = "h-20",
