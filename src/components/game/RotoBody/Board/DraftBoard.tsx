@@ -5,12 +5,14 @@ import { getBgdColor } from "../../Card/RenderedCard/card.services";
 import {
   BoardCellStyle,
   BoardScroller,
-  AnchoredPreview,
   BoardSection,
-  PreviewCard,
   SeatHeader,
+} from "./BoardStyles";
+import {
+  AnchoredPreview,
+  PreviewButton,
+  PreviewCard,
 } from "../RotoBodyStyles";
-import { PreviewButton } from "../Queue/QueueStyles";
 import { buildBoard, getPlayerPickList } from "./board.utils";
 import { usePreviewLatch } from "../dismiss.hook";
 

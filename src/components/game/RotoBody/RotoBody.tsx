@@ -25,7 +25,7 @@ import {
 import PoolBrowser from "./Pool/PoolBrowser";
 import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
-import { ViewToggle } from "./RotoBodyStyles";
+import { ViewToggle } from "./Pool/PoolStyles";
 import useRotoController from "./roto.controller";
 import { gameIsEnded, getBoard, getGameStatus } from "../shared/game.utils";
 

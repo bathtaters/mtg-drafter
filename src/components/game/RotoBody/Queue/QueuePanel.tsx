@@ -8,13 +8,12 @@ import {
 } from "../../CardContainer/CardContainerStyles";
 import CardLine from "../CardLine";
 import {
-  PreviewButton,
   QueueButton,
   QueueRowStyle,
   RowButton,
   RowButtons,
 } from "./QueueStyles";
-import { FloatingPreview } from "../RotoBodyStyles";
+import { FloatingPreview, PreviewButton } from "../RotoBodyStyles";
 import { containerIcon } from "../../GameBody/GameBodyStyles";
 import { RotoTabs } from "types/roto";
 import {

@@ -3,7 +3,6 @@ import type {
   PointerEventHandler,
   ReactNode,
 } from "react";
-import EyeIcon from "components/svgs/EyeIcon";
 
 export const QueueButton = ({
   label,
@@ -73,33 +72,5 @@ export const RowButton = ({
     className="btn btn-ghost btn-xs join-item px-2"
   >
     {label}
-  </button>
-);
-
-/** Shows the card where there's no preview panel: hover to peek, click to keep it up */
-export const PreviewButton = ({
-  active,
-  className = "",
-  onClick,
-  onHover,
-}: {
-  active: boolean;
-  className?: string;
-  /** (Given the button, to place a preview beside it) */
-  onClick: (button: HTMLElement) => void;
-  onHover: (isHovered: boolean, button: HTMLElement) => void;
-}) => (
-  <button
-    type="button"
-    title="Preview card"
-    aria-label="Preview card"
-    aria-pressed={active}
-    data-preview-button
-    onClick={(ev) => onClick(ev.currentTarget)}
-    onMouseEnter={(ev) => onHover(true, ev.currentTarget)}
-    onMouseLeave={(ev) => onHover(false, ev.currentTarget)}
-    className={`btn btn-ghost btn-xs join-item px-2 ${active ? "btn-active" : ""} ${className}`}
-  >
-    <EyeIcon open={true} className="w-4 h-4 fill-current" />
   </button>
 );

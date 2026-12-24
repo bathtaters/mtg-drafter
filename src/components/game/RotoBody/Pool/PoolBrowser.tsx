@@ -10,13 +10,13 @@ import {
 } from "../../CardContainer/CardContainerStyles";
 import { containerIcon } from "../../GameBody/GameBodyStyles";
 import {
-  BackupSplitButton,
   PoolActionButton,
   PoolControls,
   PoolSearch,
   ShowMoreButton,
   ViewToggle,
-} from "../RotoBodyStyles";
+} from "./PoolStyles";
+import BackupSplitButton from "./BackupSplitButton";
 import type { PoolBoard } from "../pool.controller";
 import type { RotoController } from "../roto.controller";
 import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";

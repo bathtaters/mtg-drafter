@@ -1,0 +1,76 @@
+import type { MouseEventHandler, ReactNode } from "react";
+import { CardsWrapper } from "../../CardContainer/CardContainerStyles";
+
+export const BoardScroller = ({ children }: { children: ReactNode }) => (
+  <div className="w-full flex-grow overflow-x-auto pb-2">
+    <table className="table table-xs md:table-sm min-w-max w-full text-left">
+      {children}
+    </table>
+  </div>
+);
+
+export const SeatHeader = ({
+  name,
+  isMine,
+  isCurrent,
+  isSelected,
+  onClick,
+}: {
+  name: ReactNode;
+  isMine?: boolean;
+  isCurrent?: boolean;
+  isSelected?: boolean;
+  onClick?: MouseEventHandler;
+}) => (
+  <th
+    onClick={onClick}
+    className={`min-w-28 max-w-40 truncate cursor-pointer select-none ${
+      isCurrent ? "text-secondary" : ""
+    } ${isSelected ? "underline" : ""}`}
+    title={isCurrent ? "On the clock" : undefined}
+  >
+    {name}
+    {isMine && " (you)"}
+  </th>
+);
+
+export const BoardCellStyle = ({
+  bgdClass,
+  isCurrent,
+  isMine,
+  title,
+  children,
+}: {
+  bgdClass?: string;
+  isCurrent?: boolean;
+  isMine?: boolean;
+  title?: string;
+  children: ReactNode;
+}) => (
+  <td title={title} className="align-top p-1">
+    <div
+      className={`rounded px-1.5 py-1 min-h-10 text-xs md:text-sm leading-tight ${
+        bgdClass
+          ? `${bgdClass} text-ms`
+          : "border border-dashed border-base-content/20"
+      } ${isCurrent ? "ring-2 ring-secondary animate-pulse" : ""} ${
+        isMine && !bgdClass ? "bg-primary/10" : ""
+      }`}
+    >
+      {children}
+    </div>
+  </td>
+);
+
+export const BoardSection = ({
+  title,
+  children,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+}) => (
+  <section className="mt-6">
+    <h3 className="font-serif text-xl mb-3 text-secondary">{title}</h3>
+    <CardsWrapper hideCards={false}>{children}</CardsWrapper>
+  </section>
+);
