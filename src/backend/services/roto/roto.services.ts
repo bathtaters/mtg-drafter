@@ -103,6 +103,7 @@ export async function getRotoSnapshot(
     ...game,
     pause: game.pause == null ? null : Number(game.pause),
     players,
+    picksMade: state.picksMade,
     current: state.currentIdx < 0 ? null : players[state.currentIdx],
   };
 }
@@ -273,12 +274,18 @@ export const replaceAutoPick = (
           sessionId: true,
           hostId: true,
           game: { select: { round: true, roundCount: true } },
+          player: { select: { autopick: true } },
         },
       });
       if (!entry?.cardId) return null;
       if (entry.game.round > entry.game.roundCount + 1)
         throw new RotoError("The draft is over");
-      if (entry.sessionId != null || entry.hostId != null)
+      // (Only a guess for someone whose clock ran out: autopick seats chose to be picked for)
+      if (
+        entry.sessionId != null ||
+        entry.hostId != null ||
+        entry.player?.autopick
+      )
         throw new RotoError("That pick was already made");
       // (The server's guess was made a grace period past the deadline)
       const lateMs = (rotoLatePickSeconds - rotoGraceSeconds) * 1000;

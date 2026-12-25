@@ -117,7 +117,8 @@ export interface GameClientToServer {
     byHost?: boolean,
   ) => void;
   shuffleOrder: (gameId: Game["id"]) => void;
-  forcePick: (gameId: Game["id"]) => void;
+  /** n: the overall pick number the host meant (a pick already made is rejected) */
+  forcePick: (gameId: Game["id"], n: number) => void;
 
   swapBoards: (
     gameCardId: GameCard["id"],

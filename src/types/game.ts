@@ -261,7 +261,7 @@ export namespace Socket {
     byHost?: boolean,
   ) => void;
   export type ShuffleOrder = () => void;
-  export type ForcePick = () => void;
+  export type ForcePick = (n: number) => void;
   export type SetStatus = (
     playerId: Player["id"],
     status?: PlayerStatus,

@@ -252,9 +252,10 @@ export default function addRotoListeners(
     }
   });
 
-  socket.on("forcePick", async (gameId) => {
+  socket.on("forcePick", async (gameId, n) => {
     try {
       gameId = validation.id.parse(gameId);
+      n = pickNumber.parse(n);
       await assertHost(io, gameId, currentSessionId);
 
       const game = await getRotoSnapshot({ id: gameId });
@@ -264,6 +265,7 @@ export default function addRotoListeners(
         sessionId: currentSessionId,
         hostId: currentSessionId,
         ignorePause: true,
+        n,
       });
       if (typeof result === "object") broadcastClaim(io, result, "auto");
       await continueDraft(io, gameId);

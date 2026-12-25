@@ -110,7 +110,8 @@ async function onExpire(
     if (!isAutopicking(game.current) && (clock == null || clock > Date.now()))
       return await continueDraft(io, gameId);
 
-    const result = await autoPickFor(playerId);
+    // (The pick number keeps a stale timer from taking the next pick)
+    const result = await autoPickFor(playerId, { n: game.picksMade + 1 });
     if (typeof result === "string") {
       // No pick after all: back to the rest of their own clock
       await continueDraft(io, gameId);

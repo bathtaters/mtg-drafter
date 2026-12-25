@@ -412,10 +412,10 @@ export function useGameEmitters(
     emit("shuffleOrder", local.game.id);
   }, [emit, local.game?.id, newError]);
 
-  const forcePick: Socket.ForcePick = useCallback(() => {
+  const forcePick: Socket.ForcePick = useCallback((n) => {
     if (!local.game?.id)
       return newError(formatError("Error forcing pick: Game not loaded"));
-    emit("forcePick", local.game.id);
+    emit("forcePick", local.game.id, n);
   }, [emit, local.game?.id, newError]);
 
   const setStatus: Socket.SetStatus = useCallback(

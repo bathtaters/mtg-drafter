@@ -131,6 +131,7 @@ export default function HostModal({
           {roto?.state.started && !roto.state.ended && (
             <ForcePickButton
               name={players[roto.state.currentIdx]?.name || "current player"}
+              n={roto.state.picksMade + 1}
               forcePick={roto.forcePick}
             />
           )}

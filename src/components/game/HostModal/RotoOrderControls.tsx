@@ -60,20 +60,23 @@ export default function RotoOrderControls({
 
 const CONFIRM_MS = 4000;
 
-/** Makes the pick for the player on the clock. Needs a second click to confirm,
- *  since it can't be undone. */
+/** Makes pick #n for the player on the clock. Needs a second click to confirm,
+ *  since it can't be undone (a confirm left over from an earlier pick doesn't count). */
 export function ForcePickButton({
   name,
+  n,
   forcePick,
 }: {
   name: string;
+  n: number;
   forcePick: Socket.ForcePick;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirmFor, setConfirmFor] = useState<number>();
+  const confirming = confirmFor === n;
 
   useEffect(() => {
     if (!confirming) return;
-    const timeout = setTimeout(() => setConfirming(false), CONFIRM_MS);
+    const timeout = setTimeout(() => setConfirmFor(undefined), CONFIRM_MS);
     return () => clearTimeout(timeout);
   }, [confirming]);
 
@@ -82,9 +85,9 @@ export function ForcePickButton({
       type="button"
       className={`btn btn-sm btn-outline btn-warning mb-2 ${confirming ? "btn-active" : ""}`}
       onClick={() => {
-        if (!confirming) return setConfirming(true);
-        setConfirming(false);
-        forcePick();
+        if (!confirming) return setConfirmFor(n);
+        setConfirmFor(undefined);
+        forcePick(n);
       }}
     >
       {confirming
