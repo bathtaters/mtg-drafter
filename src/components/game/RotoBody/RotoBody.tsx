@@ -1,15 +1,5 @@
 import type { MouseEventHandler } from "react";
-import { useEffect } from "react";
-import type {
-  BasicPlayer,
-  Game,
-  PackFull,
-  PickCard,
-  PlayerFull,
-  SwapCard,
-} from "types/game";
-import type { QueueSlot, RotoClockState, RotoPick } from "types/roto";
-import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
+import type { PlayerFull } from "types/game";
 import { TabLabels } from "types/game";
 import { RotoTabs } from "types/roto";
 import { redTimerSeconds } from "assets/constants";
@@ -27,29 +17,14 @@ import PoolBrowser from "./Pool/PoolBrowser";
 import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
 import { ViewToggle } from "./Pool/PoolStyles";
-import useRotoController from "./roto.controller";
-import { gameIsEnded, getBoard, getGameStatus } from "../shared/game.utils";
+import useRotoController, { type RotoArgs } from "./roto.controller";
+import { getBoard, getGameStatus } from "../shared/game.utils";
 
-type Props = {
-  game: Game;
-  player: Omit<PlayerFull, "timer">;
-  players: BasicPlayer[];
-  packs: PackFull[];
-  picks: RotoPick[];
-  clock: RotoClockState | null;
-  queue: QueueSlot[];
-  setQueue: (slots: QueueSlot[]) => void;
-  loadingPack: boolean;
-  pickCard: PickCard;
-  swapCard: SwapCard;
-  setAutopick: (playerId: BasicPlayer["id"], enabled: boolean) => void;
+type Props = RotoArgs & {
   clickRoundBtn?: () => void;
   onLandClick?: MouseEventHandler;
   clickReload?: () => void;
-  notify: AlertsReturn["newToast"];
 };
-
-const endedHiddenTabs = [RotoTabs.pool, RotoTabs.queue];
 
 export default function RotoBody({
   clickRoundBtn,
@@ -59,25 +34,7 @@ export default function RotoBody({
 }: Props) {
   const { game, player, players, notify } = props;
   const roto = useRotoController(props);
-  const { selectedTab, cardOptions } = roto;
-
-  // The Queue tab only exists on narrow screens: going wide shows it beside the pool
-  const { selectTab } = roto;
-  useEffect(() => {
-    if (selectedTab !== RotoTabs.queue) return;
-    const wide = window.matchMedia("(min-width: 1024px)"); // (Tailwind's lg)
-    const onWide = () => wide.matches && selectTab(RotoTabs.pool);
-    onWide();
-    wide.addEventListener("change", onWide);
-    return () => wide.removeEventListener("change", onWide);
-  }, [selectedTab, selectTab]);
-
-  // Once the host ends the draft, only the deck and the picks are left to see
-  const ended = gameIsEnded(game);
-  useEffect(() => {
-    if (ended && endedHiddenTabs.includes(selectedTab))
-      selectTab(RotoTabs.main);
-  }, [ended, selectedTab, selectTab]);
+  const { selectedTab, selectTab, cardOptions } = roto;
 
   const deckBoard = selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side;
   const badges = {
@@ -98,7 +55,7 @@ export default function RotoBody({
           tabs={RotoTabs}
           selectedTab={selectedTab}
           selectTab={selectTab}
-          hideTabs={ended ? endedHiddenTabs : undefined}
+          hideTabs={roto.hiddenTabs}
           badges={badges}
           tabClass={{ [RotoTabs.queue]: "lg:hidden" }}
         />
@@ -181,8 +138,7 @@ export default function RotoBody({
         />
       )}
       {/* Your turn: outline the screen (the timer turns it red near the end) */}
-      {roto.isMyTurn &&
-        !roto.autopick &&
+      {roto.needsMe &&
         !roto.paused &&
         (roto.countdown ?? Infinity) >= redTimerSeconds && (
           <ScreenOutline className="border-secondary border-opacity-60" />

@@ -9,7 +9,7 @@ const DBL_CLICK_DELAY = 500;
 export default function useCardClick(
   selectedCard: GameCard["id"] | undefined,
   selectCard: (id: GameCard["id"]) => void,
-  onDoubleClick: () => void
+  onDoubleClick: (id: GameCard["id"]) => void
 ) {
   const lastClick = useRef(-1);
 
@@ -21,7 +21,7 @@ export default function useCardClick(
         id === selectedCard &&
         lastClick.current + DBL_CLICK_DELAY > ev.timeStamp
       )
-        return onDoubleClick();
+        return onDoubleClick(id);
       if (id === selectedCard) lastClick.current = ev.timeStamp;
       selectCard(id);
       ev.preventDefault();

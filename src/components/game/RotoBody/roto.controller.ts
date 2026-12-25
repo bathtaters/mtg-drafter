@@ -23,7 +23,10 @@ import {
 
 const PICK_COOLDOWN_MS = 500;
 
-type Args = Omit<PoolBoardArgs, "player" | "sort"> & {
+/** Once the host ends the draft, only the deck and the picks are left to see */
+const endedHiddenTabs = [RotoTabs.pool, RotoTabs.queue];
+
+export type RotoArgs = Omit<PoolBoardArgs, "player" | "sort"> & {
   player: NonNullable<PoolBoardArgs["player"]>;
   queue: QueueSlot[];
   loadingPack: boolean;
@@ -45,12 +48,27 @@ export default function useRotoController({
   setAutopick,
   notify,
   ...args
-}: Args) {
+}: RotoArgs) {
   const { player } = args;
+  const ended = gameIsEnded(args.game);
   const { selectedTab, selectTab, cardOptions, setCardOptions } =
-    useTabController<RotoTabs>(
-      gameIsEnded(args.game) ? RotoTabs.main : RotoTabs.pool,
-    );
+    useTabController<RotoTabs>(ended ? RotoTabs.main : RotoTabs.pool);
+
+  // The Queue tab only exists on narrow screens: going wide shows it beside the pool
+  useEffect(() => {
+    if (selectedTab !== RotoTabs.queue) return;
+    const wide = window.matchMedia("(min-width: 1024px)"); // (Tailwind's lg)
+    const onWide = () => wide.matches && selectTab(RotoTabs.pool);
+    onWide();
+    wide.addEventListener("change", onWide);
+    return () => wide.removeEventListener("change", onWide);
+  }, [selectedTab, selectTab]);
+
+  useEffect(() => {
+    if (ended && endedHiddenTabs.includes(selectedTab))
+      selectTab(RotoTabs.main);
+  }, [ended, selectedTab, selectTab]);
+
   // (Set below, once picking is set up)
   const timeUp = useRef(() => {});
   const onTimeUp = useCallback(() => timeUp.current(), []);
@@ -69,9 +87,7 @@ export default function useRotoController({
   const nextPickAllowed = useRef(0);
   const makePick = useCallback(
     (cardId: GameCard["id"], auto = false) => {
-      if (!isMyTurn)
-        return notify({ message: "It's not your turn yet.", theme: "info" });
-      if (nextPickAllowed.current > Date.now()) return;
+      if (!isMyTurn || nextPickAllowed.current > Date.now()) return;
       nextPickAllowed.current = Date.now() + PICK_COOLDOWN_MS;
 
       // (The pick number keeps a late pick from taking the next turn)
@@ -80,7 +96,7 @@ export default function useRotoController({
         selectedId === cardId ? undefined : selectedId,
       );
     },
-    [isMyTurn, state.picksMade, pickCard, notify, setSelectedId],
+    [isMyTurn, state.picksMade, pickCard, setSelectedId],
   );
 
   // Like booster drafts: when the clock runs out, the selected card is picked
@@ -93,11 +109,11 @@ export default function useRotoController({
     timeUp.current = pickSelected;
   }, [pickSelected]);
 
-  const clickPick = useCallback(() => {
-    if (!selected)
-      return notify({ message: "Select a card to pick.", theme: "error" });
-    makePick(selected.id);
-  }, [selected, makePick, notify]);
+  // (The pick, queue and backup buttons are disabled when they can't act)
+  const clickPick = useCallback(
+    () => selected && makePick(selected.id),
+    [selected, makePick],
+  );
 
   const clickBoardCard = useBoardClick(swapCard);
 
@@ -117,8 +133,7 @@ export default function useRotoController({
   );
 
   const queueSelected = useCallback(() => {
-    if (!selected)
-      return notify({ message: "Select a card to queue.", theme: "error" });
+    if (!selected) return;
     const next = addToQueue(queue, selected.id);
     if (next === queue)
       return notify({
@@ -133,10 +148,7 @@ export default function useRotoController({
   /** Back up the given queue entry */
   const backupSelected = useCallback(
     (slotIdx: number) => {
-      if (!selected)
-        return notify({ message: "Select a card first.", theme: "error" });
-      if (!queue[slotIdx])
-        return notify({ message: "Queue a pick to back up first.", theme: "info" });
+      if (!selected || !queue[slotIdx]) return;
       const next = addBackup(queue, slotIdx, selected.id);
       if (next === queue)
         return notify({
@@ -160,23 +172,12 @@ export default function useRotoController({
     [isMyTurn, canAct, makePick, queue, setQueue, notify],
   );
   // Same clicks as the booster pack: click selects, double-click acts on the selected card
-  const clickPoolCard = useCardClick(
-    selected?.id,
-    setSelectedId,
-    useCallback(
-      () => selected && doubleClickCard(selected.id),
-      [selected, doubleClickCard],
-    ),
-  );
+  const clickPoolCard = useCardClick(selected?.id, setSelectedId, doubleClickCard);
 
-  const pickFromQueue = useCallback(() => {
-    if (!nextQueued)
-      return notify({
-        message: "Nothing in your queue is available.",
-        theme: "info",
-      });
-    makePick(nextQueued.card);
-  }, [nextQueued, makePick, notify]);
+  const pickFromQueue = useCallback(
+    () => nextQueued && makePick(nextQueued.card),
+    [nextQueued, makePick],
+  );
 
   // -- Turn alerts -- \\
   const { send } = useNotification();
@@ -201,10 +202,12 @@ export default function useRotoController({
     ...board,
     selectedTab,
     selectTab,
+    hiddenTabs: ended ? endedHiddenTabs : undefined,
     cardOptions,
     setCardOptions,
     canAct,
     canPick,
+    needsMe,
     clickPick,
     clickPoolCard,
     clickBoardCard,

@@ -101,8 +101,8 @@ export default function usePoolBoard({
     () => new Map(pool.map((card) => [card.id, card])),
     [pool],
   );
-  const unclaimedCount = useMemo(
-    () => pool.filter(({ playerId }) => !playerId).length,
+  const unclaimed = useMemo(
+    () => pool.filter(({ playerId }) => !playerId),
     [pool],
   );
 
@@ -126,14 +126,12 @@ export default function usePoolBoard({
   const autopickGuess = useMemo(() => {
     if (!player || !state.started || state.ended || queue.length) return;
     if (!autopick && !filters.mine) return;
-    const open = pool
-      .filter(({ playerId }) => !playerId)
-      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    const open = [...unclaimed].sort((a, b) => (a.id < b.id ? -1 : 1));
     return getAutopickCard({ cards: open } as PackFull, player.cards)?.id;
   }, [
     autopick,
     filters.mine,
-    pool,
+    unclaimed,
     state.started,
     state.ended,
     queue.length,
@@ -171,18 +169,15 @@ export default function usePoolBoard({
     [sorted, pages, view],
   );
 
-  const owners = useMemo(
-    () => new Map(players.map(({ id, name }) => [id, name])),
-    [players],
-  );
   const pickInfo = useMemo(() => {
+    const owners = new Map(players.map(({ id, name }) => [id, name]));
     const numbers = new Map(picks.map(({ cardId, n }) => [cardId, n]));
     return pool.reduce<PickInfo>((info, { id, playerId }) => {
       if (playerId)
         info[id] = { name: owners.get(playerId), pick: numbers.get(id) };
       return info;
     }, {});
-  }, [pool, picks, owners]);
+  }, [pool, picks, players]);
 
   // Changing what's listed also resets the page and the hover preview (which
   // would otherwise stay stuck on a row that is no longer under the pointer)
@@ -233,7 +228,7 @@ export default function usePoolBoard({
     autopick,
     pool,
     poolById,
-    unclaimedCount,
+    unclaimedCount: unclaimed.length,
     sorted,
     visible,
     showMore,
