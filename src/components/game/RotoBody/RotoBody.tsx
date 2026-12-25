@@ -114,7 +114,11 @@ export default function RotoBody({
       </GameBodyHeader>
 
       {clickRoundBtn && (
-        <RoundButton onClick={clickRoundBtn} label={getGameStatus(game)} />
+        <RoundButton
+          disabled={props.loadingPack}
+          onClick={clickRoundBtn}
+          label={getGameStatus(game)}
+        />
       )}
 
       {selectedTab === RotoTabs.pool || selectedTab === RotoTabs.queue ? (
