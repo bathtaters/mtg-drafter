@@ -38,7 +38,7 @@ export const QueueRowStyle = ({
 }) => (
   <div
     onPointerEnter={onPointerEnter}
-    className={`flex items-center gap-2 min-h-8 ${isBackup ? "pl-8 text-sm" : ""} ${
+    className={`flex items-center gap-2 min-h-7 ${isBackup ? "pl-8 text-sm" : ""} ${
       isTaken ? "opacity-50" : ""
     }`}
   >

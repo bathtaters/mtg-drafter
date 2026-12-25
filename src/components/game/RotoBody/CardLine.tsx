@@ -31,6 +31,7 @@ export default function CardLine({
   takenBy,
   queued,
   autopick,
+  compact,
 }: {
   card?: Pick<CardFull, "name" | "type" | "manaCost">;
   /** Taken cards get a struck-out name and a badge (saying who, if known) */
@@ -40,17 +41,21 @@ export default function CardLine({
   queued?: QueuedAs;
   /** This is the card the player's autopick would take */
   autopick?: boolean;
+  /** Just cost + name: no column for the costs to line up in, no type line */
+  compact?: boolean;
 }) {
   return (
     <>
-      <span className="min-w-16 shrink-0">
+      <span className={`shrink-0 ${compact ? "" : "min-w-16"}`}>
         <ManaCost html={symbolFix(card?.manaCost ?? null, false)} />
       </span>
       <span className="min-w-0 flex-grow truncate">
         <span className={`font-medium ${taken ? "line-through" : ""}`}>
           {card?.name ?? "Loading…"}
         </span>
-        <span className="ml-2 text-xs opacity-60">{card?.type}</span>
+        {!compact && (
+          <span className="ml-2 text-xs opacity-60">{card?.type}</span>
+        )}
       </span>
       {autopick && <AutopickBadge />}
       {queued && <QueueBadge {...queued} />}

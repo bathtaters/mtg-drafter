@@ -84,29 +84,32 @@ export default function QueuePanel({
               Queue
               <CardCounter text={`${slots.length}`} />
             </ContainerLabelStyle>
-            <div className="flex flex-wrap items-center gap-2">
-              <QueueButton
-                filled
-                label="Pick next in queue"
-                disabled={!canPickFromQueue}
-                onClick={onPickFromQueue}
-              />
-              <QueueButton
-                label="Clear taken"
-                disabled={cleaned === slots}
-                onClick={() => onChange(cleaned)}
-              />
-              <QueueButton
-                label="Clear all"
-                disabled={!slots.length}
-                onClick={() => onChange([])}
-              />
-              <CopyTableButton
-                label=""
-                className="ml-auto"
-                disabled={!slots.length}
-                getTable={() => buildQueueTable(slots, cards)}
-              />
+            <div className="w-full flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <QueueButton
+                  filled
+                  label="Pick next in queue"
+                  disabled={!canPickFromQueue}
+                  onClick={onPickFromQueue}
+                />
+                <CopyTableButton
+                  label=""
+                  disabled={!slots.length}
+                  getTable={() => buildQueueTable(slots, cards)}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <QueueButton
+                  label="Clear taken"
+                  disabled={cleaned === slots}
+                  onClick={() => onChange(cleaned)}
+                />
+                <QueueButton
+                  label="Clear all"
+                  disabled={!slots.length}
+                  onClick={() => onChange([])}
+                />
+              </div>
             </div>
           </div>
         </>
@@ -116,7 +119,7 @@ export default function QueuePanel({
         <div className="italic opacity-60 my-10 px-4">Your queue is empty.</div>
       ) : (
         <ol
-          className="flex flex-col gap-2 mt-4 text-left"
+          className="flex flex-col gap-1.5 mt-4 text-left"
           onMouseLeave={() => onPeek(undefined)}
         >
           {slots.map((slot, slotIdx) => (
@@ -132,7 +135,7 @@ export default function QueuePanel({
                 ev.preventDefault();
                 onSelectSlot(slotIdx);
               }}
-              className={`rounded-lg bg-base-300/60 p-2 flex flex-col gap-1 cursor-pointer ${
+              className={`rounded-lg bg-base-300/60 px-2 py-1 flex flex-col gap-0.5 cursor-pointer ${
                 selectedSlot === slotIdx ? "ring-2 ring-primary" : ""
               }`}
             >
@@ -157,6 +160,7 @@ export default function QueuePanel({
                       {isBackup ? "↳" : slotIdx + 1}
                     </span>
                     <CardLine
+                      compact
                       card={card?.card}
                       taken={taken}
                       takenBy={pickInfo[cardId]}

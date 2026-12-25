@@ -11,7 +11,7 @@ const resultText = {
   unavailable: "Not available in this browser",
 };
 
-/** Copies a table to the clipboard, ready to paste into Excel / Google Sheets. */
+/** Copies a table to the clipboard, ready to paste into a spreadsheet. */
 export default function CopyTableButton({
   getTable,
   disabled,
@@ -40,7 +40,7 @@ export default function CopyTableButton({
     <button
       type="button"
       className={`btn btn-sm btn-outline btn-secondary gap-1 ${className}`}
-      title="Copy as a table to paste into Excel or Google Sheets"
+      title="Copy as a table"
       aria-label={label || "Copy"}
       disabled={disabled}
       onClick={copy}
