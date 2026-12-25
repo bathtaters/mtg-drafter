@@ -262,15 +262,19 @@ export function useGameEmitters(
       local.setLoadingPack((v) => v + 1);
 
       const done = (pick?: number) => {
-        if (typeof pick !== "number")
+        const failed = typeof pick !== "number";
+        // Rotisserie: the claim broadcast already updated us, and the server
+        // already explained a rejected pick, so a failure just resyncs
+        if (rotoGame && !failed)
+          return local.setLoadingPack((v) => v && v - 1);
+        const reconnecting = failed && !rotoGame;
+        if (reconnecting)
           newError(formatError("Error picking: Failed to pick card"));
-        // Rotisserie: the claim broadcast already updated us; only resync on failure
-        else if (rotoGame) return local.setLoadingPack((v) => v && v - 1);
         return reloadData(
           local.game?.url,
           local.updateLocal,
           newError,
-          typeof pick !== "number" ? reconnect : undefined,
+          reconnecting ? reconnect : undefined,
         ).finally(() => local.setLoadingPack((v) => v && v - 1));
       };
       if (!rotoGame) emit("pickCard", local.player.id, gameCardOrPack, done);

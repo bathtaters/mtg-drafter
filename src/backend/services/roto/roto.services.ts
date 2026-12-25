@@ -34,7 +34,12 @@ type RotoPickOptions = {
   ignorePause?: boolean;
   /** Overall pick number the picker meant (rejects a pick that was already made) */
   n?: number;
+  /** A best guess because a player's own clock ran out (their late pick may replace it) */
+  guess?: boolean;
 };
+
+/** Marks a guess in its pick log entry ("round:n:guess") */
+const GUESS_MARK = ":guess";
 
 /** Why `autoPickFor` didn't pick: the queue ran out (autopick switched itself
  *  off), or the player switched autopick off meanwhile */
@@ -150,6 +155,7 @@ export const rotoPick = (
     hostId = null,
     ignorePause = false,
     n,
+    guess = false,
   }: RotoPickOptions = {},
 ): Promise<RotoPickResult> =>
   rotoRetry(() =>
@@ -232,7 +238,7 @@ export const rotoPick = (
           playerId,
           cardId: gameCardId,
           action: "pick",
-          data: `${state.round}:${state.picksMade + 1}`,
+          data: `${state.round}:${state.picksMade + 1}${guess ? GUESS_MARK : ""}`,
         },
       });
       if (next.round !== game.round) {
@@ -276,27 +282,29 @@ export const replaceAutoPick = (
   rotoRetry(() =>
     prisma.$transaction(async (tx) => {
       const entry = await tx.logEntry.findFirst({
-        where: { playerId, action: "pick", data: { endsWith: `:${n}` } },
+        where: {
+          playerId,
+          action: "pick",
+          OR: [
+            { data: { endsWith: `:${n}` } },
+            { data: { endsWith: `:${n}${GUESS_MARK}` } },
+          ],
+        },
         select: {
           id: true,
           gameId: true,
           cardId: true,
+          data: true,
           time: true,
-          sessionId: true,
-          hostId: true,
           game: { select: { round: true, roundCount: true } },
-          player: { select: { autopick: true } },
         },
       });
       if (!entry?.cardId) return null;
       if (entry.game.round > entry.game.roundCount + 1)
         throw new RotoError("The draft is over");
-      // (Only a guess for someone whose clock ran out: autopick seats chose to be picked for)
-      if (
-        entry.sessionId != null ||
-        entry.hostId != null ||
-        entry.player?.autopick
-      )
+      // (Only a guess made because their own clock ran out, not a queue,
+      // autopick, bot or host pick)
+      if (!entry.data?.endsWith(GUESS_MARK))
         throw new RotoError("That pick was already made");
       // (The server's guess was made a grace period past the deadline)
       const lateMs = (rotoLatePickSeconds - rotoGraceSeconds) * 1000;
@@ -317,7 +325,11 @@ export const replaceAutoPick = (
       });
       await tx.logEntry.update({
         where: { id: entry.id },
-        data: { cardId: gameCardId, sessionId },
+        data: {
+          cardId: gameCardId,
+          sessionId,
+          data: entry.data.slice(0, -GUESS_MARK.length),
+        },
       });
       // Like any pick, it satisfies the queue slots holding it
       const seat = await tx.player.findUnique({
@@ -398,7 +410,10 @@ export async function autoPickFor(
     if (outcome === "edited") return autoPickFor(playerId, options);
     return outcome;
   }
+  let guess = false;
   if (!cardId) {
+    // (Only a person whose clock ran out can replace this guess, see replaceAutoPick)
+    guess = !options.hostId && !player.autopick && player.sessionId !== BOT;
     const pool = await prisma.gameCard.findMany({
       where: { gameId: player.gameId, playerId: null },
       orderBy: { id: "asc" }, // (The client breaks ties the same way)
@@ -412,7 +427,7 @@ export async function autoPickFor(
   }
   if (!cardId) throw new RotoError("No cards left to pick");
 
-  return rotoPick(playerId, cardId, options);
+  return rotoPick(playerId, cardId, { ...options, guess });
 }
 
 // -- AUTOPICK MODE -- \\
