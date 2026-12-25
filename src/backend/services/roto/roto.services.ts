@@ -1,4 +1,4 @@
-import type { Game, GameCard, Player } from "@prisma/client";
+import type { Game, GameCard, Player, Prisma } from "@prisma/client";
 import type { GameCardFull, PackFull, BasicPlayer } from "types/game";
 import type { ClaimUpdate, QueueSlot, RotoClock, RotoPick } from "types/roto";
 import prisma from "backend/libs/db";
@@ -11,7 +11,12 @@ import {
   rotoLatePickSeconds,
 } from "assets/constants";
 import { adaptDbPlayer } from "backend/utils/game/game.utils";
-import { RotoError, getPickDeadline } from "backend/utils/roto/roto.utils";
+import {
+  RotoError,
+  assertRoto,
+  getPickDeadline,
+  toMs,
+} from "backend/utils/roto/roto.utils";
 import getAutopickCard from "components/base/services/autoPick.service";
 import {
   getRotoState,
@@ -31,11 +36,11 @@ type RotoPickOptions = {
   n?: number;
 };
 
-/** What a pick changed: the broadcast claim (minus its send time) + the game id. */
 /** Why `autoPickFor` didn't pick: the queue ran out (autopick switched itself
  *  off), or the player switched autopick off meanwhile */
 export type NoAutoPick = "queueEmpty" | "autopickOff";
 
+/** What a pick changed: the broadcast claim (minus its send time) + the game id. */
 export type RotoPickResult = Omit<ClaimUpdate, "now"> & {
   gameId: Game["id"];
   /** The pick used up the player's queue, which switched their autopick off */
@@ -63,7 +68,7 @@ export const getTimerSettings = (gameId: Game["id"]) =>
       (game) =>
         game && {
           timerBase: game.timerBase,
-          pause: game.pause == null ? null : Number(game.pause),
+          pause: toMs(game.pause),
         },
     );
 
@@ -96,12 +101,12 @@ export async function getRotoSnapshot(
   if (!game) return null;
   const players = game.players.map((p) => ({
     ...p,
-    timer: p.timer == null ? null : Number(p.timer),
+    timer: toMs(p.timer),
   }));
   const state = getRotoState(players, game);
   return {
     ...game,
-    pause: game.pause == null ? null : Number(game.pause),
+    pause: toMs(game.pause),
     players,
     picksMade: state.picksMade,
     current: state.currentIdx < 0 ? null : players[state.currentIdx],
@@ -109,6 +114,21 @@ export async function getRotoSnapshot(
 }
 
 // -- PICKING -- \\
+
+/** Log autopick switching itself off once the player's queue ran out. */
+const logQueueEmpty = (
+  tx: Prisma.TransactionClient,
+  gameId: Game["id"],
+  playerId: Player["id"],
+) =>
+  tx.logEntry.create({
+    data: {
+      gameId,
+      playerId,
+      action: "settings",
+      data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
+    },
+  });
 
 /** The card fields the auto-pick scorer reads (keeps the pool query light). */
 const autopickCard = {
@@ -141,8 +161,7 @@ export const rotoPick = (
       if (!seat) throw new RotoError("Player not found");
 
       const { game } = seat;
-      if (game.type !== "rotisserie")
-        throw new RotoError("This is not a rotisserie draft");
+      assertRoto(game);
 
       const state = getRotoState(game.players, game);
       if (!state.started) throw new RotoError("The draft has not started");
@@ -203,15 +222,7 @@ export const rotoPick = (
           where: { id: playerId },
           data: { queue: remaining, ...(autopickOff && { autopick: false }) },
         });
-      if (autopickOff)
-        await tx.logEntry.create({
-          data: {
-            gameId: game.id,
-            playerId,
-            action: "settings",
-            data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
-          },
-        });
+      if (autopickOff) await logQueueEmpty(tx, game.id, playerId);
 
       await tx.logEntry.create({
         data: {
@@ -380,14 +391,7 @@ export async function autoPickFor(
           where: { id: playerId },
           data: { autopick: false, queue: [] },
         });
-        await tx.logEntry.create({
-          data: {
-            gameId: player.gameId,
-            playerId,
-            action: "settings",
-            data: JSON.stringify({ autopick: false, reason: "queueEmpty" }),
-          },
-        });
+        await logQueueEmpty(tx, player.gameId, playerId);
         return "queueEmpty";
       }),
     );
@@ -482,8 +486,7 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
           },
         },
       });
-      if (!game || game.type !== "rotisserie")
-        throw new RotoError("This is not a rotisserie draft");
+      assertRoto(game);
       if (game.round !== 0)
         throw new RotoError("The draft has already started");
       if (!game.players.length || game.players.some((p) => !p.sessionId))
@@ -519,8 +522,7 @@ export async function endRoto(gameId: Game["id"], hostId: Game["hostId"]) {
     where: { id: gameId },
     select: { type: true, round: true, roundCount: true },
   });
-  if (!game || game.type !== "rotisserie")
-    throw new RotoError("This is not a rotisserie draft");
+  assertRoto(game);
   const picksDone = game.roundCount + 1;
   if (game.round !== picksDone)
     throw new RotoError(
@@ -564,8 +566,7 @@ export async function setOrder(
           players: { select: { id: true, name: true } },
         },
       });
-      if (!game || game.type !== "rotisserie")
-        throw new RotoError("This is not a rotisserie draft");
+      assertRoto(game);
       if (game.round !== 0)
         throw new RotoError("Seat order cannot change after the draft starts");
 
@@ -589,7 +590,7 @@ export async function setOrder(
           hostId,
           action: "settings",
           data: JSON.stringify({
-            seatOrder: playerIds.map((id) => names.get(id) ?? "?").join(" > "),
+            seatOrder: playerIds.map((id) => names.get(id)).join(" > "),
           }),
         },
       });

@@ -5,6 +5,7 @@ import prisma from "backend/libs/db";
 import { metrics } from "backend/libs/metrics";
 import serialized from "backend/libs/serialized";
 import {
+  RotoError,
   getPickDeadline,
   getRotoPickSeconds,
 } from "backend/utils/roto/roto.utils";
@@ -121,8 +122,10 @@ async function onExpire(
     }
     broadcastClaim(io, result, game.current.sessionId === BOT ? "bot" : "auto");
   } catch (err) {
-    // The draft restarts the next time someone connects (see ensureRunning)
-    return console.error(`Rotisserie auto-pick failed (game ${gameId})`, err);
+    console.error(`Rotisserie auto-pick failed (game ${gameId})`, err);
+    // A rejected pick (e.g. its card was just taken) re-arms for whoever is up
+    // now; anything else restarts when someone next connects (ensureRunning)
+    if (!(err instanceof RotoError)) return;
   }
   await continueDraft(io, gameId);
 }

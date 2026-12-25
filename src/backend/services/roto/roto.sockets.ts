@@ -16,7 +16,6 @@ import {
   shuffleOrder,
   startRoto,
   endRoto,
-  type RotoPickResult,
 } from "./roto.services";
 import {
   clearQueue,
@@ -173,13 +172,11 @@ export default function addRotoListeners(
       auto = validation.bool.parse(auto);
       await assertOwnSeat(io, playerId, currentSessionId);
 
-      let result: RotoPickResult;
-      try {
-        result = await rotoPick(playerId, gameCardId, {
-          sessionId: currentSessionId,
-          n,
-        });
-      } catch (err) {
+      const result = await rotoPick(playerId, gameCardId, {
+        sessionId: currentSessionId,
+        n,
+      }).catch(async (err) => {
+        // Too late for this pick: try to replace the server's guess instead
         if (!auto || !(err instanceof RotoError)) throw err;
         const swap = await replaceAutoPick(
           playerId,
@@ -195,11 +192,13 @@ export default function addRotoListeners(
         });
         if (!swap) throw err;
         if (swap.replaced !== gameCardId) io.emit("replacePick", playerId, n);
-        return reply(n);
-      }
+        return null;
+      });
+      // (Either way, a number tells the picker it went through)
+      if (!result) return reply(n);
+
       broadcastClaim(io, result, "human");
       reply(result.pick);
-
       await continueDraft(io, result.gameId);
     } catch (err: any) {
       socket.emit("errorMsg", `Error picking card: ${errorText(err)}`);

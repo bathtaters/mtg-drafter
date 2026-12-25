@@ -8,6 +8,17 @@ export class RotoError extends Error {
   code = "ROTO";
 }
 
+export function assertRoto<G extends Pick<Game, "type">>(
+  game: G | null | undefined,
+): asserts game is G {
+  if (game?.type !== "rotisserie")
+    throw new RotoError("This is not a rotisserie draft");
+}
+
+/** A stored BigInt time (ms) as a number */
+export const toMs = (time: bigint | null) =>
+  time == null ? null : Number(time);
+
 /** Seconds allowed per pick for a `Game.timerBase` (0 = no timer). */
 export const getRotoPickSeconds = (
   timerBase: Game["timerBase"],
