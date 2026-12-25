@@ -301,6 +301,18 @@ export const replaceAutoPick = (
         where: { id: entry.id },
         data: { cardId: gameCardId, sessionId },
       });
+      // Like any pick, it satisfies the queue slots holding it
+      const seat = await tx.player.findUnique({
+        where: { id: playerId },
+        select: { queue: true },
+      });
+      const queue = (seat?.queue ?? []) as QueueSlot[];
+      const remaining = removeSatisfiedSlots(queue, gameCardId);
+      if (remaining.length !== queue.length)
+        await tx.player.update({
+          where: { id: playerId },
+          data: { queue: remaining },
+        });
       return result;
     }),
   );
