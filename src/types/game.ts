@@ -247,6 +247,9 @@ export namespace Socket {
   export type PauseGame = (resume?: boolean) => void;
   export type PickCard = (
     gameCardOrPack: GameCard["id"] | Pack["index"],
+    /** Rotisserie: the overall pick number meant, and whether it was sent
+     *  because the clock ran out */
+    roto?: { n: number; auto?: boolean },
   ) => void;
   export type SwapCard = (gameCardId: GameCard["id"], toBoard: Board) => void;
   export type SetLands = (lands: BasicLands) => void;

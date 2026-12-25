@@ -93,6 +93,17 @@ export default function useRotoLocal(
     [applyClaim],
   );
 
+  // A late pick of the selected card replaced the server's guess (the game reloads)
+  const replacedPick = useCallback(
+    (playerId: string) =>
+      playerId === selfIdRef.current &&
+      notify({
+        message: "Your selected card replaced the automatic pick.",
+        theme: "info",
+      }),
+    [notify],
+  );
+
   const setAutopick: Local.SetAutopick = useCallback(
     (playerId, enabled, reason) => {
       if (reason === "queueEmpty" && playerId === selfIdRef.current) {
@@ -146,6 +157,7 @@ export default function useRotoLocal(
     queue,
     setQueue,
     claimCard,
+    replacedPick,
     setAutopick,
     reorderSeats,
     loadRoto,

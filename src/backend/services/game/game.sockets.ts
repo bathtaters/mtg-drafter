@@ -27,7 +27,6 @@ import { getRotoPickSeconds } from "backend/utils/roto/roto.utils";
 import { continueDraft } from "backend/services/roto/roto.runtime";
 import {
   assertHost,
-  handleRotoPick,
   handleRotoRound,
 } from "backend/services/roto/roto.sockets";
 import { setupLimits } from "assets/constants";
@@ -146,16 +145,7 @@ export default function addGameListeners(
       // Validation
       playerId = validation.id.parse(playerId);
       gameCardOrPack = validation.idOrNum.parse(gameCardOrPack);
-
-      // Rotisserie: pick from the shared pool
-      if (socket.data.isRoto)
-        return await handleRotoPick(
-          io,
-          currentSessionId,
-          playerId,
-          gameCardOrPack,
-          callback
-        );
+      if (socket.data.isRoto) throw new Error("Rotisserie picks use rotoPick");
 
       // Update DB
       const player = await pickCard(playerId, gameCardOrPack, currentSessionId);

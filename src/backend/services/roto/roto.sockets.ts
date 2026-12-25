@@ -1,4 +1,4 @@
-import type { Game, GameCard, Player } from "@prisma/client";
+import type { Game, Player } from "@prisma/client";
 import type {
   GameNamespace,
   GameSocket,
@@ -8,12 +8,14 @@ import {
   autoPickFor,
   clearAutopick,
   getRotoSnapshot,
+  replaceAutoPick,
   rotoPick,
   setAutopick,
   setOrder,
   shuffleOrder,
   startRoto,
   endRoto,
+  type RotoPickResult,
 } from "./roto.services";
 import {
   clearQueue,
@@ -24,7 +26,7 @@ import {
 import { broadcastClaim, continueDraft, ensureRunning } from "./roto.runtime";
 import { RotoError } from "backend/utils/roto/roto.utils";
 import validation from "types/game.validation";
-import { playerOrder, queueSlots } from "types/roto.validation";
+import { pickNumber, playerOrder, queueSlots } from "types/roto.validation";
 
 // -- HELPERS -- \\
 
@@ -105,24 +107,6 @@ export async function resetSeat(
 
 // -- HANDLERS CALLED FROM THE SHARED GAME LISTENERS -- \\
 
-export async function handleRotoPick(
-  io: GameNamespace,
-  sessionId: Player["sessionId"],
-  playerId: Player["id"],
-  gameCardId: GameCard["id"] | number,
-  callback: (pick?: number) => void,
-) {
-  if (typeof gameCardId !== "string")
-    throw new RotoError("Select a card to pick");
-  await assertOwnSeat(io, playerId, sessionId);
-
-  const result = await rotoPick(playerId, gameCardId, { sessionId });
-  broadcastClaim(io, result, "human");
-  if (typeof callback === "function") callback(result.pick);
-
-  await continueDraft(io, result.gameId);
-}
-
 /** The host's round button: start the draft, or end it once every pick is made. */
 export async function handleRotoRound(
   io: GameNamespace,
@@ -176,6 +160,52 @@ export default function addRotoListeners(
       }
     }).catch((err) => console.error("Rotisserie queue save failed", err)),
   );
+
+  // n: the overall pick number meant, so a late pick can't take the next turn.
+  // auto: sent when the picker's clock ran out (their selected card), so it
+  // may replace the server's guess for that pick if it arrives a little late
+  socket.on("rotoPick", async (playerId, gameCardId, n, auto, callback) => {
+    const reply = typeof callback === "function" ? callback : () => {};
+    try {
+      playerId = validation.id.parse(playerId);
+      gameCardId = validation.id.parse(gameCardId);
+      n = pickNumber.parse(n);
+      auto = validation.bool.parse(auto);
+      await assertOwnSeat(io, playerId, currentSessionId);
+
+      let result: RotoPickResult;
+      try {
+        result = await rotoPick(playerId, gameCardId, {
+          sessionId: currentSessionId,
+          n,
+        });
+      } catch (err) {
+        if (!auto || !(err instanceof RotoError)) throw err;
+        const swap = await replaceAutoPick(
+          playerId,
+          gameCardId,
+          n,
+          currentSessionId,
+        ).catch((swapErr) => {
+          console.warn(
+            `Late rotisserie pick not applied (player ${playerId}, pick ${n}):`,
+            errorText(swapErr),
+          );
+          throw swapErr;
+        });
+        if (!swap) throw err;
+        if (swap.replaced !== gameCardId) io.emit("replacePick", playerId, n);
+        return reply(n);
+      }
+      broadcastClaim(io, result, "human");
+      reply(result.pick);
+
+      await continueDraft(io, result.gameId);
+    } catch (err: any) {
+      socket.emit("errorMsg", `Error picking card: ${errorText(err)}`);
+      reply(undefined);
+    }
+  });
 
   socket.on("setOrder", async (gameId, playerIds) => {
     try {

@@ -58,7 +58,11 @@ export const storageDefaults = Object.freeze({
   // Rotisserie: seconds per pick, indexed by Game.timerBase (See strings: rotoTimerText for labels)
   rotoTimerSeconds = [0, 30, 60, 120, 300, 900, 3600, 24 * 60 * 60],
   // Rotisserie: pick clock (seconds) in "autopick" mode (+1s server grace = ~2s)
-  rotoAutopickSeconds = 1;
+  rotoAutopickSeconds = 1,
+  // Rotisserie: the server picks this long past a deadline
+  rotoGraceSeconds = 1,
+  // Rotisserie: how long past the deadline an autopick can still replace a server guess
+  rotoLatePickSeconds = 5;
 
 // Setup validation
 

@@ -13,6 +13,8 @@ export const queueSlots = z
   )
   .max(rotoLimits.maxQueue);
 
+export const pickNumber = z.number().int().positive();
+
 export const playerOrder = z
   .array(gameData.id)
   .min(1)

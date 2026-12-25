@@ -4,7 +4,12 @@ import type { ClaimUpdate, QueueSlot, RotoClock, RotoPick } from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
 import { shuffle } from "backend/libs/random";
-import { BOT, retryDefaults } from "assets/constants";
+import {
+  BOT,
+  retryDefaults,
+  rotoGraceSeconds,
+  rotoLatePickSeconds,
+} from "assets/constants";
 import { adaptDbPlayer } from "backend/utils/game/game.utils";
 import { RotoError, getPickDeadline } from "backend/utils/roto/roto.utils";
 import getAutopickCard from "components/base/services/autoPick.service";
@@ -22,6 +27,8 @@ type RotoPickOptions = {
   hostId?: Player["sessionId"];
   /** Host force-picks may run while paused */
   ignorePause?: boolean;
+  /** Overall pick number the picker meant (rejects a pick that was already made) */
+  n?: number;
 };
 
 /** What a pick changed: the broadcast claim (minus its send time) + the game id. */
@@ -121,6 +128,7 @@ export const rotoPick = (
     sessionId = null,
     hostId = null,
     ignorePause = false,
+    n,
   }: RotoPickOptions = {},
 ): Promise<RotoPickResult> =>
   rotoRetry(() =>
@@ -140,6 +148,8 @@ export const rotoPick = (
       if (state.ended) throw new RotoError("The draft is over");
       const current = game.players[state.currentIdx];
       if (current.id !== playerId) throw new RotoError("It is not your turn");
+      if (n != null && n !== state.picksMade + 1)
+        throw new RotoError("That pick was already made");
       if (game.pause != null && !ignorePause)
         throw new RotoError("The game is paused");
 
@@ -242,6 +252,59 @@ export const rotoPick = (
     }),
   );
 
+/** A pick the player's browser sent when their clock ran out arrived late.
+ *  If it's still free and not too late, swap the guess for it.
+ *  Returns null if pick #n hasn't been made by them. */
+export const replaceAutoPick = (
+  playerId: Player["id"],
+  gameCardId: GameCard["id"],
+  n: number,
+  sessionId: Player["sessionId"],
+) =>
+  rotoRetry(() =>
+    prisma.$transaction(async (tx) => {
+      const entry = await tx.logEntry.findFirst({
+        where: { playerId, action: "pick", data: { endsWith: `:${n}` } },
+        select: {
+          id: true,
+          gameId: true,
+          cardId: true,
+          time: true,
+          sessionId: true,
+          hostId: true,
+          game: { select: { round: true, roundCount: true } },
+        },
+      });
+      if (!entry?.cardId) return null;
+      if (entry.game.round > entry.game.roundCount + 1)
+        throw new RotoError("The draft is over");
+      if (entry.sessionId != null || entry.hostId != null)
+        throw new RotoError("That pick was already made");
+      // (The server's guess was made a grace period past the deadline)
+      const lateMs = (rotoLatePickSeconds - rotoGraceSeconds) * 1000;
+      if (entry.time.getTime() < Date.now() - lateMs)
+        throw new RotoError("Too late to replace your automatic pick");
+      const result = { gameId: entry.gameId, replaced: entry.cardId };
+      if (entry.cardId === gameCardId) return result;
+
+      const claimed = await tx.gameCard.updateMany({
+        where: { id: gameCardId, gameId: entry.gameId, playerId: null },
+        data: { playerId, board: "main" },
+      });
+      if (!claimed.count)
+        throw new RotoError("Your selected card was already picked");
+      await tx.gameCard.update({
+        where: { id: entry.cardId },
+        data: { playerId: null, board: "main" },
+      });
+      await tx.logEntry.update({
+        where: { id: entry.id },
+        data: { cardId: gameCardId, sessionId },
+      });
+      return result;
+    }),
+  );
+
 /** Pick for a player automatically: first available card in their queue
  *  (falling back through backups), otherwise the best card for their colors.
  *  A player on autopick whose queue has run dry isn't picked for (a guess
@@ -292,7 +355,8 @@ export async function autoPickFor(
           select: { autopick: true, queue: true },
         });
         if (!now?.autopick) return "autopickOff";
-        if (JSON.stringify(now.queue) !== JSON.stringify(slots)) return "edited";
+        if (JSON.stringify(now.queue) !== JSON.stringify(slots))
+          return "edited";
         await tx.player.update({
           where: { id: playerId },
           data: { autopick: false, queue: [] },
@@ -401,7 +465,8 @@ export async function startRoto(gameId: Game["id"], hostId: Game["hostId"]) {
       });
       if (!game || game.type !== "rotisserie")
         throw new RotoError("This is not a rotisserie draft");
-      if (game.round !== 0) throw new RotoError("The draft has already started");
+      if (game.round !== 0)
+        throw new RotoError("The draft has already started");
       if (!game.players.length || game.players.some((p) => !p.sessionId))
         throw new RotoError("Every seat must be filled before starting");
 

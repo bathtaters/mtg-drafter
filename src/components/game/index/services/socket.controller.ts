@@ -35,6 +35,7 @@ export function getGameListeners(
     setStatus,
     banSession,
     claimCard,
+    replacedPick,
     reorderSeats,
     setAutopick,
     setLoadingAll,
@@ -117,6 +118,15 @@ export function getGameListeners(
       claimCard(claim);
       refreshLog?.();
     };
+    const replacePick: GameServerToClient["replacePick"] = (playerId, n) => {
+      setLoadingAll((v) => v + 1);
+      debugSockets && console.debug("SOCKET", "replacePick", playerId, n);
+      replacedPick(playerId);
+      reloadData(gameUrl, updateLocal, newError).finally(() => {
+        setLoadingAll((v) => v && v - 1);
+        refreshLog?.();
+      });
+    };
     const updateAutopick: GameServerToClient["updateAutopick"] = (
       playerId,
       enabled,
@@ -150,6 +160,7 @@ export function getGameListeners(
     socket.on("updateWatcher", updateWatcher);
     socket.on("viewedCards", viewedCards);
     socket.on("updateClaim", updateClaim);
+    socket.on("replacePick", replacePick);
     socket.on("updateOrder", updateOrder);
     socket.on("updateAutopick", updateAutopick);
 
@@ -170,6 +181,7 @@ export function getGameListeners(
       socket.off("updateWatcher", updateWatcher);
       socket.off("viewedCards", viewedCards);
       socket.off("updateClaim", updateClaim);
+      socket.off("replacePick", replacePick);
       socket.off("updateOrder", updateOrder);
       socket.off("updateAutopick", updateAutopick);
     };
@@ -241,7 +253,7 @@ export function useGameEmitters(
 
   const rotoGame = isRoto(local.game);
   const pickCard: Socket.PickCard = useCallback(
-    (gameCardOrPack) => {
+    (gameCardOrPack, roto) => {
       if (!local.player?.id)
         return newError(
           formatError("Error picking card: Not connected to server"),
@@ -249,7 +261,7 @@ export function useGameEmitters(
 
       local.setLoadingPack((v) => v + 1);
 
-      emit("pickCard", local.player.id, gameCardOrPack, (pick?: number) => {
+      const done = (pick?: number) => {
         if (typeof pick !== "number")
           newError(formatError("Error picking: Failed to pick card"));
         // Rotisserie: the claim broadcast already updated us; only resync on failure
@@ -260,7 +272,18 @@ export function useGameEmitters(
           newError,
           typeof pick !== "number" ? reconnect : undefined,
         ).finally(() => local.setLoadingPack((v) => v && v - 1));
-      });
+      };
+      if (!rotoGame) emit("pickCard", local.player.id, gameCardOrPack, done);
+      else if (roto && typeof gameCardOrPack === "string")
+        emit(
+          "rotoPick",
+          local.player.id,
+          gameCardOrPack,
+          roto.n,
+          !!roto.auto,
+          done,
+        );
+      else done();
     },
     [
       emit,

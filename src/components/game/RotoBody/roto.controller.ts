@@ -68,32 +68,30 @@ export default function useRotoController({
 
   const nextPickAllowed = useRef(0);
   const makePick = useCallback(
-    (cardId: GameCard["id"]) => {
+    (cardId: GameCard["id"], auto = false) => {
       if (!isMyTurn)
         return notify({ message: "It's not your turn yet.", theme: "info" });
       if (nextPickAllowed.current > Date.now()) return;
       nextPickAllowed.current = Date.now() + PICK_COOLDOWN_MS;
 
-      pickCard(cardId);
+      // (The pick number keeps a late pick from taking the next turn)
+      pickCard(cardId, { n: state.picksMade + 1, auto });
       setSelectedId((selectedId) =>
         selectedId === cardId ? undefined : selectedId,
       );
     },
-    [isMyTurn, pickCard, notify, setSelectedId],
+    [isMyTurn, state.picksMade, pickCard, notify, setSelectedId],
   );
 
-  // Like booster drafts: the selected card is picked before the server
-  // guesses (when the clock runs out, or as the turn starts on autopick;
-  // not on every click, so autopick never turns a click into a pick)
+  // Like booster drafts: when the clock runs out, the selected card is picked
+  // before the server guesses (a little late, it can still replace the guess)
   const pickSelected = useCallback(() => {
-    if (canAct && selected && !nextQueued) makePick(selected.id);
-  }, [canAct, selected, nextQueued, makePick]);
+    if (canAct && selected && !nextQueued && !board.autopick)
+      makePick(selected.id, true);
+  }, [canAct, selected, nextQueued, board.autopick, makePick]);
   useEffect(() => {
     timeUp.current = pickSelected;
   }, [pickSelected]);
-  useEffect(() => {
-    if (canAct && board.autopick && !queue.length) timeUp.current();
-  }, [canAct, board.autopick, queue.length]);
 
   const clickPick = useCallback(() => {
     if (!selected)

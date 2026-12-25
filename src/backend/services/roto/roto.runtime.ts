@@ -1,6 +1,6 @@
 import type { Game, Player } from "@prisma/client";
 import type { GameNamespace } from "backend/controllers/game.socket.d";
-import { BOT } from "assets/constants";
+import { BOT, rotoGraceSeconds } from "assets/constants";
 import prisma from "backend/libs/db";
 import { metrics } from "backend/libs/metrics";
 import {
@@ -32,8 +32,6 @@ const runs = (globalThis.__rotoRuns ??= new Map());
 // returns, so timers must emit through the newest one, not the one that armed them
 const namespaces = (globalThis.__rotoNamespaces ??= new Map());
 
-/** Wait this long past a deadline so a pick sent right at 0:00 still counts. */
-const GRACE_MS = 1000;
 
 // -- BROADCAST -- \\
 
@@ -96,7 +94,7 @@ async function armTimer(gameId: Game["id"], run: Run, gen: number) {
   const clock = stored;
   const handle: NodeJS.Timeout = setTimeout(
     () => void onExpire(gameId, current.id, clock, handle),
-    Math.max(deadline - Date.now(), 0) + GRACE_MS,
+    Math.max(deadline - Date.now(), 0) + rotoGraceSeconds * 1000,
   );
   timers.set(gameId, handle);
 }
