@@ -24,6 +24,8 @@ import {
 } from "./queue.utils";
 import { slotCards } from "../../shared/roto.utils";
 import { usePreviewLatch } from "../dismiss.hook";
+import CopyTableButton from "../CopyTableButton";
+import { buildQueueTable } from "../export.utils";
 
 type Props = {
   slots: QueueSlot[];
@@ -83,6 +85,10 @@ export default function QueuePanel({
               <CardCounter text={`${slots.length}`} />
             </ContainerLabelStyle>
             <div className="flex flex-wrap items-center gap-2">
+              <CopyTableButton
+                disabled={!slots.length}
+                getTable={() => buildQueueTable(slots, cards)}
+              />
               <QueueButton
                 filled
                 label="Pick next in queue"

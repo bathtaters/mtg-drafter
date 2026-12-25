@@ -1,6 +1,7 @@
 import type { BasicPlayer, GameCardFull, PickInfo } from "types/game";
-import type { RotoPick } from "types/roto";
+import type { QueueSlot, RotoPick } from "types/roto";
 import { scryfallLink } from "assets/urls";
+import { slotCards } from "../shared/roto.utils";
 import { buildBoard } from "./Board/board.utils";
 
 export type ExportCell = { text: string; href?: string };
@@ -61,6 +62,20 @@ export function buildPoolTable(
   ]);
   return [plain("Card", "Colors", "Type", "MV", "Picked by"), ...rows];
 }
+
+/** The private queue: a row per slot with its backups listed to the right. */
+export const buildQueueTable = (
+  slots: QueueSlot[],
+  cards: Map<string, GameCardFull>,
+): ExportTable => [
+  plain("Queue Number", "Card Name", "Backup(s)"),
+  ...slots.map((slot, idx) => [
+    ...plain(
+      String(idx + 1),
+      ...slotCards(slot).map((id) => cards.get(id)?.card.name ?? ""),
+    ),
+  ]),
+];
 
 /** Tab-separated text (tabs and line breaks inside a cell become spaces) */
 export const toTsv = (table: ExportTable) =>

@@ -13,7 +13,7 @@ const resultText = {
 export default function CopyTableButton({
   getTable,
   disabled,
-  label = "Copy for spreadsheet",
+  label = "Copy",
 }: {
   getTable: () => ExportTable;
   disabled?: boolean;

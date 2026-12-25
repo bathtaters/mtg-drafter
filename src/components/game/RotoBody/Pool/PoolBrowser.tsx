@@ -78,7 +78,6 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                 : "Filters"}
             </button>
             <CopyTableButton
-              label="Copy list"
               disabled={!roto.sorted.length}
               getTable={() => buildPoolTable(roto.sorted, roto.pickInfo)}
             />
