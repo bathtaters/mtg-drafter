@@ -52,23 +52,3 @@ export async function setQueueSlots(
 /** Queues belong to the person in the seat: clear when the seat changes hands. */
 export const clearQueue = (playerId: Player["id"]) =>
   prisma.player.update({ where: { id: playerId }, data: { queue: [] } });
-
-// Edits to one player's queue must apply in the order they were sent, or a
-// slow earlier save could land after (and undo) a later one.
-declare global {
-  var __rotoQueueTails: Map<string, Promise<unknown>> | undefined;
-}
-const tails = (globalThis.__rotoQueueTails ??= new Map());
-
-/** Run `task` after every earlier task with the same key has finished. */
-export function serialized<T>(key: string, task: () => Promise<T>): Promise<T> {
-  const run = (tails.get(key) ?? Promise.resolve())
-    .catch(() => undefined)
-    .then(task);
-  tails.set(key, run);
-  const cleanup = () => {
-    if (tails.get(key) === run) tails.delete(key);
-  };
-  run.then(cleanup, cleanup);
-  return run;
-}

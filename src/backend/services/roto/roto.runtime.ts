@@ -3,6 +3,7 @@ import type { GameNamespace } from "backend/controllers/game.socket.d";
 import { BOT, rotoGraceSeconds } from "assets/constants";
 import prisma from "backend/libs/db";
 import { metrics } from "backend/libs/metrics";
+import serialized from "backend/libs/serialized";
 import {
   getPickDeadline,
   getRotoPickSeconds,
@@ -17,17 +18,11 @@ import {
 // Live (in-memory) side of a rotisserie draft: pick timers.
 // Stored on globalThis so dev hot-reloads don't orphan running timers.
 
-/** Bookkeeping for overlapping `continueDraft` calls on one game: only the
- *  newest call goes on to arm the timer, and it inherits any pending reset. */
-type Run = { gen: number; reset: boolean; latest: Promise<void> };
-
 declare global {
   var __rotoTimers: Map<Game["id"], NodeJS.Timeout> | undefined;
-  var __rotoRuns: Map<Game["id"], Run> | undefined;
   var __rotoNamespaces: Map<Game["id"], GameNamespace> | undefined;
 }
 const timers = (globalThis.__rotoTimers ??= new Map());
-const runs = (globalThis.__rotoRuns ??= new Map());
 // A game's namespace is dropped once everyone leaves and replaced when someone
 // returns, so timers must emit through the newest one, not the one that armed them
 const namespaces = (globalThis.__rotoNamespaces ??= new Map());
@@ -54,22 +49,18 @@ function disarmTimer(gameId: Game["id"]) {
 }
 
 /** (Re)schedule the auto-pick for whoever is on the clock. */
-async function armTimer(gameId: Game["id"], run: Run, gen: number) {
+async function armTimer(gameId: Game["id"], reset: boolean) {
   disarmTimer(gameId);
 
   const game = await getRotoSnapshot({ id: gameId });
-  if (run.gen !== gen) return; // A newer call took over
   if (!game || game.type !== "rotisserie" || !game.current) {
     // Over (or gone): nothing left to time
-    runs.delete(gameId);
     namespaces.delete(gameId);
     return;
   }
   const { current } = game;
 
   // The stored deadline is the player's own clock (discarded when asked to)
-  const reset = run.reset;
-  run.reset = false;
   let stored = reset ? null : current.timer;
   if (stored == null) {
     stored = getPickDeadline(game.timerBase, game.pause);
@@ -88,9 +79,8 @@ async function armTimer(gameId: Game["id"], run: Run, gen: number) {
     autoDeadline != null && (stored == null || autoDeadline < stored)
       ? autoDeadline
       : stored;
-  if (run.gen !== gen || deadline == null || game.pause != null) return;
+  if (deadline == null || game.pause != null) return;
 
-  disarmTimer(gameId);
   const clock = stored;
   const handle: NodeJS.Timeout = setTimeout(
     () => void onExpire(gameId, current.id, clock, handle),
@@ -145,16 +135,10 @@ export async function continueDraft(
   resetTimer = false,
 ): Promise<void> {
   namespaces.set(gameId, io);
-  const run = runs.get(gameId) ?? { gen: 0, reset: false, latest: Promise.resolve() };
-  runs.set(gameId, run);
-  const gen = ++run.gen;
-  run.reset ||= resetTimer;
-
-  run.latest = armTimer(gameId, run, gen).catch((err) =>
+  // (One at a time per game: each call arms from what the last one stored)
+  await serialized(`timer:${gameId}`, () => armTimer(gameId, resetTimer)).catch((err) =>
     console.error(`Rotisserie engine error (game ${gameId})`, err),
   );
-  await run.latest;
-  if (run.gen !== gen) await run.latest; // Superseded: finish with the newest call
 }
 
 /** Make sure a draft that's in progress has its timer running (e.g. after a

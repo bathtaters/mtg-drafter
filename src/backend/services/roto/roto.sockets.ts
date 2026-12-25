@@ -4,6 +4,7 @@ import type {
   GameSocket,
 } from "backend/controllers/game.socket.d";
 import prisma, { isDbErr } from "backend/libs/db";
+import serialized from "backend/libs/serialized";
 import {
   autoPickFor,
   clearAutopick,
@@ -20,7 +21,6 @@ import {
 import {
   clearQueue,
   getQueueSlots,
-  serialized,
   setQueueSlots,
 } from "./queue.services";
 import { broadcastClaim, continueDraft, ensureRunning } from "./roto.runtime";
@@ -139,7 +139,7 @@ export default function addRotoListeners(
   socket.on("setQueue", (playerId, slots, callback) =>
     // Queue the whole handler (validation included) synchronously, so edits
     // are applied in the order they were received
-    serialized(String(playerId), async () => {
+    serialized(`queue:${String(playerId)}`, async () => {
       const reply = typeof callback === "function" ? callback : () => {};
       let ownedId: Player["id"] | undefined; // Set once the caller is verified
       try {
