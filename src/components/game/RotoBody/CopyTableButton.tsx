@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { copyRichText } from "components/base/libs/share";
 import { ExportIcon } from "components/svgs/MenuIcons";
+import { SuccessIcon } from "components/svgs/AlertIcons";
 import { type ExportTable, toHtmlTable, toTsv } from "./export.utils";
 
+// (A copy that worked just shows a check mark)
 const resultText = {
-  copy: "Copied!",
+  copy: "",
   error: "Copy failed",
   unavailable: "Not available in this browser",
 };
@@ -43,8 +45,12 @@ export default function CopyTableButton({
       disabled={disabled}
       onClick={copy}
     >
-      <ExportIcon className="w-4" />
-      {result ? resultText[result] : label}
+      {result === "copy" ? (
+        <SuccessIcon className="w-4 h-4" />
+      ) : (
+        <ExportIcon className="w-4" />
+      )}
+      {result && result !== "copy" ? resultText[result] : label}
     </button>
   );
 }
