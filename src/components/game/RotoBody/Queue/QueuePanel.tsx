@@ -85,10 +85,6 @@ export default function QueuePanel({
               <CardCounter text={`${slots.length}`} />
             </ContainerLabelStyle>
             <div className="flex flex-wrap items-center gap-2">
-              <CopyTableButton
-                disabled={!slots.length}
-                getTable={() => buildQueueTable(slots, cards)}
-              />
               <QueueButton
                 filled
                 label="Pick next in queue"
@@ -104,6 +100,12 @@ export default function QueuePanel({
                 label="Clear all"
                 disabled={!slots.length}
                 onClick={() => onChange([])}
+              />
+              <CopyTableButton
+                label=""
+                className="ml-auto"
+                disabled={!slots.length}
+                getTable={() => buildQueueTable(slots, cards)}
               />
             </div>
           </div>

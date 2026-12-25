@@ -77,12 +77,13 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                 ? `Filters (${roto.activeFilters})`
                 : "Filters"}
             </button>
+            {/* (Players find this under the card toolbar's cog) */}
+            {!seat && <ViewToggle view={view} setView={roto.setView} />}
             <CopyTableButton
+              className="ml-auto"
               disabled={!roto.sorted.length}
               getTable={() => buildPoolTable(roto.sorted, roto.pickInfo)}
             />
-            {/* (Players find this under the card toolbar's cog) */}
-            {!seat && <ViewToggle view={view} setView={roto.setView} />}
           </PoolControls>
 
           {filtersOpen && (

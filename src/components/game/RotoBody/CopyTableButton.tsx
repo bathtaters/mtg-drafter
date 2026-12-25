@@ -14,10 +14,13 @@ export default function CopyTableButton({
   getTable,
   disabled,
   label = "Copy",
+  className = "",
 }: {
   getTable: () => ExportTable;
   disabled?: boolean;
+  /** (Empty for just the icon) */
   label?: string;
+  className?: string;
 }) {
   const [result, setResult] = useState<keyof typeof resultText>();
   useEffect(() => {
@@ -34,8 +37,9 @@ export default function CopyTableButton({
   return (
     <button
       type="button"
-      className="btn btn-sm btn-outline btn-secondary gap-1"
+      className={`btn btn-sm btn-outline btn-secondary gap-1 ${className}`}
       title="Copy as a table to paste into Excel or Google Sheets"
+      aria-label={label || "Copy"}
       disabled={disabled}
       onClick={copy}
     >
