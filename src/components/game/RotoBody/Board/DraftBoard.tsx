@@ -15,6 +15,8 @@ import {
 } from "../RotoBodyStyles";
 import { buildBoard, getPlayerPickList } from "./board.utils";
 import { usePreviewLatch } from "../dismiss.hook";
+import CopyTableButton from "../CopyTableButton";
+import { buildPicksTable } from "../export.utils";
 
 type Props = {
   players: BasicPlayer[];
@@ -63,6 +65,11 @@ export default function DraftBoard({
 
   return (
     <>
+      <div className="flex justify-end pb-2">
+        <CopyTableButton
+          getTable={() => buildPicksTable(players, picks, cards, roundCount)}
+        />
+      </div>
       <BoardScroller>
         <thead>
           <tr>

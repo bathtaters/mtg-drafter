@@ -1,0 +1,46 @@
+import { useEffect, useState } from "react";
+import { copyRichText } from "components/base/libs/share";
+import { ExportIcon } from "components/svgs/MenuIcons";
+import { type ExportTable, toHtmlTable, toTsv } from "./export.utils";
+
+const resultText = {
+  copy: "Copied!",
+  error: "Copy failed",
+  unavailable: "Not available in this browser",
+};
+
+/** Copies a table to the clipboard, ready to paste into Excel / Google Sheets. */
+export default function CopyTableButton({
+  getTable,
+  disabled,
+  label = "Copy for spreadsheet",
+}: {
+  getTable: () => ExportTable;
+  disabled?: boolean;
+  label?: string;
+}) {
+  const [result, setResult] = useState<keyof typeof resultText>();
+  useEffect(() => {
+    if (!result) return;
+    const timeout = setTimeout(() => setResult(undefined), 2000);
+    return () => clearTimeout(timeout);
+  }, [result]);
+
+  const copy = () => {
+    const table = getTable();
+    copyRichText(toTsv(table), toHtmlTable(table)).then(setResult);
+  };
+
+  return (
+    <button
+      type="button"
+      className="btn btn-sm btn-outline btn-secondary gap-1"
+      title="Copy as a table to paste into Excel or Google Sheets"
+      disabled={disabled}
+      onClick={copy}
+    >
+      <ExportIcon className="w-4" />
+      {result ? resultText[result] : label}
+    </button>
+  );
+}

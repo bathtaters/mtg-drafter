@@ -25,6 +25,8 @@ import PoolFilterBar from "./PoolFilterBar";
 import { EmptyStyle } from "components/base/styles/AppStyles";
 import PoolList from "./PoolList";
 import useArtPrefetch from "./prefetch.hook";
+import CopyTableButton from "../CopyTableButton";
+import { buildPoolTable } from "../export.utils";
 
 type Props = {
   roto: PoolBoard;
@@ -75,6 +77,11 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                 ? `Filters (${roto.activeFilters})`
                 : "Filters"}
             </button>
+            <CopyTableButton
+              label="Copy list"
+              disabled={!roto.sorted.length}
+              getTable={() => buildPoolTable(roto.sorted, roto.pickInfo)}
+            />
             {/* (Players find this under the card toolbar's cog) */}
             {!seat && <ViewToggle view={view} setView={roto.setView} />}
           </PoolControls>
