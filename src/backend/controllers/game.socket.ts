@@ -32,10 +32,10 @@ export default function gameSockets(io: GameServer) {
   gameNsp.on("connection", async (socket) => {
     const nsp = socket.nsp;
 
-    metrics.socketTotal.inc({ namespace: nsp.name });
-    metrics.socketActive.inc({ namespace: nsp.name });
+    metrics.socketTotal.inc({ namespace: "/game" });
+    metrics.socketActive.inc({ namespace: "/game" });
     socket.on("disconnect", () => {
-      metrics.socketActive.dec({ namespace: nsp.name });
+      metrics.socketActive.dec({ namespace: "/game" });
       if (debugSockets) console.debug("Socket closed at", nsp.name, socket.id);
     });
 
