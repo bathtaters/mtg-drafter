@@ -1,8 +1,8 @@
 import type { BasicPlayer, GameCardFull, PickInfo } from "types/game";
 import type { QueueSlot, RotoPick } from "types/roto";
 import { scryfallLink } from "assets/urls";
-import { slotCards } from "../shared/roto.utils";
-import { buildBoard } from "./Board/board.utils";
+import { seatName, slotCards } from "../shared/roto.utils";
+import { buildBoard, roundLabel } from "./Board/board.utils";
 
 export type ExportCell = { text: string; href?: string };
 /** Rows of cells; row 0 is the header */
@@ -27,11 +27,11 @@ export function buildPicksTable(
 ): ExportTable {
   const header = plain(
     "Round",
-    ...players.map(({ name }, idx) => name || `Seat ${idx + 1}`),
+    ...players.map(({ name }, idx) => seatName(name, idx)),
   );
   const rows = buildBoard(players, picks, roundCount).map(
     ({ round, ascending, cells }) => [
-      ...plain(`R${round} ${ascending ? "→" : "←"}`),
+      ...plain(roundLabel({ round, ascending })),
       ...cells.map(({ pick }): ExportCell => {
         const card = pick && cards.get(pick.cardId)?.card;
         if (!card) return { text: "" };
@@ -69,12 +69,12 @@ export const buildQueueTable = (
   cards: Map<string, GameCardFull>,
 ): ExportTable => [
   plain("Queue Number", "Card Name", "Backup(s)"),
-  ...slots.map((slot, idx) => [
-    ...plain(
+  ...slots.map((slot, idx) =>
+    plain(
       String(idx + 1),
       ...slotCards(slot).map((id) => cards.get(id)?.card.name ?? ""),
     ),
-  ]),
+  ),
 ];
 
 /** Tab-separated text (tabs and line breaks inside a cell become spaces) */

@@ -4,7 +4,8 @@ import ModalWrapper, { ModalButton } from "components/base/common/Modal";
 import Loader from "components/base/Loader";
 import Moderation from "./HostModeration";
 import PlayerEntry from "./PlayerEntry";
-import RotoOrderControls, { ForcePickButton } from "./RotoOrderControls";
+import RotoOrderControls from "./RotoOrderControls";
+import ForcePickButton from "./ForcePickButton";
 import PasswordForm from "components/base/common/FormElements/PasswordForm";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import {

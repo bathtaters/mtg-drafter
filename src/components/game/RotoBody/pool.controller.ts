@@ -30,7 +30,7 @@ import { redTimerSeconds } from "assets/constants";
 
 /** Cards shown per page of the pool (a grid card is an image, a list row is text). */
 const POOL_PAGE_SIZE = { grid: 60, list: 200 };
-type PoolView = keyof typeof POOL_PAGE_SIZE;
+export type PoolView = keyof typeof POOL_PAGE_SIZE;
 
 export type PoolBoardArgs = {
   game: Game;

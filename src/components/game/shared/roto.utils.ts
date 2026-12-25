@@ -264,3 +264,7 @@ export const toClockState = (
   playerId
     ? { playerId, at: toClientDeadline(serverDeadline, serverNow) }
     : null;
+
+/** A seat's player name (or its position, while it has none) */
+export const seatName = (name: string | null | undefined, idx: number) =>
+  name || `Seat ${idx + 1}`;

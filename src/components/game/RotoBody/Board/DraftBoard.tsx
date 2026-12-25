@@ -9,12 +9,13 @@ import {
   SeatHeader,
 } from "./BoardStyles";
 import {
-  AnchoredPreview,
   PreviewButton,
   PreviewCard,
 } from "../RotoBodyStyles";
-import { buildBoard, getPlayerPickList } from "./board.utils";
+import { buildBoard, getPlayerPickList, roundLabel } from "./board.utils";
+import { seatName } from "../../shared/roto.utils";
 import { usePreviewLatch } from "../dismiss.hook";
+import AnchoredPreview from "./AnchoredPreview";
 import CopyTableButton from "../CopyTableButton";
 import { buildPicksTable } from "../export.utils";
 
@@ -77,7 +78,7 @@ export default function DraftBoard({
             {players.map(({ id, name }, idx) => (
               <SeatHeader
                 key={id}
-                name={name || `Seat ${idx + 1}`}
+                name={seatName(name, idx)}
                 isMine={id === selfId}
                 isCurrent={idx === state.currentIdx}
                 isSelected={id === seatId}
@@ -92,7 +93,7 @@ export default function DraftBoard({
           {board.map(({ round, ascending, cells }) => (
             <tr key={round}>
               <th className="whitespace-nowrap opacity-70 font-normal">
-                {`R${round} ${ascending ? "→" : "←"}`}
+                {roundLabel({ round, ascending })}
               </th>
               {cells.map(({ playerId, n, pick }) => {
                 const card = pick && cards.get(pick.cardId);

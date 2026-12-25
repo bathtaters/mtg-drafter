@@ -6,6 +6,7 @@ import {
   valueOptions,
 } from "./pool.utils";
 import { colorPip } from "components/base/styles/manaIcons";
+import { FilterChip, FilterGroup } from "./PoolStyles";
 import {
   camelToTitle,
   toggleOption,
@@ -32,50 +33,6 @@ const colorName = {
   C: "Colorless",
 } as const;
 
-const Chip = ({
-  active,
-  label,
-  title,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  title?: string;
-  children?: React.ReactNode;
-  onClick: () => void;
-}) => (
-  <button
-    type="button"
-    aria-pressed={active}
-    aria-label={children ? label : undefined}
-    title={title ?? (children ? label : undefined)}
-    onClick={onClick}
-    className={`btn btn-xs ${active ? "btn-secondary" : "btn-outline btn-secondary"}`}
-  >
-    {children ?? label}
-  </button>
-);
-
-const Group = ({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) => (
-  <div
-    className="flex flex-wrap items-center gap-1"
-    role="group"
-    aria-label={label}
-  >
-    <span className="w-20 text-left text-xs font-medium opacity-70">
-      {label}
-    </span>
-    {children}
-  </div>
-);
-
 /** Chips for color / type / mana value / rarity. Several chips in one row
  *  match any of them; different rows must all match. */
 export default function PoolFilterBar({
@@ -89,25 +46,25 @@ export default function PoolFilterBar({
 }: Props) {
   return (
     <div className="flex flex-col gap-2 pt-3">
-      <Group label="Show">
-        <Chip
+      <FilterGroup label="Show">
+        <FilterChip
           label="Show taken"
           title="Include cards that have already been picked"
           active={!hideTaken}
           onClick={() => setHideTaken(!hideTaken)}
         />
         {showMine && (
-          <Chip
+          <FilterChip
             label="Mine only"
             title="Only cards you've picked, your queue and backups, and your next autopick"
             active={filters.mine}
             onClick={() => setFilters({ mine: !filters.mine })}
           />
         )}
-      </Group>
-      <Group label="Color">
+      </FilterGroup>
+      <FilterGroup label="Color">
         {colorOptions.map((color) => (
-          <Chip
+          <FilterChip
             key={color}
             label={colorName[color]}
             active={filters.colors.includes(color)}
@@ -118,29 +75,25 @@ export default function PoolFilterBar({
             <i
               className={`${colorPip[color.toLowerCase() as keyof typeof colorPip] ?? "ms ms-c"} ms-cost`}
             />
-          </Chip>
+          </FilterChip>
         ))}
         <span className="mx-1 opacity-40">|</span>
-        <Chip
+        <FilterChip
           label="AND"
           title="Cards with all of the selected colors"
           active={filters.colorsAll}
           onClick={() => setFilters({ colorsAll: !filters.colorsAll })}
-        >
-          AND
-        </Chip>
-        <Chip
+        />
+        <FilterChip
           label="ONLY"
           title="Cards with no colors besides the selected ones"
           active={filters.colorsOnly}
           onClick={() => setFilters({ colorsOnly: !filters.colorsOnly })}
-        >
-          ONLY
-        </Chip>
-      </Group>
-      <Group label="Type">
+        />
+      </FilterGroup>
+      <FilterGroup label="Type">
         {typeOptions.map((type) => (
-          <Chip
+          <FilterChip
             key={type}
             label={type}
             active={filters.types.includes(type)}
@@ -149,10 +102,10 @@ export default function PoolFilterBar({
             }
           />
         ))}
-      </Group>
-      <Group label="Mana value">
+      </FilterGroup>
+      <FilterGroup label="Mana value">
         {valueOptions.map((value) => (
-          <Chip
+          <FilterChip
             key={value}
             label={value === 7 ? "7 or more" : `${value}`}
             title={value === 7 ? "Mana value 7 or more" : `Mana value ${value}`}
@@ -162,12 +115,12 @@ export default function PoolFilterBar({
             }
           >
             {value === 7 ? "7+" : value}
-          </Chip>
+          </FilterChip>
         ))}
-      </Group>
-      <Group label="Rarity">
+      </FilterGroup>
+      <FilterGroup label="Rarity">
         {rarityOptions.map((rarity) => (
-          <Chip
+          <FilterChip
             key={rarity}
             label={camelToTitle(rarity)}
             active={filters.rarities.includes(rarity)}
@@ -176,7 +129,7 @@ export default function PoolFilterBar({
             }
           />
         ))}
-      </Group>
+      </FilterGroup>
       <div className="text-left">
         <button
           type="button"

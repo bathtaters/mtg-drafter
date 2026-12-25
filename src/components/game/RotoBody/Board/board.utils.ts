@@ -2,7 +2,7 @@ import type { BasicPlayer } from "types/game";
 import type { RotoPick } from "types/roto";
 import { getPickNumber, isAscending } from "../../shared/roto.utils";
 
-export type BoardCell = {
+type BoardCell = {
   seat: number;
   playerId: string;
   /** Overall pick number of this cell (1-based) */
@@ -43,3 +43,7 @@ export function buildBoard(
 /** A player's picks in draft order. */
 export const getPlayerPickList = (picks: RotoPick[], playerId: string) =>
   picks.filter((pick) => pick.playerId === playerId).sort((a, b) => a.n - b.n);
+
+/** "R2 ←": the round, and which way its picks run */
+export const roundLabel = ({ round, ascending }: Pick<BoardRow, "round" | "ascending">) =>
+  `R${round} ${ascending ? "→" : "←"}`;

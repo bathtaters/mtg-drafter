@@ -3,6 +3,7 @@ import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import type { QueuedAs } from "../Queue/queue.utils";
 import CardLine from "../CardLine";
 import { PreviewCard } from "../RotoBodyStyles";
+import { PoolRowStyle, RarityDot } from "./PoolStyles";
 
 type Props = {
   cards: GameCardFull[];
@@ -20,13 +21,6 @@ type Props = {
   /** Only given to players (spectators can't select cards) */
   onCardClick?: (id: string, ev: MouseEvent) => void;
   onHover: (id?: string) => void;
-};
-
-const rarityColor: Record<string, string> = {
-  common: "text-base-content/60",
-  uncommon: "text-slate-400",
-  rare: "text-yellow-500",
-  mythic: "text-orange-600",
 };
 
 /** Compact one-line-per-card view of the pool, with a card preview beside it. */
@@ -53,32 +47,20 @@ export default function PoolList({
           const info = pickInfo[id];
           return (
             <li key={id} className="border-b border-base-content/10">
-              <button
-                type="button"
-                aria-pressed={selectedId === id}
-                onMouseEnter={() => onHover(id)}
-                onFocus={() => onHover(id)}
-                onBlur={() => onHover(undefined)}
+              <PoolRowStyle
+                isSelected={selectedId === id}
+                isMyTurn={isMyTurn}
+                isAutopick={autopickId === id}
+                isTaken={taken}
+                clickable={!!onCardClick}
+                onHover={(hovered) => onHover(hovered ? id : undefined)}
                 onClick={
                   taken || !onCardClick
                     ? undefined
                     : (ev) => onCardClick(id, ev)
                 }
-                className={`w-full flex items-center gap-2 px-2 py-1 rounded text-left ${
-                  selectedId === id
-                    ? isMyTurn
-                      ? "bg-secondary/30"
-                      : "bg-primary/30"
-                    : autopickId === id
-                      ? "bg-error/30"
-                      : "hover:bg-base-content/10"
-                } ${autopickId === id ? "ring-2 ring-inset ring-error" : ""} ${taken ? "opacity-50" : onCardClick ? "cursor-pointer" : "cursor-default"}`}
               >
-                <span
-                  className={`${rarityColor[card.rarity ?? ""] ?? "opacity-40"} text-xs`}
-                >
-                  ⬤
-                </span>
+                <RarityDot rarity={card.rarity} />
                 <CardLine
                   card={card}
                   taken={taken}
@@ -86,7 +68,7 @@ export default function PoolList({
                   queued={queuedAs?.get(id)}
                   autopick={autopickId === id}
                 />
-              </button>
+              </PoolRowStyle>
             </li>
           );
         })}

@@ -1,4 +1,5 @@
 import type { MouseEventHandler, ReactNode } from "react";
+import type { PoolView } from "../pool.controller";
 import PoolViewIcon from "components/svgs/PoolViewIcon";
 import { searchHelp } from "assets/strings";
 
@@ -79,8 +80,8 @@ export const ViewToggle = ({
   view,
   setView,
 }: {
-  view: "list" | "grid";
-  setView: (view: "list" | "grid") => void;
+  view: PoolView;
+  setView: (view: PoolView) => void;
 }) => (
   <span className="flex items-center gap-2">
     <PoolViewIcon className="h-7 w-auto fill-base-100 stroke-secondary" />
@@ -118,4 +119,143 @@ export const ShowMoreButton = ({
       {`Show more (${remaining} left)`}
     </button>
   </div>
+);
+
+// -- Filter bar -- \\
+
+export const FilterChip = ({
+  active,
+  label,
+  title,
+  children,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  title?: string;
+  children?: ReactNode;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    aria-label={children ? label : undefined}
+    title={title ?? (children ? label : undefined)}
+    onClick={onClick}
+    className={`btn btn-xs ${active ? "btn-secondary" : "btn-outline btn-secondary"}`}
+  >
+    {children ?? label}
+  </button>
+);
+
+export const FilterGroup = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) => (
+  <div
+    className="flex flex-wrap items-center gap-1"
+    role="group"
+    aria-label={label}
+  >
+    <span className="w-20 text-left text-xs font-medium opacity-70">
+      {label}
+    </span>
+    {children}
+  </div>
+);
+
+// -- Cards -- \\
+
+/** The card autopick would take: hover to preview it, click to select it */
+export const AutopickTarget = ({
+  name,
+  fromQueue,
+  onPeek,
+  onSelect,
+}: {
+  name: string;
+  fromQueue: boolean;
+  onPeek: (peek: boolean) => void;
+  onSelect: () => void;
+}) => (
+  <button
+    type="button"
+    title="Autopick will take this card (click to select it)"
+    className="badge badge-error gap-1 font-normal max-w-64 cursor-pointer"
+    onMouseEnter={() => onPeek(true)}
+    onMouseLeave={() => onPeek(false)}
+    onFocus={() => onPeek(true)}
+    onBlur={() => onPeek(false)}
+    onClick={onSelect}
+  >
+    <span className="truncate">{name}</span>
+    <span className="opacity-70 whitespace-nowrap">
+      {fromQueue ? "(queue)" : "(best guess)"}
+    </span>
+  </button>
+);
+
+/** One row of the list view (a selection is tinted like the action it leads to) */
+export const PoolRowStyle = ({
+  isSelected,
+  isMyTurn,
+  isAutopick,
+  isTaken,
+  clickable,
+  onClick,
+  onHover,
+  children,
+}: {
+  isSelected: boolean;
+  isMyTurn?: boolean;
+  isAutopick: boolean;
+  isTaken: boolean;
+  clickable: boolean;
+  onClick?: MouseEventHandler;
+  onHover: (hovered: boolean) => void;
+  children: ReactNode;
+}) => {
+  const background = isSelected
+    ? isMyTurn
+      ? "bg-secondary/30"
+      : "bg-primary/30"
+    : isAutopick
+      ? "bg-error/30"
+      : "hover:bg-base-content/10";
+  const cursor = isTaken
+    ? "opacity-50"
+    : clickable
+      ? "cursor-pointer"
+      : "cursor-default";
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      onMouseEnter={() => onHover(true)}
+      onFocus={() => onHover(true)}
+      onBlur={() => onHover(false)}
+      onClick={onClick}
+      className={`w-full flex items-center gap-2 px-2 py-1 rounded text-left ${background} ${
+        isAutopick ? "ring-2 ring-inset ring-error" : ""
+      } ${cursor}`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const rarityColor: Record<string, string> = {
+  common: "text-base-content/60",
+  uncommon: "text-slate-400",
+  rare: "text-yellow-500",
+  mythic: "text-orange-600",
+};
+
+export const RarityDot = ({ rarity }: { rarity?: string | null }) => (
+  <span className={`${rarityColor[rarity ?? ""] ?? "opacity-40"} text-xs`}>
+    ⬤
+  </span>
 );

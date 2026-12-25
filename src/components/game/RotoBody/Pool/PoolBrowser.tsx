@@ -1,15 +1,14 @@
 import type { CardOptions } from "types/game";
-import { TabLabels } from "types/game";
+import { RotoTabs } from "types/roto";
 import { useState } from "react";
-import Card from "../../Card/Card";
 import {
   CardContainerWrapper,
   CardCounter,
-  CardsWrapper,
   ContainerLabelStyle,
 } from "../../CardContainer/CardContainerStyles";
 import { containerIcon } from "../../GameBody/GameBodyStyles";
 import {
+  AutopickTarget,
   PoolActionButton,
   PoolControls,
   PoolSearch,
@@ -20,10 +19,10 @@ import BackupSplitButton from "./BackupSplitButton";
 import type { PoolBoard } from "../pool.controller";
 import type { RotoController } from "../roto.controller";
 import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
-import { AutopickBadge, QueueBadge } from "../CardLine";
 import PoolFilterBar from "./PoolFilterBar";
 import { EmptyStyle } from "components/base/styles/AppStyles";
 import PoolList from "./PoolList";
+import PoolGrid from "./PoolGrid";
 import useArtPrefetch from "./prefetch.hook";
 import CopyTableButton from "../CopyTableButton";
 import { buildPoolTable } from "../export.utils";
@@ -51,7 +50,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
       title={
         <>
           <ContainerLabelStyle>
-            {containerIcon[TabLabels.pack]}
+            {containerIcon[RotoTabs.pool]}
             Pool
             <CardCounter
               text={
@@ -120,24 +119,14 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
               {!roto.state.ended && (
                 <span className="ml-auto flex flex-col items-end gap-1">
                   {autopickCard && (
-                    // The card autopick would take: hover to preview it, click to select it
-                    <button
-                      type="button"
-                      title="Autopick will take this card (click to select it)"
-                      className="badge badge-error gap-1 font-normal max-w-64 cursor-pointer"
-                      onMouseEnter={() => roto.setPeekId(autopickCard.id)}
-                      onMouseLeave={() => roto.setPeekId(undefined)}
-                      onFocus={() => roto.setPeekId(autopickCard.id)}
-                      onBlur={() => roto.setPeekId(undefined)}
-                      onClick={() => roto.setSelectedId(autopickCard.id)}
-                    >
-                      <span className="truncate">{autopickCard.card.name}</span>
-                      <span className="opacity-70 whitespace-nowrap">
-                        {seat.autopickCardId === roto.nextQueued?.card
-                          ? "(queue)"
-                          : "(best guess)"}
-                      </span>
-                    </button>
+                    <AutopickTarget
+                      name={autopickCard.card.name}
+                      fromQueue={autopickCard.id === roto.nextQueued?.card}
+                      onPeek={(peek) =>
+                        roto.setPeekId(peek ? autopickCard.id : undefined)
+                      }
+                      onSelect={() => roto.setSelectedId(autopickCard.id)}
+                    />
                   )}
                   <span title="Pick for you from your queue, else the best card for your colors">
                     <ToggleSwitch
@@ -171,38 +160,16 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
           onHover={roto.setHoverId}
         />
       ) : (
-        <CardsWrapper hideCards={false}>
-          {roto.visible.map(({ id, foil, card, playerId }) => {
-            const queued = seat?.queuedAs.get(id);
-            const isAutopick = seat?.autopickCardId === id;
-            return (
-              <div key={id} className="relative">
-                <Card
-                  card={card}
-                  isFoil={foil}
-                  showImage={cardOptions.showArt}
-                  className={`w-card h-card text-card ${playerId ? "opacity-40" : ""}`}
-                  container={TabLabels.pack}
-                  isSelected={selectedId === id}
-                  isHighlighted={isAutopick}
-                  selectedClass={roto.isMyTurn ? undefined : "bg-primary"}
-                  onClick={
-                    playerId || !seat
-                      ? undefined
-                      : (ev) => seat.clickPoolCard(id, ev)
-                  }
-                  pickInfo={roto.pickInfo[id]}
-                />
-                {(queued || isAutopick) && (
-                  <span className="absolute top-2 left-2 z-30 pointer-events-none flex gap-1">
-                    {isAutopick && <AutopickBadge />}
-                    {queued && <QueueBadge {...queued} />}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </CardsWrapper>
+        <PoolGrid
+          cards={roto.visible}
+          pickInfo={roto.pickInfo}
+          selectedId={selectedId}
+          cardOptions={cardOptions}
+          queuedAs={seat?.queuedAs}
+          autopickId={seat?.autopickCardId}
+          isMyTurn={roto.isMyTurn}
+          onCardClick={seat?.clickPoolCard}
+        />
       )}
       {roto.visible.length < roto.sorted.length && (
         <ShowMoreButton

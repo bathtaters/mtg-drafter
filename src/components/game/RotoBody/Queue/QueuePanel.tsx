@@ -7,6 +7,7 @@ import {
   ContainerLabelStyle,
 } from "../../CardContainer/CardContainerStyles";
 import CardLine from "../CardLine";
+import { EmptyStyle } from "components/base/styles/AppStyles";
 import {
   QueueButton,
   QueueRowStyle,
@@ -116,7 +117,7 @@ export default function QueuePanel({
       }
     >
       {!slots.length ? (
-        <div className="italic opacity-60 my-10 px-4">Your queue is empty.</div>
+        <EmptyStyle>Your queue is empty.</EmptyStyle>
       ) : (
         <ol
           className="flex flex-col gap-1.5 mt-4 text-left"
@@ -145,6 +146,12 @@ export default function QueuePanel({
                 const isBackup = cardIdx > 0;
                 const last = cardIdx === slot.backups.length;
                 const what = isBackup ? "backup" : "pick";
+                const moveBy = (delta: number) =>
+                  onChange(
+                    isBackup
+                      ? moveInSlot(slots, slotIdx, cardIdx, delta)
+                      : moveSlot(slots, slotIdx, delta),
+                  );
 
                 return (
                   <QueueRowStyle
@@ -178,13 +185,7 @@ export default function QueuePanel({
                         label="↑"
                         title={`Move ${what} up`}
                         disabled={isBackup ? false : slotIdx === 0}
-                        onClick={() =>
-                          onChange(
-                            isBackup
-                              ? moveInSlot(slots, slotIdx, cardIdx, -1)
-                              : moveSlot(slots, slotIdx, -1),
-                          )
-                        }
+                        onClick={() => moveBy(-1)}
                       />
                       <RowButton
                         label="↓"
@@ -192,13 +193,7 @@ export default function QueuePanel({
                         disabled={
                           isBackup ? last : slotIdx === slots.length - 1
                         }
-                        onClick={() =>
-                          onChange(
-                            isBackup
-                              ? moveInSlot(slots, slotIdx, cardIdx, 1)
-                              : moveSlot(slots, slotIdx, 1),
-                          )
-                        }
+                        onClick={() => moveBy(1)}
                       />
                       <RowButton
                         label="✕"
