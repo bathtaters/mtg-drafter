@@ -43,6 +43,8 @@ export type PoolBoardArgs = {
   sort: CardOptions["sort"];
   /** The signed-in player's queue */
   queue?: QueueSlot[];
+  /** When the pick clock runs out */
+  onTimeUp?: () => void;
 };
 
 const noQueue: QueueSlot[] = [];
@@ -63,6 +65,7 @@ export default function usePoolBoard({
   clock,
   sort,
   queue = noQueue,
+  onTimeUp = noop,
 }: PoolBoardArgs) {
   const [filters, updateFilters] = useState<PoolFilters>(defaultPoolFilters);
   // (Remembered between visits, like the card toolbar settings)
@@ -88,7 +91,7 @@ export default function usePoolBoard({
       ? clock.at
       : undefined,
     game.pause,
-    noop,
+    onTimeUp,
     isMyTurn && !autopick ? redTimerSeconds : 0,
   );
 
@@ -118,6 +121,9 @@ export default function usePoolBoard({
     [queue, isTaken],
   );
 
+  const selectedCard = selectedId ? poolById.get(selectedId) : undefined;
+  const selected = selectedCard?.playerId ? undefined : selectedCard;
+
   // With an empty queue, autopick's best guess for your colors (the server
   // picks in the same id order for ties). Only worked out when it's shown.
   const autopickGuess = useMemo(() => {
@@ -136,12 +142,14 @@ export default function usePoolBoard({
     queue.length,
     player,
   ]);
-  // With autopick on: the card it will take (the queue's next, else the guess;
-  // a queue with nothing left means autopick will switch itself off)
+  // With autopick on: the card it will take (the queue's next, else the
+  // selected card, else the guess; a queue with nothing left means autopick
+  // will switch itself off)
   const autopickCardId =
     !autopick || !state.started || state.ended
       ? undefined
-      : (nextQueued?.card ?? autopickGuess);
+      : (nextQueued?.card ??
+        (queue.length ? undefined : (selected?.id ?? autopickGuess)));
 
   // The cards the "mine" filter shows besides the player's picks: their queue
   // (with backups), else autopick's guess
@@ -214,8 +222,6 @@ export default function usePoolBoard({
   );
   const showMore = useCallback(() => setPages((count) => count + 1), []);
 
-  const selectedCard = selectedId ? poolById.get(selectedId) : undefined;
-  const selected = selectedCard?.playerId ? undefined : selectedCard;
   // Esc, or a click anywhere but a control, lets go of the selected card
   // (cards handle their own clicks; controls like Backup act on the selection)
   const deselect = useCallback(() => setSelectedId(undefined), []);

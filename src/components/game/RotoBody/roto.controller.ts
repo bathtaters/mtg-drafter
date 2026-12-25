@@ -51,7 +51,15 @@ export default function useRotoController({
     useTabController<RotoTabs>(
       gameIsEnded(args.game) ? RotoTabs.main : RotoTabs.pool,
     );
-  const board = usePoolBoard({ ...args, queue, sort: cardOptions.sort });
+  // (Set below, once picking is set up)
+  const timeUp = useRef(() => {});
+  const onTimeUp = useCallback(() => timeUp.current(), []);
+  const board = usePoolBoard({
+    ...args,
+    queue,
+    sort: cardOptions.sort,
+    onTimeUp,
+  });
   const { selected, setSelectedId, isMyTurn, state, nextQueued } = board;
 
   // -- Picking -- \\
@@ -73,6 +81,19 @@ export default function useRotoController({
     },
     [isMyTurn, pickCard, notify, setSelectedId],
   );
+
+  // Like booster drafts: the selected card is picked before the server
+  // guesses (when the clock runs out, or as the turn starts on autopick;
+  // not on every click, so autopick never turns a click into a pick)
+  const pickSelected = useCallback(() => {
+    if (canAct && selected && !nextQueued) makePick(selected.id);
+  }, [canAct, selected, nextQueued, makePick]);
+  useEffect(() => {
+    timeUp.current = pickSelected;
+  }, [pickSelected]);
+  useEffect(() => {
+    if (canAct && board.autopick && !queue.length) timeUp.current();
+  }, [canAct, board.autopick, queue.length]);
 
   const clickPick = useCallback(() => {
     if (!selected)

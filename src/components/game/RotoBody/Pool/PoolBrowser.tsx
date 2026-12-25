@@ -135,11 +135,13 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                       <span className="opacity-70 whitespace-nowrap">
                         {seat.autopickCardId === roto.nextQueued?.card
                           ? "(queue)"
-                          : "(best guess)"}
+                          : seat.autopickCardId === selectedId
+                            ? "(selected)"
+                            : "(best guess)"}
                       </span>
                     </button>
                   )}
-                  <span title="Pick for you from your queue, else the best card for your colors">
+                  <span title="Pick for you from your queue, else your selected card, else the best card for your colors">
                     <ToggleSwitch
                       label="Autopick"
                       value={roto.autopick}
