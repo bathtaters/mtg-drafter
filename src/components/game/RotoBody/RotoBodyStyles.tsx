@@ -32,6 +32,8 @@ export const PreviewCard = ({
   cardOptions: CardOptions;
 }) => (
   <Card
+    // (A fresh card per card shown: its face state belongs to the card)
+    key={card.id}
     card={card.card}
     isFoil={card.foil}
     showImage={cardOptions.showArt}
