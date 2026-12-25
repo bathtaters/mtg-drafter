@@ -2,6 +2,7 @@ import type { GameProps } from "types/game";
 import type { ColorTheme } from "../PlayerContainers/PlayerContainerStyle";
 import { useMemo } from "react";
 import { getGameStatus, getOppIdx, passingRight } from "../shared/game.utils";
+import { isRoto } from "../shared/roto.utils";
 
 export const getPlayerColor = (
   curr: number,
@@ -9,7 +10,11 @@ export const getPlayerColor = (
   opp: number | undefined,
   game: GameProps["options"]
 ): ColorTheme =>
-  curr === player ? "self" : game && curr === opp ? "opp" : undefined;
+  curr === player
+    ? "self"
+    : game && !isRoto(game) && curr === opp // (Rotisserie has no opponents)
+      ? "opp"
+      : undefined;
 
 export default function usePlayerSidebar(
   game: GameProps["options"] | undefined,
