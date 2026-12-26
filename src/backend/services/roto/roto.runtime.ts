@@ -101,18 +101,27 @@ async function onExpire(
   const io = namespaces.get(gameId);
   if (!io) return;
   try {
-    // Ignore stale timers (pick was made, game paused, clock reset...)
-    const game = await getRotoSnapshot({ id: gameId });
-    if (!game?.current || game.current.id !== playerId || game.pause != null)
-      return;
-    // The clock was changed after this timer was set: arm the stored one
-    if (game.current.timer !== clock) return await continueDraft(io, gameId);
-    // Autopick was switched off after this timer was set: their own clock runs
-    if (!isAutopicking(game.current) && (clock == null || clock > Date.now()))
-      return await continueDraft(io, gameId);
+    // (Queued with players' picks, see rotoPick in roto.sockets, so the checks
+    // below see any pick that got in first)
+    const outcome = await serialized(`pick:${gameId}`, async () => {
+      // Ignore stale timers (pick was made, game paused, clock reset...)
+      const game = await getRotoSnapshot({ id: gameId });
+      if (!game?.current || game.current.id !== playerId || game.pause != null)
+        return "stale";
+      // The clock was changed after this timer was set: arm the stored one
+      if (game.current.timer !== clock) return "rearm";
+      // Autopick was switched off after this timer was set: their own clock runs
+      if (!isAutopicking(game.current) && (clock == null || clock > Date.now()))
+        return "rearm";
 
-    // (The pick number keeps a stale timer from taking the next pick)
-    const result = await autoPickFor(playerId, { n: game.picksMade + 1 });
+      // (The pick number keeps a stale timer from taking the next pick)
+      const result = await autoPickFor(playerId, { n: game.picksMade + 1 });
+      return { result, isBot: game.current.sessionId === BOT };
+    });
+    if (outcome === "stale") return;
+    if (outcome === "rearm") return await continueDraft(io, gameId);
+
+    const { result, isBot } = outcome;
     if (typeof result === "string") {
       // No pick after all: back to the rest of their own clock
       await continueDraft(io, gameId);
@@ -120,7 +129,7 @@ async function onExpire(
         io.emit("updateAutopick", playerId, false, "queueEmpty");
       return io.emit("updateTimer");
     }
-    broadcastClaim(io, result, game.current.sessionId === BOT ? "bot" : "auto");
+    broadcastClaim(io, result, isBot ? "bot" : "auto");
   } catch (err) {
     console.error(`Rotisserie auto-pick failed (game ${gameId})`, err);
     // A rejected pick (e.g. its card was just taken) re-arms for whoever is up

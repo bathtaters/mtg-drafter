@@ -170,12 +170,12 @@ export default function addRotoListeners(
       gameCardId = validation.id.parse(gameCardId);
       n = pickNumber.parse(n);
       auto = validation.bool.parse(auto);
-      await assertOwnSeat(io, playerId, currentSessionId);
+      const { gameId } = await assertOwnSeat(io, playerId, currentSessionId);
 
-      const result = await rotoPick(playerId, gameCardId, {
-        sessionId: currentSessionId,
-        n,
-      }).catch(async (err) => {
+      // (Queued with the timer's pick, so a late pick sees a finished guess)
+      const result = await serialized(`pick:${gameId}`, () =>
+        rotoPick(playerId, gameCardId, { sessionId: currentSessionId, n }),
+      ).catch(async (err) => {
         // Too late for this pick: try to replace the server's guess instead
         if (!auto || !(err instanceof RotoError)) throw err;
         const swap = await replaceAutoPick(
