@@ -16,12 +16,15 @@ export const BoardScroller = ({ children }: { children: ReactNode }) => (
 
 export const SeatHeader = ({
   name,
+  icon,
   isMine,
   isCurrent,
   isSelected,
   onClick,
 }: {
   name: ReactNode;
+  /** Shown after the name (e.g. bot / autopick) */
+  icon?: ReactNode;
   isMine?: boolean;
   isCurrent?: boolean;
   isSelected?: boolean;
@@ -34,8 +37,13 @@ export const SeatHeader = ({
     } ${isSelected ? "underline" : ""}`}
     title={isCurrent ? "On the clock" : undefined}
   >
-    {name}
-    {isMine && " (you)"}
+    <span className="inline-flex items-center gap-1 max-w-full">
+      <span className="truncate">
+        {name}
+        {isMine && " (you)"}
+      </span>
+      {icon}
+    </span>
   </th>
 );
 

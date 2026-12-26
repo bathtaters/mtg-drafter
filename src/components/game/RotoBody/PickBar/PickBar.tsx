@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { getBgdColor } from "../../Card/RenderedCard/card.services";
 import { PickCellStyle, textOnBgd } from "../Board/BoardStyles";
 import StopwatchIcon from "components/svgs/StopwatchIcon";
-import AutoIcon from "components/svgs/AutoIcon";
 import AnchoredPreview from "../Board/AnchoredPreview";
-import { isAutopicking, seatName } from "../../shared/roto.utils";
+import { seatName } from "../../shared/roto.utils";
+import { SeatModeIcon, seatMode } from "../RotoBodyStyles";
 import { RoundMarkerStyle, TileStyle, TrackInner, TrackStyle } from "./PickBarStyles";
 import { getCurrentPick, getPickStream, getTrackOffset } from "./pickBar.utils";
 
@@ -54,7 +54,7 @@ export default function PickBar({
           const seat = seatName(player?.name, item.seat);
           // Picks still to come: is that seat here, and will it pick by itself?
           const away = !card && !!player && !player.sessionId;
-          const auto = !card && !!player && isAutopicking(player);
+          const mode = card ? undefined : seatMode(player);
           return (
             <TileStyle key={item.n}>
               <PickCellStyle
@@ -65,7 +65,7 @@ export default function PickBar({
                 title={
                   card
                     ? `${seat}: ${card.card.name}`
-                    : `Pick #${item.n}: ${seat}${away ? " (disconnected)" : ""}${auto ? " (autopick)" : ""}`
+                    : `Pick #${item.n}: ${seat}${away ? " (disconnected)" : ""}${mode ? ` (${mode})` : ""}`
                 }
                 onMouseEnter={
                   card
@@ -79,9 +79,7 @@ export default function PickBar({
                   <span className={`truncate ${away ? "line-through opacity-50" : ""}`}>
                     {seat}
                   </span>
-                  {auto && (
-                    <AutoIcon className="h-3 w-auto shrink-0 ml-0.5 stroke-current fill-none" />
-                  )}
+                  {!card && <SeatModeIcon seat={player} className="h-3 ml-0.5" />}
                 </div>
                 {card ? (
                   <div

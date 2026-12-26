@@ -1,8 +1,36 @@
 import type { ReactNode } from "react";
-import type { CardOptions, GameCardFull } from "types/game";
+import type { BasicPlayer, CardOptions, GameCardFull } from "types/game";
 import { TabLabels } from "types/game";
 import Card from "../Card/Card";
 import EyeIcon from "components/svgs/EyeIcon";
+import BotIcon from "components/svgs/BotIcon";
+import AutoIcon from "components/svgs/AutoIcon";
+import { BOT } from "assets/constants";
+
+// -- SEAT MARKERS -- \
+
+/** Bots get the bot icon, players on autopick the autopick icon (else nothing) */
+export const seatMode = (seat?: Pick<BasicPlayer, "autopick" | "sessionId">) =>
+  seat?.sessionId === BOT ? "bot" : seat?.autopick ? "autopick" : undefined;
+
+export const SeatModeIcon = ({
+  seat,
+  className = "h-3",
+}: {
+  seat?: Pick<BasicPlayer, "autopick" | "sessionId">;
+  className?: string;
+}) => {
+  const mode = seatMode(seat);
+  if (!mode) return null;
+  const Icon = mode === "bot" ? BotIcon : AutoIcon;
+  return (
+    <span title={mode === "bot" ? "Bot" : "Autopick"} className="inline-flex shrink-0">
+      <Icon
+        className={`${className} w-auto ${mode === "bot" ? "fill-current stroke-current" : "stroke-current fill-none"}`}
+      />
+    </span>
+  );
+};
 
 // -- STATUS STRIP -- \\
 

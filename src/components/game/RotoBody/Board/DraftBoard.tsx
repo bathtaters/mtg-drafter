@@ -11,6 +11,7 @@ import {
 import {
   PreviewButton,
   PreviewCard,
+  SeatModeIcon,
 } from "../RotoBodyStyles";
 import { buildBoard, getPlayerPickList, roundLabel } from "./board.utils";
 import { seatName } from "../../shared/roto.utils";
@@ -75,15 +76,16 @@ export default function DraftBoard({
         <thead>
           <tr>
             <th />
-            {players.map(({ id, name }, idx) => (
+            {players.map((seat, idx) => (
               <SeatHeader
-                key={id}
-                name={seatName(name, idx)}
-                isMine={id === selfId}
+                key={seat.id}
+                name={seatName(seat.name, idx)}
+                icon={<SeatModeIcon seat={seat} className="h-3.5" />}
+                isMine={seat.id === selfId}
                 isCurrent={idx === state.currentIdx}
-                isSelected={id === seatId}
+                isSelected={seat.id === seatId}
                 onClick={() =>
-                  setSeatId((cur) => (cur === id ? undefined : id))
+                  setSeatId((cur) => (cur === seat.id ? undefined : seat.id))
                 }
               />
             ))}
