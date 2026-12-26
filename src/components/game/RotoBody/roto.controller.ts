@@ -24,7 +24,7 @@ import {
 const PICK_COOLDOWN_MS = 500;
 
 /** Once the host ends the draft, only the deck and the picks are left to see */
-const endedHiddenTabs = [RotoTabs.pool, RotoTabs.queue];
+const endedHiddenTabs = [RotoTabs.pool];
 
 export type RotoArgs = Omit<PoolBoardArgs, "player" | "sort"> & {
   player: NonNullable<PoolBoardArgs["player"]>;
@@ -53,16 +53,6 @@ export default function useRotoController({
   const ended = gameIsEnded(args.game);
   const { selectedTab, selectTab, cardOptions, setCardOptions } =
     useTabController<RotoTabs>(ended ? RotoTabs.main : RotoTabs.pool);
-
-  // The Queue tab only exists on narrow screens: going wide shows it beside the pool
-  useEffect(() => {
-    if (selectedTab !== RotoTabs.queue) return;
-    const wide = window.matchMedia("(min-width: 1024px)"); // (Tailwind's lg)
-    const onWide = () => wide.matches && selectTab(RotoTabs.pool);
-    onWide();
-    wide.addEventListener("change", onWide);
-    return () => wide.removeEventListener("change", onWide);
-  }, [selectedTab, selectTab]);
 
   useEffect(() => {
     if (ended && endedHiddenTabs.includes(selectedTab))

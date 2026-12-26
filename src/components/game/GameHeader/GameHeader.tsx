@@ -12,7 +12,7 @@ import {
 import useGameHeader from "./header.controller";
 import { roundCounter } from "assets/strings";
 
-type Props = {
+export type Props = {
   game?: GameProps["options"];
   players: GameProps["players"];
   playerIdx: number;

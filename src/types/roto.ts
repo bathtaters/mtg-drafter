@@ -59,7 +59,6 @@ export type AutopickOffReason = "queueEmpty";
 
 export enum RotoTabs {
   pool = "pool",
-  queue = "queue",
   picks = "picks",
   main = "main",
   side = "side",

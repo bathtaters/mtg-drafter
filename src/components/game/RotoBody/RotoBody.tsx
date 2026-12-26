@@ -13,35 +13,32 @@ import {
   TimerStyle,
 } from "../GameBody/GameBodyStyles";
 import PoolBrowser from "./Pool/PoolBrowser";
-import QueuePanel from "./Queue/QueuePanel";
 import DraftBoard from "./Board/DraftBoard";
 import { ViewToggle } from "./Pool/PoolStyles";
-import useRotoController, { type RotoArgs } from "./roto.controller";
+import type { RotoArgs, RotoController } from "./roto.controller";
 import { getBoard, getGameStatus } from "../shared/game.utils";
 
-type Props = RotoArgs & {
+type Props = Pick<RotoArgs, "game" | "player" | "players" | "picks" | "queue" | "loadingPack" | "notify"> & {
+  roto: RotoController;
   clickRoundBtn?: () => void;
   onLandClick?: MouseEventHandler;
   clickReload?: () => void;
 };
 
 export default function RotoBody({
+  roto,
   clickRoundBtn,
   onLandClick,
   clickReload,
   ...props
 }: Props) {
   const { game, player, players, notify } = props;
-  const roto = useRotoController(props);
   const { selectedTab, selectTab, cardOptions } = roto;
 
   const deckBoard = selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side;
   const badges = {
     ...getTabBadges(player),
     [RotoTabs.pool]: String(roto.unclaimedCount),
-    [RotoTabs.queue]: props.queue.length
-      ? String(props.queue.length)
-      : undefined,
     [RotoTabs.picks]: roto.state.started
       ? `${Math.min(roto.state.picksMade + 1, roto.state.picksTotal)}/${roto.state.picksTotal}`
       : undefined,
@@ -56,7 +53,6 @@ export default function RotoBody({
           selectTab={selectTab}
           hideTabs={roto.hiddenTabs}
           badges={badges}
-          tabClass={{ [RotoTabs.queue]: "lg:hidden" }}
         />
         <CardToolbar
           setCardOptions={roto.setCardOptions}
@@ -77,37 +73,8 @@ export default function RotoBody({
         />
       )}
 
-      {selectedTab === RotoTabs.pool || selectedTab === RotoTabs.queue ? (
-        // Side by side on wide screens, one tab at a time on narrow ones
-        <div className="flex-grow flex gap-4 lg:items-start">
-          <div
-            className={`flex-grow min-w-0 flex flex-col ${selectedTab === RotoTabs.queue ? "hidden lg:flex" : ""}`}
-          >
-            <PoolBrowser roto={roto} seat={roto} cardOptions={cardOptions} />
-          </div>
-          <div
-            className={`w-full lg:w-1/4 lg:min-w-72 shrink-0 lg:sticky lg:top-4 flex flex-col ${selectedTab === RotoTabs.pool ? "hidden lg:flex" : ""}`}
-          >
-            <QueuePanel
-              slots={props.queue}
-              cards={roto.poolById}
-              pickInfo={roto.pickInfo}
-              isTaken={roto.isTaken}
-              canPickFromQueue={roto.canAct && !!roto.nextQueued}
-              selectedSlot={roto.selectedSlot}
-              onSelectSlot={roto.selectSlot}
-              onChange={props.setQueue}
-              onPickFromQueue={roto.pickFromQueue}
-              onPeek={roto.setPeekId}
-              cardOptions={cardOptions}
-              // (The pool's list view has a preview panel beside it on wide
-              // screens, unless nothing matches the filters)
-              previewClass={
-                roto.view === "list" && roto.visible.length ? "lg:hidden" : ""
-              }
-            />
-          </div>
-        </div>
+      {selectedTab === RotoTabs.pool ? (
+        <PoolBrowser roto={roto} seat={roto} cardOptions={cardOptions} />
       ) : selectedTab === RotoTabs.picks ? (
         <DraftBoard
           players={players}

@@ -12,7 +12,6 @@ import GearIcon from "components/svgs/GearIcon";
 import LogIcon from "components/svgs/LogIcon";
 import UserIcon from "components/svgs/UserIcon";
 import TimerIcon from "components/svgs/TimerIcon";
-import QueueIcon from "components/svgs/QueueIcon";
 import PicksIcon from "components/svgs/PicksIcon";
 import {
   formatTime,
@@ -53,9 +52,6 @@ export const containerIcon: Record<
   pool: (
     <PackIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
   ),
-  queue: (
-    <QueueIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
-  ),
   picks: (
     <PicksIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
   ),
@@ -67,7 +63,6 @@ const primaryTabs = [
   WatcherTabs.join,
   "select",
   RotoTabs.pool,
-  RotoTabs.queue,
   RotoTabs.picks,
 ];
 
@@ -85,17 +80,15 @@ export const TabStyle = ({
   label,
   badge,
   isSelected,
-  className = "",
   onClick,
 }: {
   label: string;
   badge?: string;
   isSelected?: boolean;
-  className?: string;
   onClick?: MouseEventHandler;
 }) => (
   <div
-    className={`indicator flex-nowrap tab ${primaryTabs.includes(label) ? " tab-secondary" : " tab-primary"}${isSelected ? " tab-active" : ""} ${className}`}
+    className={`indicator flex-nowrap tab ${primaryTabs.includes(label) ? " tab-secondary" : " tab-primary"}${isSelected ? " tab-active" : ""}`}
     onClick={onClick}
   >
     {containerIcon[label as keyof typeof containerIcon]}

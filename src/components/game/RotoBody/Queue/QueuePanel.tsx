@@ -15,8 +15,7 @@ import {
   RowButtons,
 } from "./QueueStyles";
 import { FloatingPreview, PreviewButton } from "../RotoBodyStyles";
-import { containerIcon } from "../../GameBody/GameBodyStyles";
-import { RotoTabs } from "types/roto";
+import QueueIcon from "components/svgs/QueueIcon";
 import {
   cleanQueue,
   moveInSlot,
@@ -81,7 +80,7 @@ export default function QueuePanel({
         <>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <ContainerLabelStyle>
-              {containerIcon[RotoTabs.queue]}
+              <QueueIcon className="h-5 md:h-7 fill-primary-content stroke-primary mr-1 md:mr-2" />
               Queue
               <CardCounter text={`${slots.length}`} />
             </ContainerLabelStyle>
