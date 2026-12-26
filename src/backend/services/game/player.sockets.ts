@@ -4,6 +4,7 @@ import type {
 } from "backend/controllers/game.socket.d";
 import type { BasicLands, Player } from "types/game";
 import { getExisitingSessionId } from "backend/libs/auth";
+import prisma from "backend/libs/db";
 import {
   banPlayer,
   getPlayerGame,
@@ -169,6 +170,16 @@ export default function addPlayerListeners(
       unban = validation.bool.parse(unban);
       playerId = validation.id.nullable().optional().parse(playerId);
 
+      // Rotisserie: the seats a ban empties lose their queue and autopick
+      // (as when a player leaves or is kicked)
+      const seats =
+        socket.data.isRoto && sessionId && !unban
+          ? await prisma.player.findMany({
+              where: { gameId, sessionId },
+              select: { id: true },
+            })
+          : [];
+
       // Update DB
       const result = await banPlayer(
         gameId,
@@ -178,6 +189,7 @@ export default function addPlayerListeners(
         playerId
       );
       if (result.unban !== unban) throw new Error("Update failed");
+      for (const { id } of seats) await resetSeat(io, gameId, id);
 
       // Update Client(s)
       io.emit("updateBan", result);
