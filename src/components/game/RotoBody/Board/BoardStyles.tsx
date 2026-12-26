@@ -1,5 +1,10 @@
 import type { HTMLAttributes, MouseEventHandler, ReactNode } from "react";
 import { CardsWrapper } from "../../CardContainer/CardContainerStyles";
+import { bgdClass as colorBgd } from "components/base/styles/manaIcons";
+
+/** Text colour that reads on a card colour background (light on black) */
+export const textOnBgd = (bgdClass: string) =>
+  bgdClass === colorBgd.b ? "text-gray-200" : "text-ms";
 
 export const BoardScroller = ({ children }: { children: ReactNode }) => (
   <div className="w-full flex-grow overflow-x-auto pb-2">
@@ -53,7 +58,7 @@ export const PickCellStyle = ({
     {...props}
     className={`rounded px-1.5 py-1 min-h-10 text-xs md:text-sm leading-tight ${
       bgdClass
-        ? `${bgdClass} text-ms`
+        ? `${bgdClass} ${textOnBgd(bgdClass)}`
         : "border border-dashed border-base-content/20"
     } ${isCurrent ? "ring-2 ring-secondary animate-pulse" : ""} ${
       isMine && !bgdClass ? "bg-primary/10" : ""

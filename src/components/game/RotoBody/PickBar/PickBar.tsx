@@ -2,7 +2,7 @@ import type { BasicPlayer, CardOptions, GameCardFull } from "types/game";
 import type { RotoPick, RotoState } from "types/roto";
 import { useEffect, useMemo, useState } from "react";
 import { getBgdColor } from "../../Card/RenderedCard/card.services";
-import { PickCellStyle } from "../Board/BoardStyles";
+import { PickCellStyle, textOnBgd } from "../Board/BoardStyles";
 import StopwatchIcon from "components/svgs/StopwatchIcon";
 import AutoIcon from "components/svgs/AutoIcon";
 import AnchoredPreview from "../Board/AnchoredPreview";
@@ -85,7 +85,7 @@ export default function PickBar({
                 </div>
                 {card ? (
                   <div
-                    className={`flex-grow min-h-0 rounded px-1 py-0.5 text-ms ${getBgdColor(card.card)}`}
+                    className={`flex-grow min-h-0 rounded px-1 py-0.5 ${getBgdColor(card.card)} ${textOnBgd(getBgdColor(card.card))}`}
                   >
                     <span className="line-clamp-2">
                       {card.card.faceName || card.card.name}
