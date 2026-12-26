@@ -36,16 +36,6 @@ const getSeatAtPick = (pickIndex: number, seatCount: number) => {
   return isAscending(round) ? position : seatCount - 1 - position;
 };
 
-/** Seats in snake order for one full lap (A B C D D C B A), and the position
- *  in that lap that's on the clock (-1 if nobody is). */
-export const getSnakeOrder = (state: RotoState, seatCount: number) => ({
-  seats: [...Array(seatCount * 2)].map((_, pos) =>
-    getSeatAtPick(pos, seatCount),
-  ),
-  activePos:
-    state.currentIdx < 0 ? -1 : state.picksMade % (seatCount * 2),
-});
-
 /** Derive whose turn it is from each player's pick counter. */
 export function getRotoState(
   players: Pick<BasicPlayer, "pick">[],

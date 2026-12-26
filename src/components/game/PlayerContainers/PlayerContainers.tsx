@@ -9,7 +9,7 @@ import {
   FullStatsDivider,
   YourTurnStat,
 } from "./PlayerContainerElemStyles";
-import { type RotoSeatStats, isAutopicking } from "../shared/roto.utils";
+import type { RotoSeatStats } from "../shared/roto.utils";
 import { setupLimits } from "assets/constants";
 
 export const PlayerContainerSmall = ({
@@ -19,9 +19,7 @@ export const PlayerContainerSmall = ({
   color,
   isBot,
   isHost,
-  isActive,
   hideStats,
-  rotoStats,
   className,
 }: ContainerSmallProps) => (
   <PlayerContainerStyle
@@ -31,20 +29,10 @@ export const PlayerContainerSmall = ({
     color={color}
     isBot={isBot}
     isHost={isHost}
-    isActive={isActive}
     className={className}
   >
     {hideStats ? (
       <StatsStyle />
-    ) : rotoStats ? (
-      <>
-        <StatsStyle isMini={true} type="drafted" count={rotoStats.drafted} />
-        <StatsStyle
-          isMini={true}
-          type="autopick"
-          count={isAutopicking(player) ? "On" : "Off"}
-        />
-      </>
     ) : (
       <>
         <StatsStyle
@@ -146,8 +134,6 @@ interface ContainerProps {
   packSize: number;
   holding?: number;
   hideStats: boolean;
-  /** Rotisserie: show cards drafted / picks until their turn instead of pick / holding */
-  rotoStats?: RotoSeatStats;
   className?: string;
 }
 
@@ -157,9 +143,10 @@ interface ContainerFullProps extends ContainerProps {
   isEditing: boolean;
   setEditing?: (isEditing: boolean) => void;
   renamePlayer: (name: string) => void;
+  /** Rotisserie: show cards drafted / picks until your turn instead of pick / holding */
+  rotoStats?: RotoSeatStats;
 }
 interface ContainerSmallProps extends ContainerProps {
   color?: ColorTheme;
   isBot?: boolean;
-  isActive?: boolean;
 }

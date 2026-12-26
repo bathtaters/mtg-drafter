@@ -10,17 +10,14 @@ import PackIcon from "components/svgs/PackIcon";
 import { camelToTitle } from "components/base/services/common.services";
 import BotIcon from "components/svgs/BotIcon";
 import HistoryIcon from "components/svgs/HistoryIcon";
-import AutoIcon from "components/svgs/AutoIcon";
 import StopwatchIcon from "components/svgs/StopwatchIcon";
 
-// (drafted/upIn/autopick are the rotisserie stats: cards drafted, picks until
-// your turn, autopick on/off)
+// (drafted/upIn are the rotisserie stats: cards drafted, picks until your turn)
 const statsIcon = {
   pick: CardIcon,
   holding: PackIcon,
   drafted: PackIcon,
   upIn: HistoryIcon,
-  autopick: AutoIcon,
 };
 // HistoryIcon is a filled shape, the others are outlines
 const iconColor = (type: keyof typeof statsIcon) =>
@@ -46,14 +43,6 @@ export const BotMarker = () => (
     data-tip="Bot"
   >
     <BotIcon className="fill-current stroke-current opacity-70 h-4 md:h-5 w-auto" />
-  </span>
-);
-export const ClockMarker = () => (
-  <span
-    className="inline-block mr-1 tooltip tooltip-left"
-    data-tip="On the clock"
-  >
-    <StopwatchIcon className="stroke-secondary animate-pulse h-4 md:h-5 w-auto" />
   </span>
 );
 /** Shown in place of "Up in" on your own box while you're on the clock */
@@ -125,7 +114,7 @@ export const StatsStyle = ({
 }: {
   type?: keyof typeof statsIcon;
   isMini?: boolean;
-  count?: number | string;
+  count?: number;
 }) => {
   if (!type) return <div className="h-5" />;
 
@@ -143,9 +132,7 @@ export const StatsStyle = ({
           } ${iconColor(type)} ml-auto opacity-70`}
         />
       </span>
-      <span
-        className={`text-xs min-w-[1.1em] text-left mr-auto opacity-70 ${type === "autopick" ? "pr-1" : ""}`}
-      >
+      <span className="text-xs min-w-[1.1em] text-left mr-auto opacity-70">
         {count ?? "-"}
       </span>
     </>
