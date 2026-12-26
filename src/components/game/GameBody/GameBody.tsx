@@ -44,6 +44,7 @@ type Props = {
   swapCard: SwapCard;
   clickRoundBtn?: () => void;
   onLandClick?: MouseEventHandler;
+  onExportClick?: MouseEventHandler;
   clickReload?: () => void;
   onPackView?: () => void;
   onPackLoad?: () => void;
@@ -65,6 +66,7 @@ export default function GameBody({
   socket,
   clickRoundBtn,
   onLandClick,
+  onExportClick,
   pickCard,
   swapCard,
   clickReload,
@@ -161,6 +163,7 @@ export default function GameBody({
           cardOptions={cardOptions}
           onClick={clickBoardCard(selectedTab)}
           onLandClick={onLandClick}
+          onExportClick={onExportClick}
         />
       ) : !packViewer ? (
         <CardContainer

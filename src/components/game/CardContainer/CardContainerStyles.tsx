@@ -1,6 +1,7 @@
 import type { MouseEventHandler, ReactNode } from "react";
 import { EmptyStyle } from "components/base/styles/AppStyles";
 import RadialProgress from "components/base/common/RadialProgress";
+import { ExportIcon } from "components/svgs/MenuIcons";
 
 export const NoCards = () => <EmptyStyle>No cards.</EmptyStyle>;
 export const NoPack = () => <EmptyStyle>Awaiting next pack.</EmptyStyle>;
@@ -63,21 +64,32 @@ export const ContainerLabelStyle = ({ children }: { children: ReactNode }) => (
   <span className="flex items-center">{children}</span>
 );
 
-export const LandContainerStyle = ({
-  onClick,
-  children,
-}: {
+export type ContainerButton = {
+  title: string;
   onClick?: MouseEventHandler;
-  children: ReactNode;
+  icon: ReactNode;
+};
+
+export const LandContainerStyle = ({
+  buttons = [],
+}: {
+  buttons: Partial<ContainerButton>[];
 }) => (
-  <div className="ml-auto col-span-2">
-    <button
-      type="button"
-      onClick={onClick}
-      className="relative z-20 flex justify-end gap-0 md:gap-2"
-    >
-      {children}
-    </button>
+  <div className="ml-auto col-span-2 flex items-start justify-end gap-2">
+    {buttons.map(({ title, onClick, icon }) =>
+      !title ? null : (
+        <button
+          key={title}
+          type="button"
+          title={title}
+          aria-label={title}
+          onClick={onClick}
+          className="relative z-20 flex justify-end gap-0 md:gap-2"
+        >
+          {icon}
+        </button>
+      ),
+    )}
   </div>
 );
 
@@ -96,6 +108,12 @@ export const LandCounterStyle = ({
 }) => (
   <span className={`badge badge-sm py-2 md:badge-lg ${className} flex gap-1`}>
     {children}
+  </span>
+);
+
+export const ExportButton = () => (
+  <span className="btn btn-circle btn-sm btn-outline">
+    <ExportIcon className="w-4" />
   </span>
 );
 

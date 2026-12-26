@@ -35,6 +35,7 @@ type Props = {
   onClick?: (id: string, event: MouseEvent) => void;
   onBgdClick?: MouseEventHandler;
   onLandClick?: MouseEventHandler;
+  onExportClick?: MouseEventHandler;
   selectedId?: string;
   highlightId?: string;
   cardOptions: CardOptions;
@@ -55,6 +56,7 @@ export default function CardContainer({
   onCardLoad,
   onBgdClick,
   onLandClick,
+  onExportClick,
   selectedId,
   highlightId,
   cardOptions,
@@ -71,6 +73,7 @@ export default function CardContainer({
           count={count}
           lands={lands}
           onLandClick={onLandClick}
+          onExportClick={onExportClick}
           prefix={name && `${name} – `}
           suffix={type === TabLabels.pack && round && ` ${round}`}
         >

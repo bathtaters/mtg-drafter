@@ -19,6 +19,8 @@ export const storageDefaults = Object.freeze({
     rotoHideTaken: true,
     rotoPoolView: "list",
     rotoQueueOpen: true,
+    exportFormat: "text",
+    exportNoBasics: false,
   }),
   shareGame = {
     title: "Mtg Drafter",

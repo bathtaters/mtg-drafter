@@ -61,7 +61,7 @@ export const NoGames = () => (
 export const roundCounter = (
   status?: GameStatus,
   game?: Game | PartialGame,
-  isNotJoined = false
+  isNotJoined = false,
 ) =>
   isNotJoined || !status || !game || !("round" in game)
     ? "Waiting Room"
@@ -103,7 +103,7 @@ export const cardCounter = (count?: number, lands?: BoardLands) =>
 
 export const pickInfoText = (
   { name, pick, pack }: PickInfo[string],
-  isDeck: boolean
+  isDeck: boolean,
 ) => {
   const packPick = !isDeck
     ? pick
@@ -124,6 +124,19 @@ export const pickInfoText = (
   ) : (
     packPick
   );
+};
+
+export const copyDeckMessage: Record<string, ToastAlert> = {
+  copy: { message: "Deck copied to clipboard", theme: "info" },
+  error: { message: "Copy failed", theme: "error" },
+  unavailable: { message: "Not available in this browser", theme: "error" },
+};
+
+export const excludeBasicsTip = "Does not exclude Snow basics or Wastes";
+
+export const exportFormatHint = {
+  text: "One card name per line, with your basic lands and a Sideboard section.",
+  arena: "Copy, then paste in Arena: Decks > Import.",
 };
 
 export const sharingMessage: Record<string, ToastAlert> = {
@@ -182,7 +195,7 @@ export const searchHelp: [string, string][] = [
   ['"draw a card"', "That exact phrase"],
   ["name:bolt  (or n:, title:)", "Card name only"],
   ["type:goblin  (or t:)", "Type line only"],
-  ['text:flying  (or o:, rules:)', "Rules text only"],
+  ["text:flying  (or o:, rules:)", "Rules text only"],
   ['o:"enters the"', "Combine a field with a phrase"],
 ];
 
@@ -240,7 +253,7 @@ export const formatLogAction = (
   action: LogAction,
   data: LogData,
   hostId: Game["hostId"],
-  gameData?: Partial<Game>
+  gameData?: Partial<Game>,
 ) => {
   // Log output: Player|Game <formatLogAction()> <data|card|none> <byHost>
 
@@ -276,7 +289,7 @@ export const formatLogAction = (
               ? `timer ${!val ? "disabled" : `set to "${timerText[+val]?.value || val}"`}`
               : key === "hostId"
                 ? "became host"
-                : /* Default: */ `${key} changed to "${val}"`
+                : /* Default: */ `${key} changed to "${val}"`,
           )
           .join(", ") || "settings saved (Nothing changed)"
       } `;

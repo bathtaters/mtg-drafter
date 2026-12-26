@@ -18,6 +18,7 @@ type Props = RotoArgs & {
   error?: string | false;
   clickRoundBtn?: () => void;
   onLandClick?: MouseEventHandler;
+  onExportClick?: MouseEventHandler;
   clickReload?: () => void;
 };
 
@@ -28,6 +29,7 @@ export default function RotoLayout({
   error,
   clickRoundBtn,
   onLandClick,
+  onExportClick,
   clickReload,
   ...args
 }: Props) {
@@ -92,6 +94,7 @@ export default function RotoLayout({
             notify={notify}
             clickRoundBtn={clickRoundBtn}
             onLandClick={onLandClick}
+            onExportClick={onExportClick}
             clickReload={clickReload}
           />
         </Loader>

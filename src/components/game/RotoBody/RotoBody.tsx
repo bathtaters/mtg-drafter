@@ -22,6 +22,7 @@ type Props = Pick<RotoArgs, "game" | "player" | "players" | "picks" | "queue" | 
   roto: RotoController;
   clickRoundBtn?: () => void;
   onLandClick?: MouseEventHandler;
+  onExportClick?: MouseEventHandler;
   clickReload?: () => void;
 };
 
@@ -29,6 +30,7 @@ export default function RotoBody({
   roto,
   clickRoundBtn,
   onLandClick,
+  onExportClick,
   clickReload,
   ...props
 }: Props) {
@@ -93,6 +95,7 @@ export default function RotoBody({
           cardOptions={cardOptions}
           onClick={roto.clickBoardCard(deckBoard)}
           onLandClick={onLandClick}
+          onExportClick={onExportClick}
         />
       )}
 

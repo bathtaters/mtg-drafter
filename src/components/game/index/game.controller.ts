@@ -1,7 +1,6 @@
 import { type PlayerFull, type ServerProps, PlayerStatus } from "types/game";
 import { useState } from "react";
 import { useGameEmitters } from "./services/socket.controller";
-import downloadDeck from "./services/downloadDeck.controller";
 import { enableDropping } from "assets/constants";
 import useBasicGameController from "./basic.controller";
 
@@ -9,6 +8,7 @@ export default function useGameController(props: ServerProps) {
   const [landModal, setLandModal] = useState(false);
   const [hostModal, setHostModal] = useState(false);
   const [logModal, setLogModal] = useState(false);
+  const [exportModal, setExportModal] = useState(false);
 
   const local = useBasicGameController(props, hostModal, setHostModal);
 
@@ -45,12 +45,9 @@ export default function useGameController(props: ServerProps) {
     banSession,
   } = useGameEmitters(local, local.newError);
 
+  const toggleExportModal = () => setExportModal((o) => !o);
   const saveDeck =
-    !local.player?.cards || !local.game
-      ? undefined
-      : () => {
-          downloadDeck(local as Parameters<typeof downloadDeck>["0"]);
-        };
+    !local.player?.cards || !local.game ? undefined : toggleExportModal;
 
   const dropPlayer =
     !enableDropping || !local.player
@@ -82,6 +79,7 @@ export default function useGameController(props: ServerProps) {
     landModal,
     hostModal,
     logModal,
+    exportModal,
     saveDeck,
     dropPlayer,
     toggleLandModal,

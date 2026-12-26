@@ -4,6 +4,7 @@ import {
   CardCounter,
   ContainerHeaderStyle,
   ContainerLabelStyle,
+  ExportButton,
   LandButton,
   LandContainerStyle,
   LandCounterStyle,
@@ -45,6 +46,7 @@ export default function ContainerHeader({
   children,
   lands,
   onLandClick,
+  onExportClick,
 }: {
   label: TabLabels | "select";
   prefix?: ReactNode;
@@ -53,6 +55,7 @@ export default function ContainerHeader({
   children?: ReactNode;
   lands?: BoardLands;
   onLandClick?: MouseEventHandler;
+  onExportClick?: MouseEventHandler;
 }) {
   return (
     <ContainerHeaderStyle>
@@ -64,17 +67,30 @@ export default function ContainerHeader({
         {label !== "select" && <CardCounter text={cardCounter(count, lands)} />}
       </ContainerLabelStyle>
       {children}
-      <LandContainerStyle onClick={onLandClick}>
-        {!lands ? (
-          ""
-        ) : !getObjectSum(lands) ? (
-          <LandButton />
-        ) : (
-          colorOrder.map((c) => (
-            <LandCounter key={c} color={c} count={lands[c]} />
-          ))
-        )}
-      </LandContainerStyle>
+      <LandContainerStyle
+        buttons={[
+          !onExportClick
+            ? {}
+            : {
+                title: "Export deck",
+                onClick: onExportClick,
+                icon: <ExportButton />,
+              },
+          !lands
+            ? {}
+            : {
+                title: "Set lands",
+                onClick: onLandClick,
+                icon: !getObjectSum(lands) ? (
+                  <LandButton />
+                ) : (
+                  colorOrder.map((c) => (
+                    <LandCounter key={c} color={c} count={lands[c]} />
+                  ))
+                ),
+              },
+        ]}
+      />
     </ContainerHeaderStyle>
   );
 }

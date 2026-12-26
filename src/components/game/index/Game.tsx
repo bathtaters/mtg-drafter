@@ -1,4 +1,10 @@
-import type { Game, ServerProps, BasicLands, PartialGame } from "types/game";
+import type {
+  Game,
+  ServerProps,
+  BasicLands,
+  PartialGame,
+  PlayerFull,
+} from "types/game";
 import GameHeader from "components/game/GameHeader/GameHeader";
 import PlayerJoin from "components/game/PlayerJoin/PlayerJoin";
 import GameBody from "components/game/GameBody/GameBody";
@@ -6,6 +12,7 @@ import RotoLayout from "components/game/RotoBody/RotoLayout";
 import WatchBody from "../WatchBody/WatchBody";
 import PlayerSidebar from "../PlayerSidebar/PlayerSidebar";
 import LandsModal from "components/game/LandsModal/LandsModal";
+import ExportModal from "components/game/ExportModal/ExportModal";
 import HostModal from "components/game/HostModal/HostModal";
 import GameLogModal from "components/game/GameLog/GameLogModal";
 import Overlay from "components/base/common/Overlay";
@@ -40,6 +47,7 @@ export default function Game(props: ServerProps) {
     landModal,
     hostModal,
     logModal,
+    exportModal,
     holding,
     canAdvance,
     pack,
@@ -130,6 +138,7 @@ export default function Game(props: ServerProps) {
             error={props.error || (isBanned && banMsg)}
             clickRoundBtn={canAdvance ? () => nextRound() : undefined}
             onLandClick={toggleLandModal}
+            onExportClick={saveDeck}
             clickReload={reload}
           />
         ) : (
@@ -171,6 +180,7 @@ export default function Game(props: ServerProps) {
                     swapCard={swapCard}
                     clickRoundBtn={canAdvance ? () => nextRound() : undefined}
                     onLandClick={toggleLandModal}
+                    onExportClick={saveDeck}
                     clickReload={reload}
                     onPackView={onPackView}
                     onPackLoad={startTimer}
@@ -254,6 +264,16 @@ export default function Game(props: ServerProps) {
           basics={player?.basics as BasicLands}
           onSubmit={setLands}
           cards={player?.cards}
+          notify={newToast}
+        />
+      )}
+
+      {!!saveDeck && (
+        <ExportModal
+          isOpen={exportModal}
+          setOpen={saveDeck}
+          game={game as Game}
+          player={player as PlayerFull}
           notify={newToast}
         />
       )}

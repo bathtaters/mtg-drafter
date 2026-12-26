@@ -12,14 +12,14 @@ export const canShare = () =>
     ? false
     : Boolean(window.navigator.share || window.navigator.clipboard?.writeText);
 
-/** Copy a table-like payload: spreadsheets read the HTML, text editors the plain text */
+/** Copy text, optionally with an HTML version: spreadsheets read the HTML, text editors the plain text */
 export async function copyRichText(
   text: string,
-  html: string
+  html?: string,
 ): Promise<"copy" | "error" | "unavailable"> {
   const clipboard = window.navigator.clipboard;
   try {
-    if (clipboard?.write && typeof ClipboardItem !== "undefined")
+    if (html && clipboard?.write && typeof ClipboardItem !== "undefined")
       // (Built synchronously, so Safari still counts it as part of the click)
       await clipboard.write([
         new ClipboardItem({
@@ -38,7 +38,7 @@ export async function copyRichText(
 export default async function browserShare(
   text: string,
   url: string,
-  title: string
+  title: string,
 ): Promise<ShareResult> {
   if (
     window.navigator.share &&
