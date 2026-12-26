@@ -9,11 +9,15 @@ import EyeIcon from "components/svgs/EyeIcon";
 export const TurnStripStyle = ({
   title,
   detail,
+  className = "",
 }: {
   title: ReactNode;
   detail?: ReactNode;
+  className?: string;
 }) => (
-  <div className="w-full max-w-6xl m-auto mb-6 px-4 py-3 rounded-lg shadow-sm shadow-black text-left bg-base-300 text-base-content">
+  <div
+    className={`w-full max-w-6xl m-auto mb-6 px-4 py-3 rounded-lg shadow-sm shadow-black text-left bg-base-300 text-base-content ${className}`}
+  >
     <div className="font-serif text-xl md:text-2xl">{title}</div>
     {detail && <div className="text-sm opacity-80">{detail}</div>}
   </div>

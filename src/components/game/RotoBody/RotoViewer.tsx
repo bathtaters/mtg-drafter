@@ -6,6 +6,7 @@ import ContainerTabs from "../GameBody/ContainerTabs";
 import { TimerStyle } from "../GameBody/GameBodyStyles";
 import PoolBrowser from "./Pool/PoolBrowser";
 import DraftBoard from "./Board/DraftBoard";
+import PickBar from "./PickBar/PickBar";
 import { TurnStripStyle } from "./RotoBodyStyles";
 import usePoolBoard from "./pool.controller";
 import { getTurnSummary } from "./turn.utils";
@@ -34,7 +35,17 @@ export default function RotoViewer({ cardOptions, ...props }: Props) {
         selectTab={selectTab}
         badges={{ [RotoTabs.pool]: String(roto.unclaimedCount) }}
       />
+      <PickBar
+        players={props.players}
+        picks={props.picks}
+        cards={roto.poolById}
+        roundCount={props.game.roundCount}
+        state={roto.state}
+        cardOptions={cardOptions}
+        className="hidden md:block mb-6 flex-shrink-0"
+      />
       <TurnStripStyle
+        className="md:hidden"
         {...getTurnSummary(
           roto.state,
           props.game.roundCount,
