@@ -100,15 +100,14 @@ export default function RotoLayout({
     </>
   );
 
-  // Once the host ends the draft there's nothing left to queue
-  return ended ? (
-    page
-  ) : (
+  return (
     <QueueDrawer
       isOpen={queueOpen}
       setOpen={setQueueOpen}
       count={queue.length}
       panel={panel}
+      // (Once the host ends the draft there's nothing left to queue)
+      disabled={ended}
     >
       {page}
     </QueueDrawer>

@@ -13,6 +13,8 @@ type Props = {
   count: number;
   /** The queue itself */
   panel: ReactNode;
+  /** No queue to show (the draft is over): same page, no drawer */
+  disabled?: boolean;
   children?: ReactNode;
 };
 
@@ -23,14 +25,16 @@ export default function QueueDrawer({
   setOpen,
   count,
   panel,
+  disabled,
   children,
 }: Props) {
   return (
     <SidebarDrawerStyle
       side="start"
-      isOpen={isOpen}
+      isOpen={isOpen && !disabled}
       overlayClick={() => setOpen(false)}
       sidebarContent={
+        !disabled && (
         <SidebarContainer
           side="start"
           isOpen={isOpen}
@@ -50,6 +54,7 @@ export default function QueueDrawer({
             {panel}
           </div>
         </SidebarContainer>
+        )
       }
     >
       {children}

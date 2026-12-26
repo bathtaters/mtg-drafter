@@ -1,6 +1,6 @@
 import type { BasicPlayer, CardOptions, GameCardFull } from "types/game";
 import type { RotoPick, RotoState } from "types/roto";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getBgdColor } from "../../Card/RenderedCard/card.services";
 import { PickCellStyle } from "../Board/BoardStyles";
 import AnchoredPreview from "../Board/AnchoredPreview";
@@ -36,6 +36,8 @@ export default function PickBar({
     [players, picks, roundCount],
   );
   const currentN = getCurrentPick(state);
+  // (The stream slides when a pick lands, which can leave the mouse's tile behind)
+  useEffect(() => setPeek(undefined), [picks]);
 
   return (
     <TrackStyle className={className}>

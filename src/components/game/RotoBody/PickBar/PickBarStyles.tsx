@@ -13,7 +13,8 @@ export const TrackStyle = ({
   </div>
 );
 
-/** The picks in one row, slid so `offset` rem from its left edge is the middle of the bar */
+/** The picks in one row, slid so `offset` rem from its left edge is the middle of the bar
+ *  (it starts at the bar's middle: a % in `translate` would be of the row's own width) */
 export const TrackInner = ({
   offset,
   children,
@@ -22,11 +23,11 @@ export const TrackInner = ({
   children: ReactNode;
 }) => (
   <div
-    className="absolute top-0 left-0 h-full flex items-stretch transition-transform duration-700 motion-reduce:transition-none"
+    className="absolute top-0 left-1/2 h-full flex items-stretch transition-transform duration-700 motion-reduce:transition-none"
     style={
       {
         gap: `${GAP_REM}rem`,
-        transform: `translateX(calc(50% - ${offset}rem))`,
+        transform: `translateX(-${offset}rem)`,
       } as CSSProperties
     }
   >
