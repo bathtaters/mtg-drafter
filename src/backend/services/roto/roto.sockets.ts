@@ -257,14 +257,17 @@ export default function addRotoListeners(
       n = pickNumber.parse(n);
       await assertHost(io, gameId, currentSessionId);
 
-      const game = await getRotoSnapshot({ id: gameId });
-      if (!game?.current) throw new RotoError("Nobody is on the clock");
+      // (Queued with the other picks, see rotoPick)
+      const result = await serialized(`pick:${gameId}`, async () => {
+        const game = await getRotoSnapshot({ id: gameId });
+        if (!game?.current) throw new RotoError("Nobody is on the clock");
 
-      const result = await autoPickFor(game.current.id, {
-        sessionId: currentSessionId,
-        hostId: currentSessionId,
-        ignorePause: true,
-        n,
+        return autoPickFor(game.current.id, {
+          sessionId: currentSessionId,
+          hostId: currentSessionId,
+          ignorePause: true,
+          n,
+        });
       });
       if (typeof result === "object") broadcastClaim(io, result, "auto");
       await continueDraft(io, gameId);
