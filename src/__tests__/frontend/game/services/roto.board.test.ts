@@ -8,6 +8,14 @@ import {
   buildBoard,
   getPlayerPickList,
 } from "components/game/RotoBody/Board/board.utils";
+import {
+  GAP_REM,
+  ROUND_REM,
+  TILE_REM,
+  getCurrentPick,
+  getPickStream,
+  getTrackOffset,
+} from "components/game/RotoBody/PickBar/pickBar.utils";
 
 const card = (over: Record<string, any> = {}) => ({
   name: "Lightning Bolt",
@@ -322,5 +330,58 @@ describe("attribute filters", () => {
     expect(faces({ colors: ["B"] })).toBe(1);
     expect(faces({ colors: ["U", "B"], colorsAll: true })).toBe(1);
     expect(faces({ colors: ["U"], colorsOnly: true })).toBe(0);
+  });
+});
+
+describe("getPickStream", () => {
+  const seats = [{ id: "a" }, { id: "b" }, { id: "c" }];
+
+  it("puts a round marker before each round's picks, in pick order", () => {
+    const stream = getPickStream(seats, [], 2);
+    expect(stream.map((i) => (i.type === "round" ? `R${i.round}` : i.n))).toEqual(
+      ["R1", 1, 2, 3, "R2", 4, 5, 6],
+    );
+  });
+
+  it("runs even rounds back through the seats", () => {
+    const picks = getPickStream(seats, [], 2).flatMap((i) =>
+      i.type === "pick" ? [i.playerId] : [],
+    );
+    expect(picks).toEqual(["a", "b", "c", "c", "b", "a"]);
+  });
+
+  it("attaches the pick once it has been made", () => {
+    const made = { cardId: "x", playerId: "a", n: 1 };
+    const [, first, second] = getPickStream(seats, [made], 1);
+    expect(first.type === "pick" && first.pick).toBe(made);
+    expect(second.type === "pick" && second.pick).toBeUndefined();
+  });
+});
+
+describe("getTrackOffset", () => {
+  const items = getPickStream([{ id: "a" }, { id: "b" }], [], 2); // R1, 1, 2, R2, 3, 4
+
+  it("centres the first tile after its round marker", () => {
+    expect(getTrackOffset(items, 1)).toBeCloseTo(
+      ROUND_REM + GAP_REM + TILE_REM / 2,
+    );
+  });
+
+  it("counts earlier tiles, markers and gaps", () => {
+    expect(getTrackOffset(items, 3)).toBeCloseTo(
+      ROUND_REM + GAP_REM + 2 * (TILE_REM + GAP_REM) + ROUND_REM + GAP_REM + TILE_REM / 2,
+    );
+  });
+
+  it("stays on the last tile once the draft is past its end", () => {
+    expect(getTrackOffset(items, 99)).toBeCloseTo(getTrackOffset(items, 4));
+  });
+});
+
+describe("getCurrentPick", () => {
+  const state = { picksMade: 2, picksTotal: 6 } as any;
+  it("is the pick on the clock, or the last one when over", () => {
+    expect(getCurrentPick({ ...state, ended: false })).toBe(3);
+    expect(getCurrentPick({ ...state, ended: true })).toBe(6);
   });
 });

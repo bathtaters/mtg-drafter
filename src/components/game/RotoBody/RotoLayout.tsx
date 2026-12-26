@@ -6,6 +6,7 @@ import Loader from "components/base/Loader";
 import { BodyWrapperStyle } from "components/base/styles/AppStyles";
 import { useLocalStorage } from "components/base/libs/storage";
 import RotoBody from "./RotoBody";
+import PickBar from "./PickBar/PickBar";
 import QueueDrawer from "./Queue/QueueDrawer";
 import QueuePanel from "./Queue/QueuePanel";
 import useRotoController, { type RotoArgs } from "./roto.controller";
@@ -63,7 +64,21 @@ export default function RotoLayout({
 
   const page = (
     <>
-      <GameHeader {...headerProps} />
+      <GameHeader
+        {...headerProps}
+        seats={
+          <PickBar
+            players={players}
+            picks={args.picks}
+            cards={roto.poolById}
+            roundCount={game.roundCount}
+            state={roto.state}
+            selfId={player.id}
+            cardOptions={roto.cardOptions}
+            className="hidden md:block"
+          />
+        }
+      />
       <BodyWrapperStyle>
         <Loader data={game || 404} message={error}>
           <RotoBody

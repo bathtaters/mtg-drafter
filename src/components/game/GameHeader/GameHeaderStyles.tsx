@@ -161,17 +161,3 @@ export const PlayerSeperator = ({
     {bothWays ? "↔" : passRight === undefined ? alt : passRight ? "→" : "←"}
   </div>
 );
-
-/** Rotisserie: a small caption above a header seat ("On the clock", "Next") */
-export const SeatLabel = ({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) => (
-  <div className="flex-grow hidden sm:flex flex-col gap-1">
-    <span className="text-xs uppercase tracking-wide opacity-70">{label}</span>
-    {children}
-  </div>
-);

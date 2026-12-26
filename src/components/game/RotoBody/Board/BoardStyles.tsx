@@ -1,4 +1,4 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import type { HTMLAttributes, MouseEventHandler, ReactNode } from "react";
 import { CardsWrapper } from "../../CardContainer/CardContainerStyles";
 
 export const BoardScroller = ({ children }: { children: ReactNode }) => (
@@ -34,12 +34,38 @@ export const SeatHeader = ({
   </th>
 );
 
-export const BoardCellStyle = ({
+/** A pick's box: its card's colour once made, dashed until then */
+export const PickCellStyle = ({
   bgdClass,
   isCurrent,
   isMine,
-  title,
+  className = "",
   children,
+  ...props
+}: {
+  bgdClass?: string;
+  isCurrent?: boolean;
+  isMine?: boolean;
+  className?: string;
+  children: ReactNode;
+} & Omit<HTMLAttributes<HTMLDivElement>, "className">) => (
+  <div
+    {...props}
+    className={`rounded px-1.5 py-1 min-h-10 text-xs md:text-sm leading-tight ${
+      bgdClass
+        ? `${bgdClass} text-ms`
+        : "border border-dashed border-base-content/20"
+    } ${isCurrent ? "ring-2 ring-secondary animate-pulse" : ""} ${
+      isMine && !bgdClass ? "bg-primary/10" : ""
+    } ${className}`}
+  >
+    {children}
+  </div>
+);
+
+export const BoardCellStyle = ({
+  title,
+  ...props
 }: {
   bgdClass?: string;
   isCurrent?: boolean;
@@ -48,17 +74,7 @@ export const BoardCellStyle = ({
   children: ReactNode;
 }) => (
   <td title={title} className="align-top p-1">
-    <div
-      className={`rounded px-1.5 py-1 min-h-10 text-xs md:text-sm leading-tight ${
-        bgdClass
-          ? `${bgdClass} text-ms`
-          : "border border-dashed border-base-content/20"
-      } ${isCurrent ? "ring-2 ring-secondary animate-pulse" : ""} ${
-        isMine && !bgdClass ? "bg-primary/10" : ""
-      }`}
-    >
-      {children}
-    </div>
+    <PickCellStyle {...props} />
   </td>
 );
 

@@ -1,16 +1,21 @@
-import type { GameProps } from "types/game";
+import type { ReactNode } from "react";
+import type { GameProps, GameStatus } from "types/game";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import GameHeaderBase from "./GameHeaderBase";
 import GameMenu from "./GameMenu";
-import RotoHeaderSeats, { HeaderPlayerContainer } from "./RotoHeaderSeats";
-import { PlayerContainerFull } from "../PlayerContainers/PlayerContainers";
+import {
+  PlayerContainerFull,
+  PlayerContainerSmall,
+} from "../PlayerContainers/PlayerContainers";
 import {
   RoundCounter,
   LowerContainer,
   PlayerSeperator,
 } from "./GameHeaderStyles";
+import { getPlayerColor } from "../PlayerSidebar/playersidebar.controller";
 import useGameHeader from "./header.controller";
 import { roundCounter } from "assets/strings";
+import { BOT } from "assets/constants";
 
 export type Props = {
   game?: GameProps["options"];
@@ -26,6 +31,8 @@ export type Props = {
   openLands?: () => void;
   openHost?: () => void;
   renamePlayer: (name: string) => void;
+  /** Rotisserie: the picks, shown beside your card */
+  seats?: ReactNode;
 };
 
 export default function GameHeader({
@@ -38,6 +45,7 @@ export default function GameHeader({
   isConnected,
   notify,
   renamePlayer,
+  seats,
   ...menuProps
 }: Props) {
   const {
@@ -66,7 +74,6 @@ export default function GameHeader({
     packSize,
     playerIdx,
     opp: indexes?.opp,
-    rotoStats,
   };
 
   return (
@@ -109,11 +116,17 @@ export default function GameHeader({
             renamePlayer={renamePlayer}
             hideStats={hideStats}
             rotoStats={rotoStats?.[playerIdx]}
-            className={players.length > 1 ? "sm:flex-grow" : "min-w-96"}
+            className={
+              roto
+                ? "flex-grow md:flex-grow-0 md:w-80 md:shrink-0"
+                : players.length > 1
+                  ? "sm:flex-grow"
+                  : "min-w-96"
+            }
           />
 
           {roto ? (
-            <RotoHeaderSeats roto={roto} {...playerProps} />
+            seats
           ) : (
             <>
               {indexes.next != null && (
@@ -144,3 +157,39 @@ export default function GameHeader({
     </GameHeaderBase>
   );
 }
+
+const HeaderPlayerContainer = ({
+  game,
+  players,
+  gameStatus,
+  holding,
+  packSize,
+  playerIdx,
+  opp,
+  idx,
+  isOpp,
+}: PlayerContainerProps) =>
+  idx != null && (
+    <PlayerContainerSmall
+      player={players[idx]}
+      isHost={"hostId" in game ? game.hostId === players[idx].sessionId : false}
+      color={getPlayerColor(idx, playerIdx, opp, game)}
+      isBot={players[idx].sessionId === BOT}
+      holding={holding[idx]}
+      packSize={packSize}
+      hideStats={gameStatus === "end" || gameStatus === "start"}
+      className={`flex-grow hidden ${isOpp ? "lg:grid" : "sm:grid"}`}
+    />
+  );
+
+type PlayerContainerProps = {
+  game: NonNullable<Props["game"]>;
+  players: Props["players"];
+  gameStatus?: GameStatus;
+  holding: number[];
+  packSize: number;
+  playerIdx: number;
+  opp?: number;
+  idx?: number;
+  isOpp?: boolean;
+};

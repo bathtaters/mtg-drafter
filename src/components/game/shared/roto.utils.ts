@@ -36,12 +36,6 @@ const getSeatAtPick = (pickIndex: number, seatCount: number) => {
   return isAscending(round) ? position : seatCount - 1 - position;
 };
 
-/** Seat that picks after the one on the clock, or -1 if there isn't one. */
-export const getUpNextIdx = (state: RotoState, seatCount: number): number =>
-  !state.started || state.ended || state.picksMade + 1 >= state.picksTotal
-    ? -1
-    : getSeatAtPick(state.picksMade + 1, seatCount);
-
 /** Seats in snake order for one full lap (A B C D D C B A), and the position
  *  in that lap that's on the clock (-1 if nobody is). */
 export const getSnakeOrder = (state: RotoState, seatCount: number) => ({

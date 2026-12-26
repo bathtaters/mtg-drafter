@@ -11,7 +11,6 @@ import {
   claimForSelf,
   claimInPicks,
   toClientDeadline,
-  getUpNextIdx,
   reorderPlayers,
   getRotoSeatStats,
   getSnakeOrder,
@@ -276,28 +275,6 @@ describe("claim helpers", () => {
     expect(toClientDeadline(10_000, 4_000, 100)).toBe(6_100);
     expect(toClientDeadline(null, 4_000, 100)).toBeUndefined();
     expect(toClientDeadline(10_000, undefined, 100)).toBeUndefined();
-  });
-});
-
-describe("getUpNextIdx", () => {
-  const next = (made: number, seats = 4, rounds = 3) =>
-    getUpNextIdx(
-      getRotoState(playersAfter(seats, made), game(1, rounds)),
-      seats,
-    );
-
-  it("is the seat after the one on the clock", () => {
-    expect(next(0)).toBe(1);
-    expect(next(2)).toBe(3);
-  });
-  it("sees the repeat pick at a snake turn", () => {
-    expect(next(3)).toBe(3); // seat 3 picks twice in a row
-    expect(next(4)).toBe(2);
-  });
-  it("is -1 on the final pick, before the start and after the end", () => {
-    expect(next(11)).toBe(-1);
-    expect(next(12)).toBe(-1);
-    expect(getUpNextIdx(getRotoState([{ pick: 0 }], game(0)), 1)).toBe(-1);
   });
 });
 
