@@ -34,11 +34,12 @@ export const SeatHeader = ({
     onClick={onClick}
     className={`min-w-28 max-w-40 truncate cursor-pointer select-none ${
       isCurrent ? "text-secondary" : ""
-    } ${isSelected ? "underline" : ""}`}
+    }`}
     title={isCurrent ? "On the clock" : undefined}
   >
     <span className="inline-flex items-center gap-1 max-w-full">
-      <span className="truncate">
+      {/* (The underline goes on the name: it doesn't reach inside inline-flex) */}
+      <span className={`truncate ${isSelected ? "underline" : ""}`}>
         {name}
         {isMine && " (you)"}
       </span>
