@@ -194,12 +194,3 @@ describe("setQueue emitter", () => {
     expect(local.setQueue).not.toHaveBeenCalled();
   });
 });
-
-describe("pool selection", () => {
-  it.todo("keeps the preview on the selected card until the background or Esc releases it");
-  it.todo("double-click picks on your turn and toggles the queue otherwise");
-});
-
-describe("queue drawer", () => {
-  it.todo("remembers open/closed, and starts closed on narrow screens");
-});

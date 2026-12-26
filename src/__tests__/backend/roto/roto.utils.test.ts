@@ -54,7 +54,3 @@ describe("normalizeSlots", () => {
     expect(normalizeSlots(slots)).toEqual(slots);
   });
 });
-
-describe("autoPickFor", () => {
-  it.todo("turns autopick off and clears the queue when every queued card is gone");
-});
