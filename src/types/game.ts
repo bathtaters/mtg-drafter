@@ -14,7 +14,13 @@ import type {
 } from "@prisma/client";
 import type { SortKey } from "components/base/services/cardSort.services";
 import type { Layout } from "./scryfall";
-import type { ClaimUpdate, QueueSlot, RotoClock, RotoPick } from "./roto";
+import type {
+  AutopickOffReason,
+  ClaimUpdate,
+  QueueSlot,
+  RotoClock,
+  RotoPick,
+} from "./roto";
 
 // -- ENUMs -- \\
 
@@ -212,7 +218,7 @@ export namespace Local {
   export type SetAutopick = (
     playerId: Player["id"],
     enabled: boolean,
-    reason?: "queueEmpty"
+    reason?: AutopickOffReason
   ) => void;
   export type NextRound = (round: Game["round"]) => void;
   export type PauseGame = (pauseTime?: Game["pause"]) => void;

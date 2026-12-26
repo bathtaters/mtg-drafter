@@ -10,7 +10,7 @@ import {
 import { getName, getLastBan } from "backend/utils/game/player.utils";
 import { BOT } from "assets/constants";
 
-const fullPlayer /* Prisma.PlayerInclude */ = {
+export const fullPlayer /* Prisma.PlayerInclude */ = {
   cards: {
     include: { card: { include: { otherFaces: { include: { card: true } } } } },
   },

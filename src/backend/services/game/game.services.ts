@@ -279,6 +279,12 @@ export async function gameExists(gameUrl: string | string[] | undefined) {
   return !!gameExists;
 }
 
+/** Draft type of a game (undefined = no such game). */
+export const getDraftType = (url: string) =>
+  prisma.game
+    .findUnique({ where: { url }, select: { type: true } })
+    .then((game) => game?.type);
+
 export const checkBan = (gameId: Game["id"], sessionId: Player["sessionId"]) =>
   prisma.ban
     .count({

@@ -54,6 +54,9 @@ export type RotoClockState = { playerId: string | null; at?: number };
 /** Whose pick clock is running and when it ends (server clock, ms). */
 export type RotoClock = { playerId: string; timer: number };
 
+/** Why the server turned a player's autopick off. */
+export type AutopickOffReason = "queueEmpty";
+
 export enum RotoTabs {
   pool = "pool",
   queue = "queue",

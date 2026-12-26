@@ -13,7 +13,7 @@ import type {
   BanResponse,
 } from "types/game";
 import type { ViewEntryData } from "types/logs";
-import type { ClaimUpdate, QueueSlot } from "types/roto";
+import type { AutopickOffReason, ClaimUpdate, QueueSlot } from "types/roto";
 
 export interface GameServerToClient {
   updateGame: (options: LiveOptions) => void;
@@ -41,7 +41,7 @@ export interface GameServerToClient {
   updateAutopick: (
     playerId: Player["id"],
     enabled: boolean,
-    reason?: "queueEmpty",
+    reason?: AutopickOffReason,
   ) => void;
   errorMsg: (message: string) => void; // Custom error
   error: (message: string) => void; // Sockets error

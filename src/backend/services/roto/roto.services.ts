@@ -1,6 +1,12 @@
 import type { Game, GameCard, Player, Prisma } from "@prisma/client";
 import type { GameCardFull, PackFull, BasicPlayer } from "types/game";
-import type { ClaimUpdate, QueueSlot, RotoClock, RotoPick } from "types/roto";
+import type {
+  AutopickOffReason,
+  ClaimUpdate,
+  QueueSlot,
+  RotoClock,
+  RotoPick,
+} from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
 import { shuffle } from "backend/libs/random";
@@ -11,6 +17,7 @@ import {
   rotoLatePickSeconds,
 } from "assets/constants";
 import { adaptDbPlayer } from "backend/utils/game/game.utils";
+import { fullPlayer } from "backend/services/game/player.services";
 import {
   RotoError,
   assertRoto,
@@ -43,7 +50,7 @@ const GUESS_MARK = ":guess";
 
 /** Why `autoPickFor` didn't pick: the queue ran out (autopick switched itself
  *  off), or the player switched autopick off meanwhile */
-export type NoAutoPick = "queueEmpty" | "autopickOff";
+export type NoAutoPick = AutopickOffReason | "autopickOff";
 
 /** What a pick changed: the broadcast claim (minus its send time) + the game id. */
 export type RotoPickResult = Omit<ClaimUpdate, "now"> & {
@@ -56,11 +63,6 @@ export type RotoPickResult = Omit<ClaimUpdate, "now"> & {
  *  rejections (not your turn, card taken...) that go straight back to the user. */
 const rotoRetry = <T>(callback: () => Promise<T>) =>
   retry(callback, { ...retryDefaults, logRetry: undefined });
-
-export const getDraftType = (url: string) =>
-  prisma.game
-    .findUnique({ where: { url }, select: { type: true } })
-    .then((game) => game?.type);
 
 /** Timer length setting and pause time (ms) of a game. */
 export const getTimerSettings = (gameId: Game["id"]) =>
@@ -694,13 +696,7 @@ export async function getRotoPlayer(
 
   const player = await prisma.player.findUnique({
     where: { id: seat.id },
-    include: {
-      cards: {
-        include: {
-          card: { include: { otherFaces: { include: { card: true } } } },
-        },
-      },
-    },
+    include: fullPlayer,
   });
   if (!player) return { player: null, queue: undefined };
 

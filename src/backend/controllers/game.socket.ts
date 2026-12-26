@@ -5,7 +5,7 @@ import { debugSockets, MAX_GAME_CONN } from "assets/constants";
 import addGameListeners from "backend/services/game/game.sockets";
 import addPlayerListeners from "backend/services/game/player.sockets";
 import addRotoListeners from "backend/services/roto/roto.sockets";
-import { getDraftType } from "backend/services/roto/roto.services";
+import { getDraftType } from "backend/services/game/game.services";
 
 const GAME_NSP = /^\/game\/[^/]+$/;
 
