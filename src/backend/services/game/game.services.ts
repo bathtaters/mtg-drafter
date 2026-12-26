@@ -136,54 +136,62 @@ export async function nextRound(
 }
 
 export async function pauseGame(id: Game["id"], hostId: Player["sessionId"]) {
-  const game = await retry(() =>
-    prisma.$transaction([
-      prisma.game.update({
-        where: { id },
-        data: { pause: Date.now() },
-        select: { pause: true },
-      }),
-      prisma.logEntry.create({ data: { gameId: id, hostId, action: "pause" } }),
-    ]),
-  );
+  return retry(() =>
+    prisma.$transaction(async (tx) => {
+      const now = Date.now();
+      // Pause only if not paused
+      const { count } = await tx.game.updateMany({
+        where: { id, pause: null },
+        data: { pause: now },
+      });
+      if (!count) {
+        const { pause } = await tx.game.findUniqueOrThrow({
+          where: { id },
+          select: { pause: true },
+        });
+        return Number(pause ?? 0);
+      }
 
-  return Number(game[0].pause ?? 0);
+      await tx.logEntry.create({
+        data: { gameId: id, hostId, action: "pause" },
+      });
+      return now;
+    }),
+  );
 }
 
 export async function resumeGame(id: Game["id"], hostId: Player["sessionId"]) {
-  const game = await prisma.game.findFirstOrThrow({
-    where: { id },
-    select: { id: true, pause: true },
-  });
+  return retry(() =>
+    prisma.$transaction(async (tx) => {
+      const game = await tx.game.findUniqueOrThrow({
+        where: { id },
+        select: { id: true, pause: true },
+      });
+      if (game.pause == null) return null;
 
-  if (game.pause == null) {
-    console.error(`Attempting to resume game that is not paused: ${id}`);
-    return null;
-  }
+      const { count } = await tx.game.updateMany({
+        where: { id: game.id, pause: game.pause },
+        data: { pause: null },
+      });
+      if (!count) return null;
 
-  const increment = Date.now() - Number(game.pause);
-
-  await retry(() =>
-    prisma.$transaction([
-      prisma.player.updateMany({
+      // Incremement the timers only if the game was paused
+      const increment = Date.now() - Number(game.pause);
+      await tx.player.updateMany({
         where: { gameId: game.id },
         data: { timer: { increment } },
-      }),
-      prisma.game.update({
-        where: { id: game.id },
-        data: { pause: null },
-      }),
-      prisma.logEntry.create({
+      });
+      await tx.logEntry.create({
         data: {
           gameId: game.id,
           hostId,
           action: "pause",
           data: `${(increment / 1000).toFixed(1)}`,
         },
-      }),
-    ]),
+      });
+      return null;
+    }),
   );
-  return null;
 }
 
 export async function pickCard(
