@@ -24,9 +24,8 @@ import { isRoto } from "../shared/roto.utils";
 
 export type Props = Pick<
   BasicController,
-  "players" | "packs" | "newToast" | "onPackView"
+  "players" | "packs" | "newToast" | "onPackView" | "picks" | "clock"
 > &
-  Partial<Pick<BasicController, "picks" | "clock">> &
   LogWatchProps & {
     clickRoundBtn?: () => void;
     children?: ReactNode;
@@ -104,8 +103,8 @@ export default function WatchBody({
           game={props.game}
           players={props.players}
           packs={props.packs}
-          picks={props.picks ?? []}
-          clock={props.clock ?? null}
+          picks={props.picks}
+          clock={props.clock}
           cardOptions={cardOptions}
         />
       ) : selectedTab === WatcherTabs.cards ? (

@@ -13,7 +13,10 @@ type Props<Tabs extends string> = {
   tabClass?: Partial<Record<Tabs, string>>;
 };
 
-export const getTabBadges = (player?: PlayerFull, packCount?: number) =>
+export const getTabBadges = (
+  player?: Pick<PlayerFull, "cards" | "basics">,
+  packCount?: number
+) =>
   player && {
     pack: packCount?.toString(),
     main: cardCounter(

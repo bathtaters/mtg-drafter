@@ -1,5 +1,4 @@
 import type { MouseEventHandler } from "react";
-import type { PlayerFull } from "types/game";
 import { TabLabels } from "types/game";
 import { RotoTabs } from "types/roto";
 import { redTimerSeconds } from "assets/constants";
@@ -38,7 +37,7 @@ export default function RotoBody({
 
   const deckBoard = selectedTab === RotoTabs.main ? TabLabels.main : TabLabels.side;
   const badges = {
-    ...getTabBadges(player as PlayerFull),
+    ...getTabBadges(player),
     [RotoTabs.pool]: String(roto.unclaimedCount),
     [RotoTabs.queue]: props.queue.length
       ? String(props.queue.length)

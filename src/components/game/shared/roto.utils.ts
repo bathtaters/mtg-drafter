@@ -111,13 +111,12 @@ export function getPicksUntil(
 export const getRotoSeatStats = (
   players: Pick<BasicPlayer, "pick">[],
   game: Pick<Game, "round" | "roundCount">,
-): RotoSeatStats[] => {
-  const state = getRotoState(players, game);
-  return players.map(({ pick }, idx) => ({
+  state = getRotoState(players, game),
+): RotoSeatStats[] =>
+  players.map(({ pick }, idx) => ({
     drafted: Math.max(pick - 1, 0),
     upIn: getPicksUntil(state, idx, players.length, game.roundCount),
   }));
-};
 export type RotoSeatStats = { drafted: number; upIn: number };
 
 /** Every card of a queue slot in preference order: the pick, then its backups. */

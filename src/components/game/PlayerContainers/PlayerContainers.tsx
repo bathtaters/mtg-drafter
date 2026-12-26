@@ -9,11 +9,8 @@ import {
   FullStatsDivider,
   YourTurnStat,
 } from "./PlayerContainerElemStyles";
-import type { RotoSeatStats } from "../shared/roto.utils";
+import { type RotoSeatStats, isAutopicking } from "../shared/roto.utils";
 import { setupLimits } from "assets/constants";
-
-/** Picks until your turn: "now" when on the clock, "-" when there are no more */
-const upInText = (upIn: number) => (upIn < 0 ? undefined : upIn || "now");
 
 export const PlayerContainerSmall = ({
   player,
@@ -45,7 +42,7 @@ export const PlayerContainerSmall = ({
         <StatsStyle
           isMini={true}
           type="autopick"
-          count={isBot || player.autopick ? "On" : "Off"}
+          count={isAutopicking(player) ? "On" : "Off"}
         />
       </>
     ) : (
@@ -112,7 +109,10 @@ export const PlayerContainerFull = ({
               {rotoStats.upIn === 0 ? (
                 <YourTurnStat />
               ) : (
-                <StatsStyle type="upIn" count={upInText(rotoStats.upIn)} />
+                <StatsStyle
+                  type="upIn"
+                  count={rotoStats.upIn < 0 ? undefined : rotoStats.upIn}
+                />
               )}
             </>
           ) : (

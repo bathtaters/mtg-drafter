@@ -21,7 +21,7 @@ import CardIcon from "components/svgs/CardIcon";
 import HostIcon from "components/svgs/HostIcon";
 import UserIcon from "components/svgs/UserIcon";
 import WatcherIcon from "components/svgs/WatcherIcon";
-import { ALL_WATCHERS } from "./constants";
+import { ALL_WATCHERS, rotoTimerSeconds } from "./constants";
 
 export const uploadHelp =
   "Expects a .txt of card names. \nOne per line with no formatting.";
@@ -84,11 +84,15 @@ export const hostButtonLabel: { [label in GameStatus]?: string } & {
   packHide: "< Back",
 };
 
-export const hostPlayerTooltips: { [label in `set${"Host" | "Bot"}`]: string } =
-  {
-    setHost: "Make Host",
-    setBot: "Add Bot",
-  };
+export const hostPlayerTooltips: {
+  [label in `set${"Host" | "Bot"}` | `autopick${"Bot" | "On" | "Off"}`]: string;
+} = {
+  setHost: "Make Host",
+  setBot: "Add Bot",
+  autopickBot: "Bots always autopick",
+  autopickOn: "Autopick on",
+  autopickOff: "Autopick off",
+};
 
 export const cardCounter = (count?: number, lands?: BoardLands) =>
   typeof count !== "number" || (!count && !lands)
@@ -155,17 +159,22 @@ export const timerText: Record<"value" | "tooltip", string>[] = [
   { value: "Speed", tooltip: "Speed timer: 0:20 (15) -> 0:03 (1 card)" },
 ];
 
-// Rotisserie pick timer, same order as constants: rotoTimerSeconds
-export const rotoTimerText: Record<"value" | "tooltip", string>[] = [
-  { value: "Off", tooltip: "Off: No pick timer" },
-  { value: "30s", tooltip: "30 seconds per pick" },
-  { value: "1m", tooltip: "1 minute per pick" },
-  { value: "2m", tooltip: "2 minutes per pick" },
-  { value: "5m", tooltip: "5 minutes per pick" },
-  { value: "15m", tooltip: "15 minutes per pick" },
-  { value: "1hr", tooltip: "1 hour per pick" },
-  { value: "24hr", tooltip: "24 hours per pick" },
-];
+// Rotisserie pick timer labels, same order as constants: rotoTimerSeconds
+const timerUnits = [
+  [3600, "hr", "hour"],
+  [60, "m", "minute"],
+  [1, "s", "second"],
+] as const;
+export const rotoTimerText = rotoTimerSeconds.map((seconds) => {
+  if (!seconds) return { value: "Off", tooltip: "Off: No pick timer" };
+  const [size, short, long] =
+    timerUnits.find(([size]) => seconds % size === 0) ?? timerUnits[2];
+  const count = seconds / size;
+  return {
+    value: `${count}${short}`,
+    tooltip: `${count} ${long}${count === 1 ? "" : "s"} per pick`,
+  };
+});
 
 // Rotisserie pool search syntax (see pool.utils: parseSearch): [example, meaning]
 export const searchHelp: [string, string][] = [

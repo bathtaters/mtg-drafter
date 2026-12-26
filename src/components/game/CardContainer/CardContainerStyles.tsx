@@ -34,13 +34,11 @@ export const LoadingPack = ({
 export const CardContainerWrapper = ({
   title,
   isPrimary,
-  className = "",
   children,
   onClick,
 }: {
   title: ReactNode;
   isPrimary: boolean;
-  className?: string;
   children: ReactNode;
   onClick?: MouseEventHandler;
 }) => (
@@ -50,7 +48,7 @@ export const CardContainerWrapper = ({
       isPrimary
         ? "text-primary bg-primary-content/40"
         : "text-secondary bg-secondary-content/40"
-    } ${className}`}
+    }`}
   >
     <div className="min-h-16 p-4 text-left text-xl font-medium">{title}</div>
     <div className="px-4 pb-8">{children}</div>

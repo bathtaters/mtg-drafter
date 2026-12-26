@@ -126,49 +126,51 @@ export const TimerStyle = ({
   paused?: boolean;
   /** Rotisserie: who's on the clock when it isn't you (shown dimmed, no outline) */
   turnOf?: string;
-}) => (
-  <div
-    className={`fixed bottom-4 right-4 z-50 flex flex-col items-center p-2 rounded-box ${
-      turnOf != null
-        ? `bg-base-300 ${seconds < redTimerSeconds ? "text-error" : "text-base-content/70"}`
-        : seconds < redTimerSeconds
-          ? "bg-error text-error-content"
-          : "bg-secondary text-secondary-content"
-    } ${paused ? "animate-pulse-pause" : "opacity-80"} text-xs md:text-base`}
-  >
-    {turnOf == null && (
-      <ScreenOutline
-        className={`border-red-500 ${
-          seconds < redTimerSeconds && !paused
-            ? "border-opacity-80"
-            : "border-opacity-0"
-        }`}
-      />
-    )}
-
-    {turnOf != null ? (
-      <span className="flex items-center gap-1 max-w-32">
-        <UserIcon className="w-4 shrink-0 fill-current" />
-        <span className="truncate">{turnOf}</span>
-      </span>
-    ) : (
-      <TimerIcon className="w-5 fill-current" />
-    )}
-
-    <span className="countdown font-mono text-3xl md:text-5xl">
-      {formatTime(seconds).map((value, idx) =>
-        typeof value !== "number" ? (
-          <Fragment key={`${idx}${value}`}>{value}</Fragment>
-        ) : (
-          <span
-            key={`${idx}num`}
-            style={{ "--value": value } as CSSProperties}
-          />
-        )
+}) => {
+  const isLow = seconds < redTimerSeconds;
+  const isOthers = turnOf != null;
+  return (
+    <div
+      className={`fixed bottom-4 right-4 z-50 flex flex-col items-center p-2 rounded-box ${
+        isOthers
+          ? `bg-base-300 ${isLow ? "text-error" : "text-base-content/70"}`
+          : isLow
+            ? "bg-error text-error-content"
+            : "bg-secondary text-secondary-content"
+      } ${paused ? "animate-pulse-pause" : "opacity-80"} text-xs md:text-base`}
+    >
+      {!isOthers && (
+        <ScreenOutline
+          className={`border-red-500 ${
+            isLow && !paused ? "border-opacity-80" : "border-opacity-0"
+          }`}
+        />
       )}
-    </span>
-  </div>
-);
+
+      {isOthers ? (
+        <span className="flex items-center gap-1 max-w-32">
+          <UserIcon className="w-4 shrink-0 fill-current" />
+          <span className="truncate">{turnOf}</span>
+        </span>
+      ) : (
+        <TimerIcon className="w-5 fill-current" />
+      )}
+
+      <span className="countdown font-mono text-3xl md:text-5xl">
+        {formatTime(seconds).map((value, idx) =>
+          typeof value !== "number" ? (
+            <Fragment key={`${idx}${value}`}>{value}</Fragment>
+          ) : (
+            <span
+              key={`${idx}num`}
+              style={{ "--value": value } as CSSProperties}
+            />
+          )
+        )}
+      </span>
+    </div>
+  );
+};
 
 export const PickCardButton = ({
   disabled,
