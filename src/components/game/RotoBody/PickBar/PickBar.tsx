@@ -3,6 +3,7 @@ import type { RotoPick, RotoState } from "types/roto";
 import { useEffect, useMemo, useState } from "react";
 import { getBgdColor } from "../../Card/RenderedCard/card.services";
 import { PickCellStyle } from "../Board/BoardStyles";
+import StopwatchIcon from "components/svgs/StopwatchIcon";
 import AnchoredPreview from "../Board/AnchoredPreview";
 import { seatName } from "../../shared/roto.utils";
 import { RoundMarkerStyle, TileStyle, TrackInner, TrackStyle } from "./PickBarStyles";
@@ -52,8 +53,8 @@ export default function PickBar({
           return (
             <TileStyle key={item.n}>
               <PickCellStyle
-                className="h-full overflow-hidden text-left"
-                bgdClass={card ? getBgdColor(card.card) : undefined}
+                // (Made picks: solid outline, their colour only behind the card)
+                className={`h-full overflow-hidden text-left flex flex-col gap-1 ${card ? "!border-solid" : ""}`}
                 isCurrent={isCurrent}
                 isMine={item.playerId === selfId}
                 title={card ? `${seat}: ${card.card.name}` : `Pick #${item.n}: ${seat}`}
@@ -64,17 +65,26 @@ export default function PickBar({
                 }
                 onMouseLeave={() => setPeek(undefined)}
               >
-                <div className="truncate">
-                  <span className="opacity-50 mr-1">{`#${item.n}`}</span>
+                <div className="truncate text-[11px] md:text-xs opacity-80">
+                  <span className="opacity-60 mr-1">{`#${item.n}`}</span>
                   {seat}
                 </div>
-                <div className="line-clamp-2">
-                  {card
-                    ? card.card.faceName || card.card.name
-                    : isCurrent
-                      ? "On the clock"
-                      : ""}
-                </div>
+                {card ? (
+                  <div
+                    className={`flex-grow min-h-0 rounded px-1 py-0.5 text-ms ${getBgdColor(card.card)}`}
+                  >
+                    <span className="line-clamp-2">
+                      {card.card.faceName || card.card.name}
+                    </span>
+                  </div>
+                ) : (
+                  isCurrent && (
+                    <div className="flex items-center gap-1 italic opacity-70">
+                      <StopwatchIcon className="h-4 w-auto shrink-0 stroke-secondary" />
+                      On the clock
+                    </div>
+                  )
+                )}
               </PickCellStyle>
             </TileStyle>
           );
