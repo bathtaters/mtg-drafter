@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { getBgdColor } from "../../Card/RenderedCard/card.services";
 import { PickCellStyle } from "../Board/BoardStyles";
 import StopwatchIcon from "components/svgs/StopwatchIcon";
+import AutoIcon from "components/svgs/AutoIcon";
 import AnchoredPreview from "../Board/AnchoredPreview";
-import { seatName } from "../../shared/roto.utils";
+import { isAutopicking, seatName } from "../../shared/roto.utils";
 import { RoundMarkerStyle, TileStyle, TrackInner, TrackStyle } from "./PickBarStyles";
 import { getCurrentPick, getPickStream, getTrackOffset } from "./pickBar.utils";
 
@@ -49,7 +50,11 @@ export default function PickBar({
 
           const card = item.pick && cards.get(item.pick.cardId);
           const isCurrent = state.started && !state.ended && item.n === currentN;
-          const seat = seatName(players[item.seat]?.name, item.seat);
+          const player = players[item.seat];
+          const seat = seatName(player?.name, item.seat);
+          // Picks still to come: is that seat here, and will it pick by itself?
+          const away = !card && !!player && !player.sessionId;
+          const auto = !card && !!player && isAutopicking(player);
           return (
             <TileStyle key={item.n}>
               <PickCellStyle
@@ -57,7 +62,11 @@ export default function PickBar({
                 className={`h-full overflow-hidden text-left flex flex-col gap-1 ${card ? "!border-solid" : ""}`}
                 isCurrent={isCurrent}
                 isMine={item.playerId === selfId}
-                title={card ? `${seat}: ${card.card.name}` : `Pick #${item.n}: ${seat}`}
+                title={
+                  card
+                    ? `${seat}: ${card.card.name}`
+                    : `Pick #${item.n}: ${seat}${away ? " (disconnected)" : ""}${auto ? " (autopick)" : ""}`
+                }
                 onMouseEnter={
                   card
                     ? (ev) => setPeek({ id: card.id, el: ev.currentTarget })
@@ -65,9 +74,14 @@ export default function PickBar({
                 }
                 onMouseLeave={() => setPeek(undefined)}
               >
-                <div className="truncate text-[11px] md:text-xs opacity-80">
+                <div className="flex items-center text-[11px] md:text-xs opacity-80">
                   <span className="opacity-60 mr-1">{`#${item.n}`}</span>
-                  {seat}
+                  <span className={`truncate ${away ? "line-through opacity-50" : ""}`}>
+                    {seat}
+                  </span>
+                  {auto && (
+                    <AutoIcon className="h-3 w-auto shrink-0 ml-0.5 stroke-current fill-none" />
+                  )}
                 </div>
                 {card ? (
                   <div
