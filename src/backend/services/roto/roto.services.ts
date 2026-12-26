@@ -20,7 +20,7 @@ import {
 import getAutopickCard from "components/base/services/autoPick.service";
 import {
   getRotoState,
-  removeSatisfiedSlots,
+  removePickedCard,
   resolveQueue,
   slotCards,
 } from "components/game/shared/roto.utils";
@@ -120,6 +120,24 @@ export async function getRotoSnapshot(
 
 // -- PICKING -- \\
 
+/** The picker's queue after a pick (see removePickedCard), with which cards
+ *  are taken read inside the pick's transaction. */
+async function queueAfterPick(
+  tx: Prisma.TransactionClient,
+  gameId: Game["id"],
+  queue: QueueSlot[],
+  pickedCardId: GameCard["id"],
+) {
+  const ids = [...new Set(queue.flatMap(slotCards))];
+  if (!ids.includes(pickedCardId)) return queue;
+  const taken = await tx.gameCard.findMany({
+    where: { id: { in: ids }, gameId, playerId: { not: null } },
+    select: { id: true },
+  });
+  const takenIds = new Set(taken.map(({ id }) => id));
+  return removePickedCard(queue, pickedCardId, (id) => takenIds.has(id));
+}
+
 /** Log autopick switching itself off once the player's queue ran out. */
 const logQueueEmpty = (
   tx: Prisma.TransactionClient,
@@ -212,12 +230,11 @@ export const rotoPick = (
           data: { timer: BigInt(timer) },
         });
 
-      // The picked card satisfies any queue slot containing it. Autopick
-      // stops once it has used up the queue (it doesn't guess for players
-      // who queued what they want)
+      // Autopick stops once a pick has used up the queue (it doesn't guess
+      // for players who queued what they want)
       const queue = seat.queue as QueueSlot[];
-      const remaining = removeSatisfiedSlots(queue, gameCardId);
-      const changed = remaining.length !== queue.length;
+      const remaining = await queueAfterPick(tx, game.id, queue, gameCardId);
+      const changed = remaining !== queue;
       const autopickOff =
         changed &&
         !remaining.length &&
@@ -331,14 +348,19 @@ export const replaceAutoPick = (
           data: entry.data.slice(0, -GUESS_MARK.length),
         },
       });
-      // Like any pick, it satisfies the queue slots holding it
+      // Like any pick, it comes off the queue
       const seat = await tx.player.findUnique({
         where: { id: playerId },
         select: { queue: true },
       });
       const queue = (seat?.queue ?? []) as QueueSlot[];
-      const remaining = removeSatisfiedSlots(queue, gameCardId);
-      if (remaining.length !== queue.length)
+      const remaining = await queueAfterPick(
+        tx,
+        entry.gameId,
+        queue,
+        gameCardId,
+      );
+      if (remaining !== queue)
         await tx.player.update({
           where: { id: playerId },
           data: { queue: remaining },

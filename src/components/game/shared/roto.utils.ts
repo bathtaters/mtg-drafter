@@ -136,12 +136,32 @@ export const resolveQueue = (
   return null;
 };
 
-/** Remove every slot that contains the card (as its pick or a backup). */
-export const removeSatisfiedSlots = (
+/** A pick's effect on the picker's queue (returns the same queue if it isn't in it):
+ *  - a slot whose pick it is is used up (its backups aren't needed any more)
+ *  - if it isn't anyone's pick, the first slot it stands in for as a backup
+ *    (everything ahead of it in that slot is taken) is used up too
+ *  - anywhere else only the card itself is removed */
+export const removePickedCard = (
   slots: QueueSlot[],
   pickedCardId: string,
-): QueueSlot[] =>
-  slots.filter((slot) => !slotCards(slot).includes(pickedCardId));
+  isTaken: (cardId: string) => boolean,
+): QueueSlot[] => {
+  if (!slots.some((slot) => slotCards(slot).includes(pickedCardId)))
+    return slots;
+  let usedUp = slots.some(({ card }) => card === pickedCardId);
+  return slots.flatMap((slot) => {
+    if (slot.card === pickedCardId) return [];
+    const idx = slot.backups.indexOf(pickedCardId);
+    if (idx < 0) return [slot];
+    if (!usedUp && [slot.card, ...slot.backups.slice(0, idx)].every(isTaken)) {
+      usedUp = true;
+      return [];
+    }
+    return [
+      { ...slot, backups: slot.backups.filter((id) => id !== pickedCardId) },
+    ];
+  });
+};
 
 /** One entry per seat: 1 for the player on the clock, else 0
  *  (what the sidebar/header show as "packs held" in booster drafts). */

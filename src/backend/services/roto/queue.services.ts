@@ -3,7 +3,10 @@ import type { QueueSlot } from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
 import { normalizeSlots } from "backend/utils/roto/roto.utils";
-import { slotCards } from "components/game/shared/roto.utils";
+import {
+  removePickedCard,
+  slotCards,
+} from "components/game/shared/roto.utils";
 
 export const getQueueSlots = (playerId: Player["id"]) =>
   prisma.player
@@ -11,9 +14,9 @@ export const getQueueSlots = (playerId: Player["id"]) =>
     .then((player) => (player?.queue ?? []) as QueueSlot[]);
 
 /** Replace a player's whole queue. Cards that aren't part of the player's
- *  game are dropped, as is any slot with a card the player already owns (a
- *  pick satisfies every slot containing it, so a stale copy of the queue that
- *  still has such a slot must not bring it back). Returns the queue as stored. */
+ *  game are dropped, and cards the player already owns come off it as their
+ *  pick did (so a stale copy of the queue can't bring back what a pick used
+ *  up). Returns the queue as stored. */
 export async function setQueueSlots(
   playerId: Player["id"],
   gameId: Game["id"],
@@ -31,17 +34,20 @@ export async function setQueueSlots(
         select: { id: true, playerId: true },
       });
       const inGame = new Set(cards.map(({ id }) => id));
-      const mine = new Set(
-        cards.filter((c) => c.playerId === playerId).map(({ id }) => id),
+      const taken = new Set(
+        cards.filter((c) => c.playerId).map(({ id }) => id),
       );
+      const mine = cards.filter((c) => c.playerId === playerId);
 
-      const queue = normalized
-        .filter(({ card }) => inGame.has(card))
-        .map(({ card, backups }) => ({
-          card,
-          backups: backups.filter((id) => inGame.has(id)),
-        }))
-        .filter((slot) => !slotCards(slot).some((id) => mine.has(id)));
+      const queue = mine.reduce(
+        (slots, { id }) => removePickedCard(slots, id, (id) => taken.has(id)),
+        normalized
+          .filter(({ card }) => inGame.has(card))
+          .map(({ card, backups }) => ({
+            card,
+            backups: backups.filter((id) => inGame.has(id)),
+          })),
+      );
 
       await tx.player.update({ where: { id: playerId }, data: { queue } });
       return queue;

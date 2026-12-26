@@ -15,7 +15,7 @@ import {
   claimInPicks,
   claimInPool,
   isRoto,
-  removeSatisfiedSlots,
+  removePickedCard,
   reorderPlayers,
   selectNewerClaims,
   toClockState,
@@ -74,12 +74,17 @@ export default function useRotoLocal(
         ),
       );
       updateGame((g) => g && { ...g, round: claim.round });
-      // The server drops every queue slot a pick satisfies
-      setQueue((slots) =>
-        claim.playerId === selfIdRef.current
-          ? removeSatisfiedSlots(slots, claim.gameCardId)
-          : slots,
-      );
+      // (The server applies the same rule to its copy)
+      if (claim.playerId === selfIdRef.current) {
+        const taken = new Set(
+          packsRef.current.flatMap(({ cards }) =>
+            cards.flatMap(({ id, playerId }) => (playerId ? [id] : [])),
+          ),
+        );
+        setQueue((slots) =>
+          removePickedCard(slots, claim.gameCardId, (id) => taken.has(id)),
+        );
+      }
       setClock(toClockState(claim.nextPlayerId, claim.timer, claim.now));
     },
     [updateGame, updatePacks, updatePlayers, updatePlayer],

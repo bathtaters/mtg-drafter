@@ -4,7 +4,7 @@ import {
   getRotoState,
   getPicksUntil,
   resolveQueue,
-  removeSatisfiedSlots,
+  removePickedCard,
   getRotoHolding,
   claimInPool,
   claimForPlayers,
@@ -164,26 +164,42 @@ describe("resolveQueue", () => {
   });
 });
 
-describe("removeSatisfiedSlots", () => {
+describe("removePickedCard", () => {
   const slots = [
     { card: "A", backups: ["a1"] },
     { card: "B", backups: ["a1", "b1"] },
     { card: "C", backups: [] },
   ];
+  const taken =
+    (...ids: string[]) =>
+    (id: string) =>
+      ids.includes(id);
 
-  it("removes the slot whose primary was picked", () => {
-    expect(removeSatisfiedSlots(slots, "A")).toEqual([
+  it("uses up the slot whose pick it is, and only takes the card out elsewhere", () => {
+    expect(removePickedCard(slots, "A", taken())).toEqual([
       { card: "B", backups: ["a1", "b1"] },
       { card: "C", backups: [] },
     ]);
   });
-  it("removes every slot where the card is a backup", () => {
-    expect(removeSatisfiedSlots(slots, "a1")).toEqual([
+  it("only takes a backup out of slots it isn't standing in for", () => {
+    expect(removePickedCard(slots, "a1", taken())).toEqual([
+      { card: "A", backups: [] },
+      { card: "B", backups: ["b1"] },
+      { card: "C", backups: [] },
+    ]);
+  });
+  it("uses up the first slot a backup stands in for (everything ahead taken)", () => {
+    expect(removePickedCard(slots, "a1", taken("A", "B"))).toEqual([
+      { card: "B", backups: ["b1"] },
+      { card: "C", backups: [] },
+    ]);
+    expect(removePickedCard(slots, "b1", taken("B", "a1"))).toEqual([
+      { card: "A", backups: ["a1"] },
       { card: "C", backups: [] },
     ]);
   });
   it("leaves the queue alone when the card is not in it", () => {
-    expect(removeSatisfiedSlots(slots, "Z")).toEqual(slots);
+    expect(removePickedCard(slots, "Z", taken())).toBe(slots);
   });
 });
 
