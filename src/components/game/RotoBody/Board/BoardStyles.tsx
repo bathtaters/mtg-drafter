@@ -20,6 +20,7 @@ export const SeatHeader = ({
   isMine,
   isCurrent,
   isSelected,
+  isEmpty,
   onClick,
 }: {
   name: ReactNode;
@@ -28,6 +29,8 @@ export const SeatHeader = ({
   isMine?: boolean;
   isCurrent?: boolean;
   isSelected?: boolean;
+  /** Nobody is in the seat (crossed out, like in the pick stream) */
+  isEmpty?: boolean;
   onClick?: MouseEventHandler;
 }) => (
   <th
@@ -35,11 +38,26 @@ export const SeatHeader = ({
     className={`min-w-28 max-w-40 truncate cursor-pointer select-none ${
       isCurrent ? "text-secondary" : ""
     }`}
-    title={isCurrent ? "On the clock" : undefined}
+    title={
+      [isCurrent && "On the clock", isEmpty && "Disconnected"]
+        .filter(Boolean)
+        .join(", ") || undefined
+    }
   >
     <span className="inline-flex items-center gap-1 max-w-full">
       {/* (The underline goes on the name: it doesn't reach inside inline-flex) */}
-      <span className={`truncate ${isSelected ? "underline" : ""}`}>
+      <span
+        className={`truncate ${
+          // (Both are one CSS property, so a selected empty seat needs both at once)
+          isSelected && isEmpty
+            ? "[text-decoration-line:underline_line-through]"
+            : isSelected
+              ? "underline"
+              : isEmpty
+                ? "line-through"
+                : ""
+        } ${isEmpty ? "opacity-50" : ""}`}
+      >
         {name}
         {isMine && " (you)"}
       </span>

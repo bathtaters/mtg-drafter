@@ -84,6 +84,7 @@ export default function DraftBoard({
                 isMine={seat.id === selfId}
                 isCurrent={idx === state.currentIdx}
                 isSelected={seat.id === seatId}
+                isEmpty={!seat.sessionId}
                 onClick={() =>
                   setSeatId((cur) => (cur === seat.id ? undefined : seat.id))
                 }
