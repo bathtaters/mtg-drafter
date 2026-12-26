@@ -5,7 +5,6 @@ import prisma from "backend/libs/db";
 import { metrics } from "backend/libs/metrics";
 import serialized from "backend/libs/serialized";
 import {
-  RotoError,
   getPickDeadline,
   getRotoPickSeconds,
 } from "backend/utils/roto/roto.utils";
@@ -132,9 +131,10 @@ async function onExpire(
     broadcastClaim(io, result, isBot ? "bot" : "auto");
   } catch (err) {
     console.error(`Rotisserie auto-pick failed (game ${gameId})`, err);
-    // A rejected pick (e.g. its card was just taken) re-arms for whoever is up
-    // now; anything else restarts when someone next connects (ensureRunning)
-    if (!(err instanceof RotoError)) return;
+    // Re-arm for whoever is up now, so a rejected pick (e.g. its card was just
+    // taken) or a passing database error doesn't stop the draft. (If the
+    // database is down, re-arming fails too: it restarts when someone next
+    // connects, see ensureRunning)
   }
   await continueDraft(io, gameId);
 }
