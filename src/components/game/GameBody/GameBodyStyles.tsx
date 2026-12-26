@@ -1,4 +1,5 @@
 import { TabLabels, WatcherTabs } from "types/game";
+import { RotoTabs } from "types/roto";
 import {
   type ReactNode,
   type MouseEventHandler,
@@ -11,6 +12,7 @@ import GearIcon from "components/svgs/GearIcon";
 import LogIcon from "components/svgs/LogIcon";
 import UserIcon from "components/svgs/UserIcon";
 import TimerIcon from "components/svgs/TimerIcon";
+import PicksIcon from "components/svgs/PicksIcon";
 import {
   formatTime,
   camelToTitle,
@@ -19,7 +21,7 @@ import { hostButtonLabel } from "assets/strings";
 import { redTimerSeconds } from "assets/constants";
 
 export const containerIcon: Record<
-  TabLabels | WatcherTabs | "select",
+  TabLabels | WatcherTabs | RotoTabs | "select",
   ReactNode
 > = {
   pack: (
@@ -46,6 +48,13 @@ export const containerIcon: Record<
   join: (
     <UserIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
   ),
+  // Rotisserie
+  pool: (
+    <PackIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
+  ),
+  picks: (
+    <PicksIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
+  ),
 };
 
 const primaryTabs = [
@@ -53,6 +62,8 @@ const primaryTabs = [
   WatcherTabs.cards,
   WatcherTabs.join,
   "select",
+  RotoTabs.pool,
+  RotoTabs.picks,
 ];
 
 export const GameBodyHeader = ({ children }: { children?: ReactNode }) => (
@@ -92,44 +103,67 @@ export const TabStyle = ({
   </div>
 );
 
+/** Border around the whole screen (timer warning, rotisserie "your turn") */
+export const ScreenOutline = ({ className = "" }: { className?: string }) => (
+  <div
+    className={`fixed z-0 w-full inset-0 border-8 pointer-events-none motion-reduce:hidden animate-pulse transition-colors duration-500 ease-in-out ${className}`}
+  />
+);
+
 export const TimerStyle = ({
   seconds = 0,
   paused,
+  turnOf,
 }: {
   seconds?: number;
   paused?: boolean;
-}) => (
-  <div
-    className={`fixed bottom-4 right-4 z-50 flex flex-col items-center p-2 rounded-box ${
-      seconds < redTimerSeconds
-        ? "bg-error text-error-content"
-        : "bg-secondary text-secondary-content"
-    } ${paused ? "animate-pulse-pause" : "opacity-80"} text-xs md:text-base`}
-  >
+  /** Rotisserie: who's on the clock when it isn't you (shown dimmed, no outline) */
+  turnOf?: string;
+}) => {
+  const isLow = seconds < redTimerSeconds;
+  const isOthers = turnOf != null;
+  return (
     <div
-      className={`fixed z-0 w-full inset-0 border-8 border-red-500 pointer-events-none ${
-        seconds < redTimerSeconds && !paused
-          ? "border-opacity-80"
-          : "border-opacity-0"
-      } motion-reduce:hidden animate-pulse transition-colors duration-500 ease-in-out`}
-    />
-
-    <TimerIcon className="w-5 fill-current" />
-
-    <span className="countdown font-mono text-3xl md:text-5xl">
-      {formatTime(seconds).map((value, idx) =>
-        typeof value !== "number" ? (
-          <Fragment key={`${idx}${value}`}>{value}</Fragment>
-        ) : (
-          <span
-            key={`${idx}num`}
-            style={{ "--value": value } as CSSProperties}
-          />
-        )
+      className={`fixed bottom-4 right-4 z-50 flex flex-col items-center p-2 rounded-box ${
+        isOthers
+          ? `bg-base-300 ${isLow ? "text-error" : "text-base-content/70"}`
+          : isLow
+            ? "bg-error text-error-content"
+            : "bg-secondary text-secondary-content"
+      } ${paused ? "animate-pulse-pause" : "opacity-80"} text-xs md:text-base`}
+    >
+      {!isOthers && (
+        <ScreenOutline
+          className={`border-red-500 ${
+            isLow && !paused ? "border-opacity-80" : "border-opacity-0"
+          }`}
+        />
       )}
-    </span>
-  </div>
-);
+
+      {isOthers ? (
+        <span className="flex items-center gap-1 max-w-32">
+          <UserIcon className="w-4 shrink-0 fill-current" />
+          <span className="truncate">{turnOf}</span>
+        </span>
+      ) : (
+        <TimerIcon className="w-5 fill-current" />
+      )}
+
+      <span className="countdown font-mono text-3xl md:text-5xl">
+        {formatTime(seconds).map((value, idx) =>
+          typeof value !== "number" ? (
+            <Fragment key={`${idx}${value}`}>{value}</Fragment>
+          ) : (
+            <span
+              key={`${idx}num`}
+              style={{ "--value": value } as CSSProperties}
+            />
+          )
+        )}
+      </span>
+    </div>
+  );
+};
 
 export const PickCardButton = ({
   disabled,

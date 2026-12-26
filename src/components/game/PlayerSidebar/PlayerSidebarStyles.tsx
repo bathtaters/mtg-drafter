@@ -23,17 +23,21 @@ export const SidebarDrawerStyle = ({
 export const SidebarContainer = ({
   isOpen,
   button = <ButtonSpacer />,
+  isPrimary,
   children,
 }: {
   isOpen: boolean;
   button?: ReactNode;
+  isPrimary?: boolean;
   children?: ReactNode;
 }) => (
   <>
     <div className={`relative h-full ${isOpen ? "xl:w-[21rem]" : ""}`} />
     <div className="fixed top-0 right-0 flex xl:w-96 h-full pointer-events-none player-drawer-offset">
       {button}
-      <div className="flex justify-start gap-1 min-w-60 md:min-w-72 bg-base-200 border-l-2 border-secondary w-full min-h-full pointer-events-auto">
+      <div
+        className={`flex justify-start gap-1 min-w-60 md:min-w-72 bg-base-200 border-l-2 ${isPrimary ? "border-primary" : "border-secondary"} w-full min-h-full pointer-events-auto`}
+      >
         {children}
       </div>
     </div>
@@ -63,24 +67,34 @@ export const SidebarButton = ({
   hide,
   active,
   onClick,
+  isPrimary,
+  icon = <UserIcon className="w-full p-2 md:p-3 fill-current" />,
+  badge,
 }: {
   hide?: boolean;
   active?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement>;
+  isPrimary?: boolean;
+  icon?: ReactNode;
+  /** A small count under the button */
+  badge?: string;
 }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`btn btn-secondary btn-outline btn-square btn-sm md:btn-md bg-base-200/80${
+    className={`btn ${isPrimary ? "btn-primary" : "btn-secondary"} btn-outline btn-square btn-sm md:btn-md bg-base-200/80${
       active ? " swap-active" : ""
     }${
       hide ? " sm:invisible inline-grid" : ""
     } z-40 rounded-e-none border-r-0 mt-[4.5rem] md:mt-20 pointer-events-auto swap swap-rotate`}
   >
-    <div className="swap-off">
-      <UserIcon className="w-full p-2 md:p-3 fill-current" />
-    </div>
+    <div className="swap-off">{icon}</div>
     <div className="swap-on text-2xl md:text-4xl">✕</div>
+    {badge && !active && (
+      <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap badge badge-neutral badge-sm shadow shadow-black">
+        {badge}
+      </span>
+    )}
   </button>
 );
 

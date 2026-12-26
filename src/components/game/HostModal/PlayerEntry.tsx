@@ -1,6 +1,10 @@
 import type { BasicPlayer, Socket } from "types/game";
 import { PlayerWrapper, NameEditor, PlayerButton } from "./HostModalStyles";
-import { getPlayerButtonData, type SetHost } from "./host.controller";
+import {
+  getAutopickButtonData,
+  getPlayerButtonData,
+  type SetHost,
+} from "./host.controller";
 import { setupLimits } from "assets/constants";
 
 type Props = {
@@ -9,6 +13,8 @@ type Props = {
   renamePlayer: Socket.RenamePlayer;
   setStatus: Socket.SetStatus;
   setHost: SetHost;
+  /** Rotisserie: the seat's autopick mode (bots always autopick) */
+  setAutopick?: Socket.SetAutopick;
 };
 
 export default function PlayerEntry({
@@ -17,6 +23,7 @@ export default function PlayerEntry({
   renamePlayer,
   setStatus,
   setHost,
+  setAutopick,
 }: Props) {
   const buttonData = getPlayerButtonData(
     player.id,
@@ -29,6 +36,9 @@ export default function PlayerEntry({
   return (
     <PlayerWrapper>
       <PlayerButton {...buttonData} />
+      {setAutopick && (
+        <PlayerButton {...getAutopickButtonData(player, setAutopick)} />
+      )}
 
       <NameEditor
         value={player.name || ""}

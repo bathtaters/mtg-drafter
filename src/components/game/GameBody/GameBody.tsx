@@ -119,7 +119,11 @@ export default function GameBody({
     return (
       <GameBodyWrapper>
         {clickRoundBtn && (
-          <RoundButton onClick={clickRoundBtn} label={getGameStatus(game)} />
+          <RoundButton
+            disabled={loadingPack}
+            onClick={clickRoundBtn}
+            label={getGameStatus(game)}
+          />
         )}
         <EmptyStyle>
           {!("round" in game)
@@ -172,7 +176,11 @@ export default function GameBody({
           onCardLoad={handleCardLoad}
         >
           {clickRoundBtn ? (
-            <RoundButton onClick={clickRoundBtn} label={getGameStatus(game)} />
+            <RoundButton
+              disabled={loadingPack}
+              onClick={clickRoundBtn}
+              label={getGameStatus(game)}
+            />
           ) : (
             <PickCardButton
               disabled={

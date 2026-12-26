@@ -9,7 +9,14 @@ import {
 } from "../../utils/game/game.utils";
 
 const basicPlayer /* Prisma.Game$playersArgs */ = {
-  select: { id: true, name: true, sessionId: true, pick: true, index: true },
+  select: {
+    id: true,
+    name: true,
+    sessionId: true,
+    pick: true,
+    index: true,
+    autopick: true,
+  },
   orderBy: { index: "asc" as const },
 };
 const basicGame /* Prisma.GameArgs */ = {
@@ -271,6 +278,12 @@ export async function gameExists(gameUrl: string | string[] | undefined) {
   if (!gameExists) console.error(`Fetch game: GameURL not found (${gameUrl})`);
   return !!gameExists;
 }
+
+/** Draft type of a game (undefined = no such game). */
+export const getDraftType = (url: string) =>
+  prisma.game
+    .findUnique({ where: { url }, select: { type: true } })
+    .then((game) => game?.type);
 
 export const checkBan = (gameId: Game["id"], sessionId: Player["sessionId"]) =>
   prisma.ban

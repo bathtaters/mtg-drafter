@@ -5,8 +5,13 @@ export const INVALID_PATH = "_INVALID";
 
 export const gameUrlRegEx = /game\/([^\/]+)(?:\/|$)/; // = game/gameUrl
 
-export const newGameURL = (type: DraftType) =>
-    type === "Cube" ? "/api/setup/cube" : "/api/setup/booster",
+const newGameUrls: Record<DraftType, string> = {
+  Cube: "/api/setup/cube",
+  Booster: "/api/setup/booster",
+  Rotisserie: "/api/setup/roto",
+};
+
+export const newGameURL = (type: DraftType) => newGameUrls[type],
   cubeListURL = "/api/setup/upload",
   gameURL = (gameIdentifier: string) => `/game/${gameIdentifier}`,
   gameAPI = (gameURL: any) =>

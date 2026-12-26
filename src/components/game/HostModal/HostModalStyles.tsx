@@ -15,6 +15,7 @@ import UserIcon from "components/svgs/UserIcon";
 import BotIcon from "components/svgs/BotIcon";
 import EmptyIcon from "components/svgs/EmptyIcon";
 import LockIcon from "components/svgs/LockIcon";
+import AutoIcon from "components/svgs/AutoIcon";
 import { ExitIcon } from "components/svgs/MenuIcons";
 import { BanIcon, UnbanIcon } from "components/svgs/BanIcons";
 import { TimerLabel } from "components/setup/styles/FormStyles";
@@ -111,7 +112,7 @@ export const PauseButton = (
 );
 
 export const HostTimerInput = (
-  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max">
+  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max" | "keys">
 ) => (
   <RangeInput
     keys={timerText}
@@ -136,6 +137,7 @@ const buttonIcon: { [name in IconType]: ReactNode } = {
   kick: <ExitIcon className="w-5 m-auto ml-1.5 fill-current" />,
   ban: <BanIcon className="text-3xl -mt-1.5" />,
   unban: <UnbanIcon className="text-2xl" />,
+  autopick: <AutoIcon className="w-5 m-auto stroke-current fill-none" />,
 };
 
 export const PlayersWrapper = ({
@@ -164,7 +166,12 @@ export const NameEditor = (props: TextEditProps) => (
   </NameWrapper>
 );
 
-export const PlayerButton = ({ icon, tooltip, action }: PlayerButtonData) => (
+export const PlayerButton = ({
+  icon,
+  tooltip,
+  action,
+  active,
+}: PlayerButtonData) => (
   <button
     type="button"
     onClick={action || undefined}
@@ -180,7 +187,7 @@ export const PlayerButton = ({ icon, tooltip, action }: PlayerButtonData) => (
             : icon === "unban"
               ? "btn-success tooltip-success"
               : /* Default */ "btn-secondary tooltip-secondary"
-    }${
+    }${active ? " btn-active" : ""}${
       tooltip ? " tooltip tooltip-top" : ""
       // 'relative' class required (for some reason) to keep border when button is disabled.
     } relatie text-xl disabled:text-opacity-70`}

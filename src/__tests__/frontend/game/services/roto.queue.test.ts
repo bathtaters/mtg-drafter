@@ -1,0 +1,174 @@
+import {
+  addToQueue,
+  addBackup,
+  removeSlot,
+  removeFromSlot,
+  moveSlot,
+  moveInSlot,
+  cleanQueue,
+  isPrimary,
+  toggleInQueue,
+  indexQueue,
+} from "components/game/RotoBody/Queue/queue.utils";
+import { rotoLimits } from "assets/constants";
+
+const q = () => [
+  { card: "A", backups: ["a1", "a2"] },
+  { card: "B", backups: [] },
+  { card: "C", backups: ["a1"] },
+];
+
+describe("addToQueue", () => {
+  it("appends a new pick", () => {
+    expect(addToQueue(q(), "D")).toEqual([...q(), { card: "D", backups: [] }]);
+  });
+  it("ignores a card that's already a pick", () => {
+    const slots = q();
+    expect(addToQueue(slots, "B")).toBe(slots);
+  });
+  it("allows a card that's currently only a backup to also be a pick", () => {
+    expect(isPrimary(addToQueue(q(), "a1"), "a1")).toBe(true);
+  });
+  it("stops at the queue limit", () => {
+    const full = [...Array(rotoLimits.maxQueue)].map((_, i) => ({
+      card: `c${i}`,
+      backups: [],
+    }));
+    expect(addToQueue(full, "new")).toBe(full);
+  });
+});
+
+describe("addBackup", () => {
+  it("adds to the end of a slot's backups", () => {
+    expect(addBackup(q(), 1, "x")[1]).toEqual({ card: "B", backups: ["x"] });
+  });
+  it("lets one card back up several picks", () => {
+    const next = addBackup(q(), 1, "a1"); // a1 already backs up A and C
+    expect(next[1].backups).toEqual(["a1"]);
+    expect(next[0].backups).toContain("a1");
+  });
+  it("ignores duplicates within a slot and bad slots", () => {
+    const slots = q();
+    expect(addBackup(slots, 0, "a1")).toBe(slots); // already a backup there
+    expect(addBackup(slots, 0, "A")).toBe(slots); // it's the pick there
+    expect(addBackup(slots, 9, "x")).toBe(slots);
+    expect(addBackup(slots, -1, "x")).toBe(slots);
+  });
+  it("stops at the backup limit", () => {
+    const slots = [
+      {
+        card: "A",
+        backups: [...Array(rotoLimits.maxBackups)].map((_, i) => `b${i}`),
+      },
+    ];
+    expect(addBackup(slots, 0, "more")).toBe(slots);
+  });
+});
+
+describe("removeSlot / removeFromSlot", () => {
+  it("removes a whole slot", () => {
+    expect(removeSlot(q(), 1).map((s) => s.card)).toEqual(["A", "C"]);
+    const slots = q();
+    expect(removeSlot(slots, 7)).toBe(slots);
+  });
+  it("removing a backup keeps the pick", () => {
+    expect(removeFromSlot(q(), 0, 1)[0]).toEqual({
+      card: "A",
+      backups: ["a2"],
+    });
+  });
+  it("removing the pick promotes the first backup", () => {
+    expect(removeFromSlot(q(), 0, 0)[0]).toEqual({
+      card: "a1",
+      backups: ["a2"],
+    });
+  });
+  it("removing the only card drops the slot", () => {
+    expect(removeFromSlot(q(), 1, 0).map((s) => s.card)).toEqual(["A", "C"]);
+  });
+});
+
+describe("moveSlot", () => {
+  it("moves picks up and down", () => {
+    expect(moveSlot(q(), 1, -1).map((s) => s.card)).toEqual(["B", "A", "C"]);
+    expect(moveSlot(q(), 0, 1).map((s) => s.card)).toEqual(["B", "A", "C"]);
+  });
+  it("stops at the ends", () => {
+    const slots = q();
+    expect(moveSlot(slots, 0, -1)).toBe(slots);
+    expect(moveSlot(slots, 2, 1)).toBe(slots);
+    expect(moveSlot(slots, 5, 1)).toBe(slots);
+  });
+});
+
+describe("moveInSlot", () => {
+  it("reorders backups", () => {
+    expect(moveInSlot(q(), 0, 2, -1)[0]).toEqual({
+      card: "A",
+      backups: ["a2", "a1"],
+    });
+  });
+  it("moving the first backup up makes it the pick", () => {
+    expect(moveInSlot(q(), 0, 1, -1)[0]).toEqual({
+      card: "a1",
+      backups: ["A", "a2"],
+    });
+  });
+  it("moving the pick down promotes the first backup", () => {
+    expect(moveInSlot(q(), 0, 0, 1)[0]).toEqual({
+      card: "a1",
+      backups: ["A", "a2"],
+    });
+  });
+});
+
+describe("cleanQueue", () => {
+  const taken =
+    (...ids: string[]) =>
+    (id: string) =>
+      ids.includes(id);
+
+  it("is a no-op when nothing was taken", () => {
+    const slots = q();
+    expect(cleanQueue(slots, taken())).toBe(slots);
+    expect(cleanQueue(slots, taken("zzz"))).toBe(slots);
+  });
+  it("drops taken backups", () => {
+    expect(cleanQueue(q(), taken("a2"))[0]).toEqual({
+      card: "A",
+      backups: ["a1"],
+    });
+  });
+  it("promotes a backup when the pick was taken", () => {
+    expect(cleanQueue(q(), taken("A"))[0]).toEqual({
+      card: "a1",
+      backups: ["a2"],
+    });
+  });
+  it("removes slots with nothing left", () => {
+    expect(cleanQueue(q(), taken("B")).map((s) => s.card)).toEqual(["A", "C"]);
+    expect(cleanQueue(q(), taken("C", "a1")).map((s) => s.card)).toEqual([
+      "A",
+      "B",
+    ]);
+  });
+});
+
+describe("toggleInQueue", () => {
+  it("queues a card that isn't a pick", () => {
+    expect(toggleInQueue(q(), "D")).toEqual(addToQueue(q(), "D"));
+  });
+  it("removes a card that is a pick, keeping the others in order", () => {
+    expect(toggleInQueue(q(), "B").map(({ card }) => card)).toEqual(["A", "C"]);
+  });
+});
+
+describe("indexQueue", () => {
+  it("numbers picks and backups, preferring the pick", () => {
+    const index = indexQueue([...q(), { card: "a1", backups: [] }]);
+    expect(index.get("A")).toEqual({ slot: 1, backup: undefined });
+    expect(index.get("a2")).toEqual({ slot: 1, backup: 2 });
+    expect(index.get("a1")).toEqual({ slot: 4, backup: undefined });
+    expect(index.get("zzz")).toBeUndefined();
+  });
+});

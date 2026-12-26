@@ -9,8 +9,19 @@ import CardIcon from "components/svgs/CardIcon";
 import PackIcon from "components/svgs/PackIcon";
 import { camelToTitle } from "components/base/services/common.services";
 import BotIcon from "components/svgs/BotIcon";
+import HistoryIcon from "components/svgs/HistoryIcon";
+import StopwatchIcon from "components/svgs/StopwatchIcon";
 
-const statsIcon = { pick: CardIcon, holding: PackIcon };
+// (drafted/upIn are the rotisserie stats: cards drafted, picks until your turn)
+const statsIcon = {
+  pick: CardIcon,
+  holding: PackIcon,
+  drafted: PackIcon,
+  upIn: HistoryIcon,
+};
+// HistoryIcon is a filled shape, the others are outlines
+const iconColor = (type: keyof typeof statsIcon) =>
+  type === "upIn" ? "fill-current" : "stroke-current fill-base-100";
 
 export const EmptyPlayerContainer = ({
   className = "h-20",
@@ -32,6 +43,12 @@ export const BotMarker = () => (
     data-tip="Bot"
   >
     <BotIcon className="fill-current stroke-current opacity-70 h-4 md:h-5 w-auto" />
+  </span>
+);
+/** Shown in place of "Up in" on your own box while you're on the clock */
+export const YourTurnStat = () => (
+  <span className="text-secondary font-medium">
+    <StopwatchIcon className="inline-block h-5 stroke-current" /> Your turn
   </span>
 );
 export const HostMarker = () => (
@@ -112,7 +129,7 @@ export const StatsStyle = ({
         <Icon
           className={`${
             type === "pick" ? "h-3 mr-0.5 mt-0.5" : "h-4 mb-0.5"
-          } stroke-current fill-base-100 ml-auto opacity-70`}
+          } ${iconColor(type)} ml-auto opacity-70`}
         />
       </span>
       <span className="text-xs min-w-[1.1em] text-left mr-auto opacity-70">
@@ -122,7 +139,7 @@ export const StatsStyle = ({
   ) : (
     <>
       <Icon
-        className={`inline-block ${type === "pick" ? "h-4 pr-0.5" : "h-5"} stroke-current fill-base-100`}
+        className={`inline-block ${type === "pick" ? "h-4 pr-0.5" : "h-5"} ${iconColor(type)}`}
       />
       <span className="">{`${camelToTitle(type)} ${count ?? "-"}`}</span>
     </>

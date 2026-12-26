@@ -1,6 +1,7 @@
 import type { CardOptions } from "types/game";
 import type { ToastAlert } from "components/base/common/Alerts/alerts.d";
 import {
+  ReactNode,
   Dispatch,
   SetStateAction,
   useCallback,
@@ -16,6 +17,8 @@ export type ToolbarProps = {
   setCardOptions: Dispatch<SetStateAction<CardOptions>>;
   notify: (alert: ToastAlert) => any;
   clickReload?: () => void;
+  /** Extra view options (shown in the options row, between sort and art) */
+  children?: ReactNode;
 };
 
 const getMaxZoom = () => {

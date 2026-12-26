@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { GameProps, GameStatus } from "types/game";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import GameHeaderBase from "./GameHeaderBase";
@@ -16,7 +17,7 @@ import useGameHeader from "./header.controller";
 import { roundCounter } from "assets/strings";
 import { BOT } from "assets/constants";
 
-type Props = {
+export type Props = {
   game?: GameProps["options"];
   players: GameProps["players"];
   playerIdx: number;
@@ -30,6 +31,8 @@ type Props = {
   openLands?: () => void;
   openHost?: () => void;
   renamePlayer: (name: string) => void;
+  /** Rotisserie: the picks, shown beside your card */
+  seats?: ReactNode;
 };
 
 export default function GameHeader({
@@ -42,6 +45,7 @@ export default function GameHeader({
   isConnected,
   notify,
   renamePlayer,
+  seats,
   ...menuProps
 }: Props) {
   const {
@@ -55,6 +59,9 @@ export default function GameHeader({
     editingName,
     setEditingName,
     enableEdit,
+    roto,
+    rotoStats,
+    turnLabel,
   } = useGameHeader(game, players, playerIdx, isHost);
 
   if (!game) return <GameHeaderBase left={<div />} />;
@@ -81,49 +88,68 @@ export default function GameHeader({
       }
       right={
         <RoundCounter
-          label={roundCounter(gameStatus, game, !showDetail)}
+          label={turnLabel || roundCounter(gameStatus, game, !showDetail)}
           status={gameStatus}
+          emphasis={!!turnLabel && roto?.currentIdx === playerIdx}
+          wrap={!!turnLabel}
         />
       }
     >
       {indexes && (
         <LowerContainer>
-          <HeaderPlayerContainer idx={indexes.prev} {...playerProps} />
-          {indexes.prev != null && <PlayerSeperator passRight={isRight} />}
+          {!roto && (
+            <>
+              <HeaderPlayerContainer idx={indexes.prev} {...playerProps} />
+              {indexes.prev != null && <PlayerSeperator passRight={isRight} />}
+            </>
+          )}
 
           <PlayerContainerFull
             player={players[playerIdx]}
             holding={holding[playerIdx]}
             packSize={packSize}
             isHost={!!menuProps.openHost}
-            isBye={players.length > 1 && indexes.opp == null}
+            isBye={!roto && players.length > 1 && indexes.opp == null}
             isConnected={isConnected}
             isEditing={editingName}
             setEditing={setEditingName}
             renamePlayer={renamePlayer}
             hideStats={hideStats}
-            className={players.length > 1 ? "sm:flex-grow" : "min-w-96"}
+            rotoStats={rotoStats?.[playerIdx]}
+            className={
+              roto
+                ? "flex-grow md:flex-grow-0 md:w-80 md:shrink-0"
+                : players.length > 1
+                  ? "sm:flex-grow"
+                  : "min-w-96"
+            }
           />
 
-          {indexes.next != null && (
-            <PlayerSeperator
-              passRight={isRight}
-              bothWays={indexes.prev == null}
-            />
-          )}
-          <HeaderPlayerContainer idx={indexes.next} {...playerProps} />
-
-          {![undefined, indexes.prev, indexes.next].includes(indexes.opp) && (
+          {roto ? (
+            seats
+          ) : (
             <>
-              <PlayerSeperator
-                passRight={players.length === 4 ? isRight : undefined}
-                alt="..."
-              />
-              <HeaderPlayerContainer
-                idx={indexes.opp}
-                isOpp={true}
-                {...playerProps}
-              />
+              {indexes.next != null && (
+                <PlayerSeperator
+                  passRight={isRight}
+                  bothWays={indexes.prev == null}
+                />
+              )}
+              <HeaderPlayerContainer idx={indexes.next} {...playerProps} />
+
+              {![undefined, indexes.prev, indexes.next].includes(indexes.opp) && (
+                <>
+                  <PlayerSeperator
+                    passRight={players.length === 4 ? isRight : undefined}
+                    alt="..."
+                  />
+                  <HeaderPlayerContainer
+                    idx={indexes.opp}
+                    isOpp={true}
+                    {...playerProps}
+                  />
+                </>
+              )}
             </>
           )}
         </LowerContainer>

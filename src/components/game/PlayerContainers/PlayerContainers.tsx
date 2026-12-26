@@ -7,7 +7,9 @@ import {
   UserHeader,
   FullStatsWrapper,
   FullStatsDivider,
+  YourTurnStat,
 } from "./PlayerContainerElemStyles";
+import type { RotoSeatStats } from "../shared/roto.utils";
 import { setupLimits } from "assets/constants";
 
 export const PlayerContainerSmall = ({
@@ -61,6 +63,7 @@ export const PlayerContainerFull = ({
   isEditing,
   setEditing,
   renamePlayer,
+  rotoStats,
   className,
 }: ContainerFullProps) => {
   if (!player) return <EmptyPlayerContainer className={className} />;
@@ -69,6 +72,7 @@ export const PlayerContainerFull = ({
     <PlayerContainerStyle
       color="self"
       isHost={isHost}
+      isActive={rotoStats?.upIn === 0}
       className={className}
       title={
         <PlayerNameEditor
@@ -86,6 +90,19 @@ export const PlayerContainerFull = ({
         <FullStatsWrapper>
           {hideStats ? (
             <span />
+          ) : rotoStats ? (
+            <>
+              <StatsStyle type="drafted" count={rotoStats.drafted} />
+              <FullStatsDivider />
+              {rotoStats.upIn === 0 ? (
+                <YourTurnStat />
+              ) : (
+                <StatsStyle
+                  type="upIn"
+                  count={rotoStats.upIn < 0 ? undefined : rotoStats.upIn}
+                />
+              )}
+            </>
           ) : (
             <>
               <StatsStyle
@@ -126,6 +143,8 @@ interface ContainerFullProps extends ContainerProps {
   isEditing: boolean;
   setEditing?: (isEditing: boolean) => void;
   renamePlayer: (name: string) => void;
+  /** Rotisserie: show cards drafted / picks until your turn instead of pick / holding */
+  rotoStats?: RotoSeatStats;
 }
 interface ContainerSmallProps extends ContainerProps {
   color?: ColorTheme;

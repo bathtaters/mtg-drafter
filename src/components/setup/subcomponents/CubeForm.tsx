@@ -1,20 +1,17 @@
 import type { CubeFile, GameOptions } from "types/setup";
 import type { SetFile } from "../services/cubeFile.controller";
-import FilePreview from "./FilePreview";
-import FileInput from "components/base/common/FormElements/FileInput";
+import CubeFileField from "./CubeFileField";
 import RangeInput from "components/base/common/FormElements/RangeInput";
-import Spinner from "components/base/common/Spinner";
 import {
   FieldWrapper,
   InputWrapper,
   PlayersLabel,
   PacksLabel,
   PackSizeLabel,
-  HelpButton,
   TimerLabel,
 } from "../styles/FormStyles";
-import { fileSettings, setupLimits } from "assets/constants";
-import { timerText, uploadHelp } from "assets/strings";
+import { setupLimits } from "assets/constants";
+import { timerText } from "assets/strings";
 
 type Props = {
   options: GameOptions;
@@ -68,20 +65,7 @@ export default function CubeForm({
         />
       </FieldWrapper>
 
-      <FieldWrapper label="Cube File">
-        {!file && !fileLoading && <HelpButton tip={uploadHelp} />}
-        {fileLoading ? (
-          <Spinner />
-        ) : file ? (
-          <FilePreview file={file} clearFile={() => setFile(null)} />
-        ) : (
-          <FileInput
-            fileMimeType={fileSettings.type}
-            helperText="DROP HERE"
-            setFile={setFile}
-          />
-        )}
-      </FieldWrapper>
+      <CubeFileField file={file} fileLoading={fileLoading} setFile={setFile} />
     </InputWrapper>
   );
 }

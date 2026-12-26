@@ -10,7 +10,7 @@ import {
 import { getName, getLastBan } from "backend/utils/game/player.utils";
 import { BOT } from "assets/constants";
 
-const fullPlayer /* Prisma.PlayerInclude */ = {
+export const fullPlayer /* Prisma.PlayerInclude */ = {
   cards: {
     include: { card: { include: { otherFaces: { include: { card: true } } } } },
   },
@@ -203,6 +203,10 @@ export const getPlayerGame = (playerId: Player["id"]) =>
   prisma.player
     .findFirst({
       where: { id: playerId },
-      select: { game: { select: { id: true, round: true, roundCount: true } } },
+      select: {
+        game: {
+          select: { id: true, type: true, round: true, roundCount: true },
+        },
+      },
     })
     .then((res) => res?.game);

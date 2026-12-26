@@ -4,13 +4,35 @@ import {
   passingRight,
   getPackIdx,
   getHolding,
+  gameIsEnded,
+  getGameStatus,
 } from "components/game/shared/game.utils";
 
 const players = [{ id: "A" }, { id: "B" }, { id: "C" }, { id: "D" }];
 
-it.todo("gameIsEnded");
+describe("gameIsEnded", () => {
+  it("ends a booster draft after its last round", () => {
+    expect(gameIsEnded({ round: 3, roundCount: 3 })).toBe(false);
+    expect(gameIsEnded({ round: 4, roundCount: 3 })).toBe(true);
+  });
+  it("waits for the host to end a rotisserie draft once every pick is made", () => {
+    const roto = { type: "rotisserie" as const, roundCount: 3 };
+    expect(gameIsEnded({ ...roto, round: 4 })).toBe(false);
+    expect(gameIsEnded({ ...roto, round: 5 })).toBe(true);
+  });
+});
 it.todo("getBoard");
-it.todo("getGameStatus");
+describe("getGameStatus", () => {
+  it("is 'last' from the last round until the draft ends", () => {
+    const roto = { type: "rotisserie" as const, roundCount: 3 };
+    expect(getGameStatus({ ...roto, round: 0 })).toBe("start");
+    expect(getGameStatus({ ...roto, round: 2 })).toBe("active");
+    expect(getGameStatus({ ...roto, round: 3 })).toBe("last");
+    expect(getGameStatus({ ...roto, round: 4 })).toBe("last"); // (All picks made)
+    expect(getGameStatus({ ...roto, round: 5 })).toBe("end");
+    expect(getGameStatus({ round: 4, roundCount: 3 })).toBe("end");
+  });
+});
 it.todo("getOppIdx");
 
 it.todo("getSlots");

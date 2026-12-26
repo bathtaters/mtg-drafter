@@ -46,6 +46,21 @@ export const cubeOptions = z.object({
   cardList: z.array(z.string().uuid()).max(setupLimits.cubeSize.max),
 });
 
+export const rotoOptions = z.object({
+  ...commonOptionsObj,
+  timer: z
+    .number()
+    .int()
+    .gte(setupLimits.rotoTimer.min)
+    .lte(setupLimits.rotoTimer.max),
+  pickCount: z
+    .number()
+    .int()
+    .gte(setupLimits.pickCount.min)
+    .lte(setupLimits.pickCount.max),
+  cardList: z.array(z.string().uuid()).max(setupLimits.rotoSize.max),
+});
+
 export const cubeFileOptions = z.object({
   [fileSettings.id]: file({
     count: 1,

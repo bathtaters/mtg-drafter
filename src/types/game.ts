@@ -14,6 +14,13 @@ import type {
 } from "@prisma/client";
 import type { SortKey } from "components/base/services/cardSort.services";
 import type { Layout } from "./scryfall";
+import type {
+  AutopickOffReason,
+  ClaimUpdate,
+  QueueSlot,
+  RotoClock,
+  RotoPick,
+} from "./roto";
 
 // -- ENUMs -- \\
 
@@ -60,7 +67,7 @@ export interface Player extends Omit<DbPlayer, "timer"> {
 }
 export type BasicPlayer = Pick<
   Player,
-  "id" | "name" | "sessionId" | "pick" | "index"
+  "id" | "name" | "sessionId" | "pick" | "index" | "autopick"
 >;
 export type BasicWatcher = Pick<Watcher, "sessionId" | "name">;
 
@@ -74,7 +81,7 @@ export type PartialGame = Pick<Game, "id" | "name" | "url" | "watchKey"> & {
   isBanned: boolean;
 };
 export type ListedGame = Pick<Game, "id" | "name" | "url" | "hostId"> & {
-  player?: BasicPlayer;
+  player?: Omit<BasicPlayer, "autopick">; // (Rotisserie-only setting)
 };
 export type LiveOptions = Partial<
   Pick<Game, "name" | "hostId" | "url" | "timerBase">
@@ -158,6 +165,9 @@ export interface ServerSuccess {
   packs: PackFull[];
   packSize: number | null;
   player: PlayerFullTimer | null;
+  queue?: QueueSlot[];
+  picks?: RotoPick[];
+  clock?: RotoClock | null;
   sessionId: string;
   hasJoined?: boolean;
   hasViewed?: boolean;
@@ -170,6 +180,9 @@ export interface ServerUnreg {
   packs?: never;
   packSize?: never;
   player?: never;
+  queue?: never;
+  picks?: never;
+  clock?: never;
   sessionId: string;
   hasJoined?: boolean;
   hasViewed?: boolean;
@@ -183,6 +196,9 @@ export interface ServerFail {
   packs?: never;
   packSize?: never;
   player?: never;
+  queue?: never;
+  picks?: never;
+  clock?: never;
   sessionId?: string;
   hasJoined?: never;
   hasViewed?: never;
@@ -197,6 +213,13 @@ export type LogAuthResponse = { success?: boolean; message?: string };
 // -- FRONTEND TYPES -- \\
 
 export namespace Local {
+  export type ClaimCard = (claim: ClaimUpdate) => void;
+  export type ReorderPlayers = (playerIds: Player["id"][]) => void;
+  export type SetAutopick = (
+    playerId: Player["id"],
+    enabled: boolean,
+    reason?: AutopickOffReason
+  ) => void;
   export type NextRound = (round: Game["round"]) => void;
   export type PauseGame = (pauseTime?: Game["pause"]) => void;
   export type RenamePlayer = (
@@ -230,9 +253,21 @@ export namespace Socket {
   export type PauseGame = (resume?: boolean) => void;
   export type PickCard = (
     gameCardOrPack: GameCard["id"] | Pack["index"],
+    /** Rotisserie: the overall pick number meant, and whether it was sent
+     *  because the clock ran out */
+    roto?: { n: number; auto?: boolean },
   ) => void;
   export type SwapCard = (gameCardId: GameCard["id"], toBoard: Board) => void;
   export type SetLands = (lands: BasicLands) => void;
+  export type SetQueue = (slots: QueueSlot[]) => void;
+  export type SetOrder = (playerIds: Player["id"][]) => void;
+  export type SetAutopick = (
+    playerId: Player["id"],
+    enabled: boolean,
+    byHost?: boolean,
+  ) => void;
+  export type ShuffleOrder = () => void;
+  export type ForcePick = (n: number) => void;
   export type SetStatus = (
     playerId: Player["id"],
     status?: PlayerStatus,

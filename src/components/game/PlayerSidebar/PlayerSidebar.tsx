@@ -9,6 +9,7 @@ import {
   SidebarButton,
 } from "./PlayerSidebarStyles";
 import usePlayerSidebar, { getPlayerColor } from "./playersidebar.controller";
+import { isRoto } from "../shared/roto.utils";
 import { BOT } from "assets/constants";
 
 type Props = {
@@ -40,7 +41,8 @@ export default function PlayerSidebar({
     playerIdx
   );
 
-  if (!game) return <div>{children}</div>;
+  // (Rotisserie has no player list: the draft order is on the Picks tab)
+  if (!game || isRoto(game)) return <div>{children}</div>;
 
   return (
     <SidebarDrawerStyle

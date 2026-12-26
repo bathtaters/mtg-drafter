@@ -95,7 +95,7 @@ export const userInGame = (gameId: string, sessionId: string) =>
   prisma.logEntry
     .findFirst({
       where: { gameId, action: "join", player: { sessionId } },
-      select: { game: { select: { round: true, roundCount: true } } },
+      select: { game: { select: { type: true, round: true, roundCount: true } } },
     })
     .then((res) => res?.game);
 
@@ -237,7 +237,7 @@ export async function canView(
     prisma.watcher.count({ where: { gameId, sessionId }, take: 1 }),
     prisma.game.findUnique({
       where: { id: gameId },
-      select: { hostId: true, round: true, roundCount: true },
+      select: { hostId: true, type: true, round: true, roundCount: true },
     }),
     prisma.logEntry.count({
       // If user has joined as a player (other than the player whose deck will be viewed)

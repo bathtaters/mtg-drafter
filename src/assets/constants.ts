@@ -16,6 +16,9 @@ export const storageDefaults = Object.freeze({
     sortBy: 0,
     logActions: allActions,
     hostModalSection: 1,
+    rotoHideTaken: true,
+    rotoPoolView: "list",
+    rotoQueueOpen: true,
   }),
   shareGame = {
     title: "Mtg Drafter",
@@ -52,7 +55,15 @@ export const storageDefaults = Object.freeze({
     { secPerCard: 1.9, minSec: 3 }, // Speed: 20 sec / 15 cards
   ],
   // !! If you update the above table, set this to the index of the official rules in timerOptions !! //
-  officialRulesIdx = 7; // Fixes timer to match official rules on this timerOptions index (Force pick 4 = 25 sec)
+  officialRulesIdx = 7, // Fixes timer to match official rules on this timerOptions index (Force pick 4 = 25 sec)
+  // Rotisserie: seconds per pick, indexed by Game.timerBase (See strings: rotoTimerText for labels)
+  rotoTimerSeconds = [0, 30, 60, 120, 300, 900, 3600, 24 * 60 * 60],
+  // Rotisserie: pick clock (seconds) in "autopick" mode (+1s server grace = ~2s)
+  rotoAutopickSeconds = 1,
+  // Rotisserie: the server picks this long past a deadline
+  rotoGraceSeconds = 1,
+  // Rotisserie: how long past the deadline an autopick can still replace a server guess
+  rotoLatePickSeconds = 5;
 
 // Setup validation
 
@@ -60,10 +71,13 @@ export const setupLimits = {
     name: { minLength: 1, maxLength: 22 },
     players: { min: 1, max: 12 },
     timer: { min: 0, max: timerOptions.length - 1 },
+    rotoTimer: { min: 0, max: rotoTimerSeconds.length - 1 },
     packs: { min: 1, max: 5 },
     packSize: { min: 1, max: 20 },
+    pickCount: { min: 1, max: 100 },
     boosterCode: { min: 5, max: 30 },
     cubeSize: { max: 720 * 4 },
+    rotoSize: { max: 6000 },
   },
   setupDefaults: GameOptions = Object.freeze({
     type: "Cube",
@@ -74,6 +88,8 @@ export const setupLimits = {
     packSize: "15",
     packList: ["KLD:draft", "KLD:draft", "AER:draft"],
     basics: true,
+    pickCount: "45",
+    pickTimer: "0",
   }),
   fileSettings = {
     id: "cubeFile",
@@ -97,7 +113,7 @@ const meldDirection: { [setCode: string]: Direction } = {
 export const layoutDirection: {
   [layout in Layout]?: (
     card: CardFull,
-    showImages: boolean
+    showImages: boolean,
   ) => Direction | undefined;
 } = {
   /* Rotate otherFace */
@@ -144,6 +160,8 @@ export const retryDefaults: RetryOptions = {
 export const refreshOnRefocusDelay = 3 * 60 * 1000;
 
 export const hoverAfterClickDelay = 4 * 1000; // How long to wait after clicking before allowing hovering on/off
+
+export const rotoLimits = { maxQueue: 100, maxBackups: 5 };
 
 export const MAX_GAME_CONN = 20;
 

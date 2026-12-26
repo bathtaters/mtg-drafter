@@ -4,6 +4,7 @@ import type {
 } from "backend/controllers/game.socket.d";
 import type { BasicLands, Player } from "types/game";
 import { getExisitingSessionId } from "backend/libs/auth";
+import prisma from "backend/libs/db";
 import {
   banPlayer,
   getPlayerGame,
@@ -15,6 +16,7 @@ import {
 import { checkBanOrLock } from "./game.services";
 import { getHasViewed, setWatcher } from "./log.services";
 import { handleBotPicks } from "./game.sockets";
+import { resetSeat } from "backend/services/roto/roto.sockets";
 import { gameIsEnded } from "components/game/shared/game.utils";
 import validation from "types/game.validation";
 import { BOT, AUTOMATED } from "assets/constants";
@@ -84,6 +86,12 @@ export default function addPlayerListeners(
         byHost ? currentSessionId : null
       );
       if (!player?.id) throw new Error("Player not found");
+
+      // A seat's next occupant starts without its queue or autopick
+      if (socket.data.isRoto) {
+        await resetSeat(io, game.id, playerId);
+        player.queue = []; // (Don't send the old occupant's private queue)
+      }
 
       // Force logout if Watching game
       if (!leave && sessionId !== BOT && !gameIsEnded(game)) {
@@ -162,6 +170,16 @@ export default function addPlayerListeners(
       unban = validation.bool.parse(unban);
       playerId = validation.id.nullable().optional().parse(playerId);
 
+      // Rotisserie: the seats a ban empties lose their queue and autopick
+      // (as when a player leaves or is kicked)
+      const seats =
+        socket.data.isRoto && sessionId && !unban
+          ? await prisma.player.findMany({
+              where: { gameId, sessionId },
+              select: { id: true },
+            })
+          : [];
+
       // Update DB
       const result = await banPlayer(
         gameId,
@@ -171,6 +189,7 @@ export default function addPlayerListeners(
         playerId
       );
       if (result.unban !== unban) throw new Error("Update failed");
+      for (const { id } of seats) await resetSeat(io, gameId, id);
 
       // Update Client(s)
       io.emit("updateBan", result);

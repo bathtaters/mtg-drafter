@@ -26,6 +26,7 @@ const stopProp = <E extends SyntheticEvent>(handler?: EventHandler<E>) =>
 
 export const CardWrapper = ({
   isSelected,
+  selectedClass = "bg-secondary",
   isHighlighted,
   isFoil,
   direction = Direction.N,
@@ -52,7 +53,7 @@ export const CardWrapper = ({
       <div
         className={`absolute top-[-1.5%] left-[-2%] w-[104%] h-[103%] z-0 rounded-card ${
           isSelected
-            ? "bg-secondary"
+            ? selectedClass
             : isHighlighted
               ? "bg-error"
               : "bg-transparent"
@@ -185,6 +186,7 @@ export const PickBadge = ({ text }: { text?: ReactNode }) =>
 
 type WrapperProps = {
   isSelected?: boolean;
+  selectedClass?: string;
   isHighlighted?: boolean;
   isFoil?: boolean;
   direction?: Direction;

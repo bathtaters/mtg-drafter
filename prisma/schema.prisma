@@ -71,6 +71,12 @@ enum DataType {
   TimestampList
 }
 
+enum DraftType {
+  cube
+  booster
+  rotisserie
+}
+
 // Main Models
 
 model Settings {
@@ -83,6 +89,7 @@ model Game {
   id   String @id @default(cuid(2))
   name String
   url  String @unique
+  type DraftType? // null = created before draft types existed (booster/cube)
 
   packs      Pack[]
   roundCount Int
@@ -173,6 +180,8 @@ model Player {
   index     Int
   pick      Int        @default(0)
   timer     BigInt?
+  autopick  Boolean    @default(false)
+  queue     Json       @default("[]") // Rotisserie pick queue: QueueSlot[]
   cards     GameCard[]
   basics    Json       @default("{\"main\":{\"w\":0,\"u\":0,\"b\":0,\"r\":0,\"g\":0},\"side\":{\"w\":0,\"u\":0,\"b\":0,\"r\":0,\"g\":0}}")
 

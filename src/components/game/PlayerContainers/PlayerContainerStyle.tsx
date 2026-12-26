@@ -31,14 +31,15 @@ export default function PlayerContainerStyle({
   disconnected,
   color,
   isBot,
+  isActive,
   className = "",
 }: PlayerContainerStyleProps) {
   return (
     <div
-      className={`stats shadow-sm shadow-black overflow-visible ${isMini ? "h-10 md:h-12 rounded-lg" : "min-h-24"} ${color ? themes[color][0] : ""} ${className}`}
+      className={`stats shadow-sm shadow-black overflow-visible ${isMini ? "h-10 md:h-12 rounded-lg" : "min-h-24"} ${color ? themes[color][0] : ""} ${isActive ? "outline outline-2 -outline-offset-2 outline-secondary" : ""} ${className}`}
     >
       <div
-        className={`stat ${isMini ? "p-0 gap-0" : "rounded-2xl"} ${color ? themes[color][1] : ""}`}
+        className={`stat ${isMini ? "p-0 gap-0" : "rounded-2xl"} ${color ? themes[color][1] : ""} ${isActive ? "bg-secondary/15" : ""}`}
       >
         <div
           className={`stat-figure ${
@@ -103,6 +104,8 @@ type PlayerContainerStyleProps = {
   isMini?: boolean;
   isHost?: boolean;
   isBot?: boolean;
+  /** Rotisserie: you are on the clock */
+  isActive?: boolean;
   disconnected?: boolean;
   color?: ColorTheme;
   className?: string;

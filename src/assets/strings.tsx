@@ -21,7 +21,7 @@ import CardIcon from "components/svgs/CardIcon";
 import HostIcon from "components/svgs/HostIcon";
 import UserIcon from "components/svgs/UserIcon";
 import WatcherIcon from "components/svgs/WatcherIcon";
-import { ALL_WATCHERS } from "./constants";
+import { ALL_WATCHERS, rotoTimerSeconds } from "./constants";
 
 export const uploadHelp =
   "Expects a .txt of card names. \nOne per line with no formatting.";
@@ -69,7 +69,9 @@ export const roundCounter = (
       ? "Starting Soon"
       : status === "end"
         ? "Finished"
-        : `Pack ${game?.round ?? "–"} of ${game?.roundCount ?? "–"}`;
+        : game.type === "rotisserie" && game.round > game.roundCount
+          ? "All picks made"
+          : `${game.type === "rotisserie" ? "Round" : "Pack"} ${game?.round ?? "–"} of ${game?.roundCount ?? "–"}`;
 
 export const hostButtonLabel: { [label in GameStatus]?: string } & {
   packShow?: string;
@@ -82,11 +84,15 @@ export const hostButtonLabel: { [label in GameStatus]?: string } & {
   packHide: "< Back",
 };
 
-export const hostPlayerTooltips: { [label in `set${"Host" | "Bot"}`]: string } =
-  {
-    setHost: "Make Host",
-    setBot: "Add Bot",
-  };
+export const hostPlayerTooltips: {
+  [label in `set${"Host" | "Bot"}` | `autopick${"Bot" | "On" | "Off"}`]: string;
+} = {
+  setHost: "Make Host",
+  setBot: "Add Bot",
+  autopickBot: "Bots always autopick",
+  autopickOn: "Autopick on",
+  autopickOff: "Autopick off",
+};
 
 export const cardCounter = (count?: number, lands?: BoardLands) =>
   typeof count !== "number" || (!count && !lands)
@@ -151,6 +157,33 @@ export const timerText: Record<"value" | "tooltip", string>[] = [
   { value: "Official", tooltip: "Official timer: 0:40 (15) -> 0:05 (1 card)" },
   { value: "Faster", tooltip: "Faster timer: 0:30 (15) -> 0:05 (1 card)" },
   { value: "Speed", tooltip: "Speed timer: 0:20 (15) -> 0:03 (1 card)" },
+];
+
+// Rotisserie pick timer labels, same order as constants: rotoTimerSeconds
+const timerUnits = [
+  [3600, "hr", "hour"],
+  [60, "m", "minute"],
+  [1, "s", "second"],
+] as const;
+export const rotoTimerText = rotoTimerSeconds.map((seconds) => {
+  if (!seconds) return { value: "Off", tooltip: "Off: No pick timer" };
+  const [size, short, long] =
+    timerUnits.find(([size]) => seconds % size === 0) ?? timerUnits[2];
+  const count = seconds / size;
+  return {
+    value: `${count}${short}`,
+    tooltip: `${count} ${long}${count === 1 ? "" : "s"} per pick`,
+  };
+});
+
+// Rotisserie pool search syntax (see pool.utils: parseSearch): [example, meaning]
+export const searchHelp: [string, string][] = [
+  ["goblin token", "Both words, anywhere (name, type or rules)"],
+  ['"draw a card"', "That exact phrase"],
+  ["name:bolt  (or n:, title:)", "Card name only"],
+  ["type:goblin  (or t:)", "Type line only"],
+  ['text:flying  (or o:, rules:)', "Rules text only"],
+  ['o:"enters the"', "Combine a field with a phrase"],
 ];
 
 // Text to display on rendered card, key is card layout (auto displays <Layout> if card has multiple faces)
@@ -249,7 +282,11 @@ export const formatLogAction = (
       } `;
 
     case "round":
-      return data === "END" ? "Ended" : `Round ${data || "?"}`;
+      return data === "END"
+        ? "Ended"
+        : data === "DONE"
+          ? "All picks made"
+          : `Round ${data || "?"}`;
 
     case "pause":
       return data ? "Resumed" : "Paused";

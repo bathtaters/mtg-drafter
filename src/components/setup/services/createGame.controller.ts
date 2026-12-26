@@ -12,7 +12,7 @@ export default function useCreateGame() {
 
   const createGame = useCallback(
     (options: GameOptions, file: CubeFile | null) => {
-      if (options.type === "Cube" && !file)
+      if (options.type !== "Booster" && !file)
         return setError("Must select a cube file");
       if (options.type === "Booster" && !options.packList.length)
         return setError("Must select at least one pack");

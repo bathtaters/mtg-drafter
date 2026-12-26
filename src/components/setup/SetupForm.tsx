@@ -3,6 +3,7 @@ import Spinner from "components/base/common/Spinner";
 import Overlay from "components/base/common/Overlay";
 import CubeForm from "./subcomponents/CubeForm";
 import BoosterForm from "./subcomponents/BoosterForm";
+import RotoForm from "./subcomponents/RotoForm";
 import {
   FormWrapper,
   FormTitle,
@@ -31,6 +32,8 @@ export default function SetupForm({ setList }: Props) {
       <TypeTabs selected={options.type} setSelected={setOption.type} />
       {options.type === "Cube" ? (
         <CubeForm {...setup} />
+      ) : options.type === "Rotisserie" ? (
+        <RotoForm {...setup} />
       ) : (
         <BoosterForm {...setup} setList={setList} />
       )}

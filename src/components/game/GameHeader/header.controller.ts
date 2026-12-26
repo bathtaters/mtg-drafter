@@ -6,6 +6,8 @@ import {
   getAllIndexes,
   passingRight,
 } from "../shared/game.utils";
+import { getRotoSeatStats, getRotoState, isRoto } from "../shared/roto.utils";
+import { getTurnLabel } from "../RotoBody/turn.utils";
 
 export const useSimpleHeader = (game?: GameProps["options"]) => ({
   gameStatus: getGameStatus(game),
@@ -39,9 +41,26 @@ export default function useGameHeader(
     [gameStatus, playerIdx, players.length]
   );
 
+  const roto = isRoto(game) ? getRotoState(players, game) : undefined;
+  const rotoStats =
+    roto && isRoto(game) ? getRotoSeatStats(players, game, roto) : undefined;
+  const turnLabel =
+    roto && isRoto(game) && showDetail
+      ? getTurnLabel(
+          roto,
+          game.roundCount,
+          players[roto.currentIdx]?.name,
+          roto.currentIdx === playerIdx,
+          !!players[roto.currentIdx]?.autopick,
+        )
+      : "";
+
   return {
     gameStatus,
     indexes,
+    roto,
+    rotoStats,
+    turnLabel,
     showDetail,
     showMenu,
     editingName,

@@ -1,4 +1,4 @@
-import type { BoosterOptions, CubeOptions } from "types/setup";
+import type { BoosterOptions, CubeOptions, RotoOptions } from "types/setup";
 import type { GameOptions, CubeFile } from "types/setup";
 
 const adaptCube = (
@@ -27,5 +27,20 @@ const adaptBooster = ({
   basics,
 });
 
+const adaptRoto = (
+  { name, players, pickTimer, pickCount }: GameOptions,
+  file: CubeFile | null
+): RotoOptions => ({
+  name,
+  playerCount: +players,
+  timer: +pickTimer,
+  pickCount: +pickCount,
+  cardList: file?.data?.accepted || [],
+});
+
 export const adaptOptions = (options: GameOptions, file: CubeFile | null) =>
-  options.type === "Cube" ? adaptCube(options, file) : adaptBooster(options);
+  options.type === "Cube"
+    ? adaptCube(options, file)
+    : options.type === "Rotisserie"
+      ? adaptRoto(options, file)
+      : adaptBooster(options);

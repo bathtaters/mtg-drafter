@@ -2,6 +2,7 @@ import type { Game, ServerProps, BasicLands, PartialGame } from "types/game";
 import GameHeader from "components/game/GameHeader/GameHeader";
 import PlayerJoin from "components/game/PlayerJoin/PlayerJoin";
 import GameBody from "components/game/GameBody/GameBody";
+import RotoLayout from "components/game/RotoBody/RotoLayout";
 import WatchBody from "../WatchBody/WatchBody";
 import PlayerSidebar from "../PlayerSidebar/PlayerSidebar";
 import LandsModal from "components/game/LandsModal/LandsModal";
@@ -17,6 +18,7 @@ import {
 } from "components/base/styles/AppStyles";
 import useGameController from "components/game/index/game.controller";
 import { gameIsEnded } from "../shared/game.utils";
+import { isRoto } from "../shared/roto.utils";
 import { banMsg } from "assets/strings";
 
 export default function Game(props: ServerProps) {
@@ -42,6 +44,9 @@ export default function Game(props: ServerProps) {
     canAdvance,
     pack,
     packs,
+    picks,
+    clock,
+    queue,
     slots,
     gameLog,
     timer,
@@ -59,6 +64,11 @@ export default function Game(props: ServerProps) {
     pickCard,
     swapCard,
     setLands,
+    setQueue,
+    setOrder,
+    setAutopick,
+    shuffleOrder,
+    forcePick,
     setStatus,
     setWatchPw,
     dropWatcher,
@@ -87,72 +97,123 @@ export default function Game(props: ServerProps) {
         isOpen={sidebarVisible}
         setOpen={setSidebar}
       >
-        <GameHeader
-          game={game}
-          players={players}
-          playerIdx={playerIdx}
-          isHost={isHost}
-          holding={holding}
-          packSize={maxPackSize}
-          isConnected={isConnected}
-          openLands={toggleLandModal}
-          openHost={toggleHostModal}
-          renamePlayer={renamePlayer}
-          dropPlayer={dropPlayer}
-          saveDeck={saveDeck}
-          notify={newToast}
-        />
+        {player && isRoto(game) ? (
+          <RotoLayout
+            game={game}
+            player={player}
+            players={players}
+            packs={packs}
+            picks={picks}
+            clock={clock}
+            queue={queue}
+            setQueue={setQueue}
+            loadingPack={!!loadingPack}
+            pickCard={pickCard}
+            swapCard={swapCard}
+            setAutopick={setAutopick}
+            notify={newToast}
+            headerProps={{
+              game,
+              players,
+              playerIdx,
+              isHost,
+              holding,
+              packSize: maxPackSize,
+              isConnected,
+              openLands: toggleLandModal,
+              openHost: toggleHostModal,
+              renamePlayer,
+              dropPlayer,
+              saveDeck,
+              notify: newToast,
+            }}
+            error={props.error || (isBanned && banMsg)}
+            clickRoundBtn={canAdvance ? () => nextRound() : undefined}
+            onLandClick={toggleLandModal}
+            clickReload={reload}
+          />
+        ) : (
+          <>
+            <GameHeader
+              game={game}
+              players={players}
+              playerIdx={playerIdx}
+              isHost={isHost}
+              holding={holding}
+              packSize={maxPackSize}
+              isConnected={isConnected}
+              openLands={toggleLandModal}
+              openHost={toggleHostModal}
+              renamePlayer={renamePlayer}
+              dropPlayer={dropPlayer}
+              saveDeck={saveDeck}
+              notify={newToast}
+            />
 
-        <BodyWrapperStyle>
-          <Loader
-            data={game || 404}
-            message={props.error || (isBanned && banMsg)}
-          >
-            {player ? (
-              <GameBody
-                game={game as Game | PartialGame}
-                player={player}
-                sessionId={sessionId}
-                players={players}
-                isHost={isHost}
-                playerTimer={timer}
-                roundOver={player?.pick != null && player.pick > maxPackSize}
-                socket={socket.socket}
-                pack={pack}
-                packs={packs}
-                pickCard={pickCard}
-                swapCard={swapCard}
-                clickRoundBtn={canAdvance ? () => nextRound() : undefined}
-                onLandClick={toggleLandModal}
-                clickReload={reload}
-                onPackView={onPackView}
-                onPackLoad={startTimer}
-                loadingPack={!!loadingPack}
-                notify={newToast}
-                newError={newError}
-              />
-            ) : isHost ? (
-              <WatchBody
-                game={game}
-                packs={packs}
-                gameLog={gameLog}
-                socket={socket}
-                players={players}
-                sessionId={sessionId}
-                isHost={isHost}
-                hasJoined={hasJoined}
-                hasViewed={hasViewed}
-                onPackView={onPackView}
-                setSidebar={setSidebar}
-                setLoadingAll={setLoadingAll}
-                reload={reload}
-                newToast={newToast}
-                newError={newError}
-                clickRoundBtn={canAdvance ? () => nextRound() : undefined}
+            <BodyWrapperStyle>
+              <Loader
+                data={game || 404}
+                message={props.error || (isBanned && banMsg)}
               >
-                {isHost && !player && (
+                {player ? (
+                  <GameBody
+                    game={game as Game | PartialGame}
+                    player={player}
+                    sessionId={sessionId}
+                    players={players}
+                    isHost={isHost}
+                    playerTimer={timer}
+                    roundOver={player?.pick != null && player.pick > maxPackSize}
+                    socket={socket.socket}
+                    pack={pack}
+                    packs={packs}
+                    pickCard={pickCard}
+                    swapCard={swapCard}
+                    clickRoundBtn={canAdvance ? () => nextRound() : undefined}
+                    onLandClick={toggleLandModal}
+                    clickReload={reload}
+                    onPackView={onPackView}
+                    onPackLoad={startTimer}
+                    loadingPack={!!loadingPack}
+                    notify={newToast}
+                    newError={newError}
+                  />
+                ) : isHost ? (
+                  <WatchBody
+                    game={game}
+                    packs={packs}
+                    picks={picks}
+                    clock={clock}
+                    gameLog={gameLog}
+                    socket={socket}
+                    players={players}
+                    sessionId={sessionId}
+                    isHost={isHost}
+                    hasJoined={hasJoined}
+                    hasViewed={hasViewed}
+                    onPackView={onPackView}
+                    setSidebar={setSidebar}
+                    setLoadingAll={setLoadingAll}
+                    reload={reload}
+                    newToast={newToast}
+                    newError={newError}
+                    clickRoundBtn={canAdvance ? () => nextRound() : undefined}
+                  >
+                    {isHost && !player && (
+                      <PlayerJoin
+                        title="Join Game As:"
+                        slots={slots}
+                        players={players}
+                        hasViewed={hasViewed}
+                        selectPlayer={setStatus}
+                        game={game}
+                      />
+                    )}
+                  </WatchBody>
+                ) : (
+                  /* Non-player / Non-host */
                   <PlayerJoin
-                    title="Join Game As:"
+                    title="Pick a Seat:"
                     slots={slots}
                     players={players}
                     hasViewed={hasViewed}
@@ -160,22 +221,12 @@ export default function Game(props: ServerProps) {
                     game={game}
                   />
                 )}
-              </WatchBody>
-            ) : (
-              /* Non-player / Non-host */
-              <PlayerJoin
-                title="Pick a Seat:"
-                slots={slots}
-                players={players}
-                hasViewed={hasViewed}
-                selectPlayer={setStatus}
-                game={game}
-              />
-            )}
-          </Loader>
-        </BodyWrapperStyle>
+              </Loader>
+            </BodyWrapperStyle>
 
-        <Footer />
+            <Footer />
+          </>
+        )}
       </PlayerSidebar>
 
       {(!!loadingAll || !isConnected) && (
@@ -220,6 +271,7 @@ export default function Game(props: ServerProps) {
           setWatchPw={setWatchPw}
           dropWatcher={dropWatcher}
           banSession={banSession}
+          rotoTools={{ setOrder, setAutopick, shuffleOrder, forcePick }}
           setLog={toggleLogModal}
           notify={newToast}
         />

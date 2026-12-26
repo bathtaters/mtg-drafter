@@ -1,4 +1,3 @@
-import type { MouseEvent } from "react";
 import type { GameCard } from "@prisma/client";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type {
@@ -9,7 +8,6 @@ import type {
   PickCard,
   PlayerFull,
   SwapCard,
-  Board,
   BasicPlayer,
 } from "types/game";
 import { TabLabels } from "types/game";
@@ -17,10 +15,10 @@ import { useCallback, useRef, useState, useEffect } from "react";
 import { useTimer, useLoadElements } from "components/base/libs/hooks";
 import getAutopickCard from "components/base/services/autoPick.service";
 import { usePickInfo } from "../PackViewer/packViewer.controller";
+import useCardClick, { useBoardClick } from "../shared/cardClick.hook";
 import { redTimerSeconds } from "assets/constants";
 
-const DBL_CLICK_DELAY = 500,
-  NEXT_PICK_DELAY = 100;
+const NEXT_PICK_DELAY = 100;
 
 export function useTabController<Tabs extends string>(
   initialTab: Tabs,
@@ -61,7 +59,6 @@ export default function usePickController(
     "round" in game &&
     (!player || game.round > game.roundCount);
 
-  const lastClick = useRef(-1);
   const nextPickAllowed = useRef(0);
   const { selectedTab, selectTab, cardOptions, setCardOptions } =
     useTabController<TabLabels>(hidePack ? TabLabels.main : TabLabels.pack);
@@ -101,29 +98,13 @@ export default function usePickController(
     setAutopickCard(undefined);
   }, [selectedCard, pack, notify, pickCard]);
 
-  const clickPackCard = useCallback(
-    (id: GameCard["id"], ev: MouseEvent) => {
-      ev.stopPropagation();
-      if (
-        ev.detail > 1 &&
-        id === selectedCard &&
-        lastClick.current + DBL_CLICK_DELAY > ev.timeStamp
-      )
-        return clickPickButton();
-      if (id === selectedCard) lastClick.current = ev.timeStamp;
-      setSelectedCard(id);
-      ev.preventDefault();
-    },
-    [selectedCard, clickPickButton]
+  const clickPackCard = useCardClick(
+    selectedCard,
+    setSelectedCard,
+    clickPickButton
   );
 
-  const clickBoardCard = useCallback(
-    (board: Board) => (id: GameCard["id"], ev: MouseEvent) => {
-      swapCard(id, board === "side" ? "main" : "side");
-      ev.preventDefault();
-    },
-    [swapCard]
-  );
+  const clickBoardCard = useBoardClick(swapCard);
 
   const deselectCard = useCallback(() => {
     setSelectedCard(undefined);

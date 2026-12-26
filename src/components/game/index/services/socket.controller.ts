@@ -7,9 +7,11 @@ import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type { ErrorAlert } from "components/base/common/Alerts/alerts.d";
 import type { LocalController } from "./local.controller";
 import type { Game, BasicLands, Player, Socket } from "types/game";
-import { Dispatch, SetStateAction, useCallback } from "react";
+import type { QueueSlot } from "types/roto";
+import { Dispatch, SetStateAction, useCallback, useRef } from "react";
 import { hashText } from "components/base/libs/encrypt";
 import { PlayerStatus } from "types/game";
+import { isRoto } from "../../shared/roto.utils";
 import { reloadData, BasicController } from "../basic.controller";
 import { clientErrorsInConsole, debugSockets } from "assets/constants";
 
@@ -32,6 +34,10 @@ export function getGameListeners(
     pickCard,
     setStatus,
     banSession,
+    claimCard,
+    replacedPick,
+    reorderSeats,
+    setAutopick,
     setLoadingAll,
   }: LocalController,
   newError: AlertsReturn["newError"],
@@ -107,6 +113,35 @@ export function getGameListeners(
       banSession(data);
       refreshLog?.();
     };
+    const updateClaim: GameServerToClient["updateClaim"] = (claim) => {
+      debugSockets && console.debug("SOCKET", "updateClaim", claim);
+      claimCard(claim);
+      refreshLog?.();
+    };
+    const replacePick: GameServerToClient["replacePick"] = (playerId, n) => {
+      setLoadingAll((v) => v + 1);
+      debugSockets && console.debug("SOCKET", "replacePick", playerId, n);
+      replacedPick(playerId);
+      reloadData(gameUrl, updateLocal, newError).finally(() => {
+        setLoadingAll((v) => v && v - 1);
+        refreshLog?.();
+      });
+    };
+    const updateAutopick: GameServerToClient["updateAutopick"] = (
+      playerId,
+      enabled,
+      reason,
+    ) => {
+      debugSockets &&
+        console.debug("SOCKET", "updateAutopick", playerId, enabled);
+      setAutopick(playerId, enabled, reason);
+      refreshLog?.();
+    };
+    const updateOrder: GameServerToClient["updateOrder"] = (playerIds) => {
+      debugSockets && console.debug("SOCKET", "updateOrder", playerIds);
+      reorderSeats(playerIds);
+      refreshLog?.();
+    };
     const viewedCards: GameServerToClient["viewedCards"] = (
       viewerSessionId,
     ) => {
@@ -124,6 +159,10 @@ export function getGameListeners(
     socket.on("updateWatchPw", updateWatchPw);
     socket.on("updateWatcher", updateWatcher);
     socket.on("viewedCards", viewedCards);
+    socket.on("updateClaim", updateClaim);
+    socket.on("replacePick", replacePick);
+    socket.on("updateOrder", updateOrder);
+    socket.on("updateAutopick", updateAutopick);
 
     clientErrorsInConsole && socket.on("error", console.error);
 
@@ -141,6 +180,10 @@ export function getGameListeners(
       socket.off("updateWatchPw", updateWatchPw);
       socket.off("updateWatcher", updateWatcher);
       socket.off("viewedCards", viewedCards);
+      socket.off("updateClaim", updateClaim);
+      socket.off("replacePick", replacePick);
+      socket.off("updateOrder", updateOrder);
+      socket.off("updateAutopick", updateAutopick);
     };
   };
 }
@@ -208,8 +251,9 @@ export function useGameEmitters(
     [emit, local.game?.id, local.setLoadingAll, newError],
   );
 
+  const rotoGame = isRoto(local.game);
   const pickCard: Socket.PickCard = useCallback(
-    (gameCardOrPack) => {
+    (gameCardOrPack, roto) => {
       if (!local.player?.id)
         return newError(
           formatError("Error picking card: Not connected to server"),
@@ -217,21 +261,39 @@ export function useGameEmitters(
 
       local.setLoadingPack((v) => v + 1);
 
-      emit("pickCard", local.player.id, gameCardOrPack, (pick?: number) => {
-        if (typeof pick !== "number")
+      const done = (pick?: number) => {
+        const failed = typeof pick !== "number";
+        // Rotisserie: the claim broadcast already updated us, and the server
+        // already explained a rejected pick, so a failure just resyncs
+        if (rotoGame && !failed)
+          return local.setLoadingPack((v) => v && v - 1);
+        const reconnecting = failed && !rotoGame;
+        if (reconnecting)
           newError(formatError("Error picking: Failed to pick card"));
         return reloadData(
           local.game?.url,
           local.updateLocal,
           newError,
-          typeof pick !== "number" ? reconnect : undefined,
+          reconnecting ? reconnect : undefined,
         ).finally(() => local.setLoadingPack((v) => v && v - 1));
-      });
+      };
+      if (!rotoGame) emit("pickCard", local.player.id, gameCardOrPack, done);
+      else if (roto && typeof gameCardOrPack === "string")
+        emit(
+          "rotoPick",
+          local.player.id,
+          gameCardOrPack,
+          roto.n,
+          !!roto.auto,
+          done,
+        );
+      else done();
     },
     [
       emit,
       local.player?.id,
       local.game?.url,
+      rotoGame,
       local.setLoadingPack,
       local.updateLocal,
       newError,
@@ -293,6 +355,72 @@ export function useGameEmitters(
       reconnect,
     ],
   );
+
+  // Only the newest queue edit's reply may overwrite the screen
+  const queueEdit = useRef(0);
+  const setQueue: Socket.SetQueue = useCallback(
+    (slots) => {
+      if (!local.player?.id)
+        return newError(
+          formatError("Error saving queue: Not connected to server"),
+        );
+
+      const edit = ++queueEdit.current;
+      local.setQueue(slots);
+      emit(
+        "setQueue",
+        local.player.id,
+        slots,
+        (stored?: QueueSlot[] | null) => {
+          if (edit !== queueEdit.current) return;
+          // A failed save has nothing stored: reload what the server has
+          if (Array.isArray(stored)) local.setQueue(stored);
+          else
+            reloadData(local.game?.url, local.updateLocal, newError, reconnect);
+        },
+      );
+    },
+    [
+      emit,
+      local.player?.id,
+      local.game?.url,
+      local.setQueue,
+      local.updateLocal,
+      newError,
+      reconnect,
+    ],
+  );
+
+  // Rotisserie host tools (the server checks the caller is the host)
+  const setOrder: Socket.SetOrder = useCallback(
+    (playerIds) => {
+      if (!local.game?.id)
+        return newError(
+          formatError("Error setting seat order: Game not loaded"),
+        );
+      emit("setOrder", local.game.id, playerIds);
+    },
+    [emit, local.game?.id, newError],
+  );
+
+  // Rotisserie autopick: a player switches their own seat, the host anyone's.
+  const setAutopick: Socket.SetAutopick = useCallback(
+    (playerId, enabled, byHost = false) =>
+      emit("setAutopick", playerId, enabled, byHost),
+    [emit],
+  );
+
+  const shuffleOrder: Socket.ShuffleOrder = useCallback(() => {
+    if (!local.game?.id)
+      return newError(formatError("Error shuffling seats: Game not loaded"));
+    emit("shuffleOrder", local.game.id);
+  }, [emit, local.game?.id, newError]);
+
+  const forcePick: Socket.ForcePick = useCallback((n) => {
+    if (!local.game?.id)
+      return newError(formatError("Error forcing pick: Game not loaded"));
+    emit("forcePick", local.game.id, n);
+  }, [emit, local.game?.id, newError]);
 
   const setStatus: Socket.SetStatus = useCallback(
     (playerId, status = PlayerStatus.join, byHost = false) => {
@@ -368,6 +496,11 @@ export function useGameEmitters(
     pickCard,
     swapCard,
     setLands,
+    setQueue,
+    setOrder,
+    setAutopick,
+    shuffleOrder,
+    forcePick,
     setStatus,
     setWatchPw,
     dropWatcher,
@@ -389,6 +522,7 @@ export type LocalRequired = Pick<
   | "setStatus"
   | "swapCard"
   | "setLands"
+  | "setQueue"
   | "updateLocal"
   | "setLoadingPack"
   | "setLoadingAll"

@@ -1,4 +1,9 @@
-import { type Game, type Socket, PlayerStatus } from "types/game";
+import {
+  type BasicPlayer,
+  type Game,
+  type Socket,
+  PlayerStatus,
+} from "types/game";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocalStorage } from "components/base/libs/storage";
 import { debounce } from "components/base/services/common.services";
@@ -108,6 +113,30 @@ export function getPlayerButtonData(
   };
 }
 
+/** Rotisserie: a seat's autopick switch (bots always autopick) */
+export function getAutopickButtonData(
+  player: Pick<BasicPlayer, "id" | "sessionId" | "autopick">,
+  setAutopick: Socket.SetAutopick
+): PlayerButtonData {
+  if (player.sessionId === BOT)
+    return {
+      icon: "autopick",
+      active: true,
+      tooltip: hostPlayerTooltips.autopickBot,
+    };
+
+  return {
+    icon: "autopick",
+    active: !!player.autopick,
+    tooltip: player.autopick
+      ? hostPlayerTooltips.autopickOn
+      : hostPlayerTooltips.autopickOff,
+    action: player.sessionId
+      ? () => setAutopick(player.id, !player.autopick, true)
+      : undefined,
+  };
+}
+
 export type IconType =
   | "host"
   | "empty"
@@ -115,10 +144,13 @@ export type IconType =
   | "player"
   | "kick"
   | "ban"
-  | "unban";
+  | "unban"
+  | "autopick";
 export type SetHost = (hostId: string) => void;
 export type PlayerButtonData = {
   icon: IconType;
   tooltip?: string;
   action?: () => void;
+  /** Shown pressed (e.g. a mode that is on) */
+  active?: boolean;
 };

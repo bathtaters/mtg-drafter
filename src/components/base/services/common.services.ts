@@ -171,3 +171,17 @@ export function debounceGroup<A extends any>(
     }, delay);
   };
 }
+
+/** Swap an item with its neighbor (returns the same list if it can't move). */
+export const move = <T>(list: T[], from: number, delta: number) => {
+  const to = from + delta;
+  if (from < 0 || from >= list.length || to < 0 || to >= list.length)
+    return list;
+  const next = [...list];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+};
+
+/** Add the option if missing, remove it if present. */
+export const toggleOption = <T>(list: T[], option: T): T[] =>
+  list.includes(option) ? list.filter((o) => o !== option) : [...list, option];

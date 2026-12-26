@@ -18,7 +18,9 @@ import {
   playerIsBanned,
   sessionIsHost,
 } from "components/game/shared/player.utils";
+import { getRotoHolding, isRoto } from "../../shared/roto.utils";
 import { reloadData } from "../basic.controller";
+import useRotoLocal from "./rotoLocal.controller";
 import { useTimerStore } from "components/base/libs/hooks";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import { shareWatch } from "assets/constants";
@@ -28,7 +30,7 @@ const isWatchRegex = RegExp(`^${shareWatch.url("")}[a-zA-Z0-9_-]+$`);
 export default function useLocalController(
   props: ServerProps,
   newError: AlertsReturn["newError"],
-  notify: AlertsReturn["newToast"]
+  notify: AlertsReturn["newToast"],
 ) {
   const router = useRouter();
   const isWatchPage = isWatchRegex.test(router.asPath);
@@ -48,25 +50,39 @@ export default function useLocalController(
   const [hasJoined, setJoined] = useState(props.hasJoined ?? false);
   const [hasViewed, setViewed] = useState(props.hasViewed ?? false);
 
+  const { loadRoto, ...roto } = useRotoLocal(props, notify, {
+    packs,
+    selfId: player?.id,
+    updateGame,
+    updatePacks,
+    updatePlayers,
+    updatePlayer,
+  });
+
   const { timer, startTimer, resetTimer, storeTimer } = useTimerStore(
     props.player?.timer,
-    props.now
+    props.now,
   );
 
   const isHost = sessionIsHost(game, props.sessionId);
   const isBanned = playerIsBanned(game, props.sessionId);
-  const holding = getHolding(players, maxPackSize, game);
+  const rotoGame = isRoto(game);
+  const holding = rotoGame
+    ? getRotoHolding(players, game)
+    : getHolding(players, maxPackSize, game);
   const canAdvance = isHost && getCanAdvance(game, players, holding);
   const playerIdx = useMemo(
     () => getPlayerIdx(players, player),
-    [player, players]
+    [player, players],
   );
 
   const updateLocal = useCallback(
     (data: ServerProps) => {
       if (data.error) throw new Error(`Cannot update data: ${data.error}`);
 
-      const newPack = getCurrentPack(data);
+      // Rotisserie has one shared pool, not packs passed around the table
+      const rotoData = isRoto(data.options);
+      const newPack = rotoData ? undefined : getCurrentPack(data);
       if (
         newPack &&
         data.player?.pick &&
@@ -87,26 +103,30 @@ export default function useLocalController(
       updatePlayer(data.player || undefined);
       setJoined(data.hasJoined ?? false);
       setViewed(data.hasViewed ?? false);
+      loadRoto(data);
     },
-    [storeTimer, resetTimer]
+    [storeTimer, resetTimer, loadRoto],
   );
 
   const reload = useCallback(() => {
     setLoadingAll((v) => v + 1);
     reloadData(game?.url, updateLocal, newError).finally(() =>
-      setLoadingAll((v) => v && v - 1)
+      setLoadingAll((v) => v && v - 1),
     );
   }, [game?.url, updateLocal, newError]);
 
   const nextRound: Local.NextRound = useCallback(
     (round) => {
       updateGame((g) => g && { ...g, round });
-      updatePlayers((list) => list.map((p) => ({ ...p, pick: 1 })));
-      updatePlayer((p) => p && { ...p, pick: 1 });
+      // (Ending a rotisserie draft keeps everyone's pick counts)
+      if (!rotoGame || round <= 1) {
+        updatePlayers((list) => list.map((p) => ({ ...p, pick: 1 })));
+        updatePlayer((p) => p && { ...p, pick: 1 });
+      }
       updatePack(undefined);
       isHost && setLoadingPack((v) => v && v - 1);
     },
-    [isHost]
+    [isHost, rotoGame],
   );
 
   const pauseGame: Local.PauseGame = useCallback(
@@ -114,7 +134,7 @@ export default function useLocalController(
       if (pause) updateGame((g) => g && { ...g, pause });
       isHost && setLoadingAll((v) => v && v - 1);
     },
-    [isHost]
+    [isHost],
   );
 
   const renamePlayer: Local.RenamePlayer = useCallback(
@@ -126,11 +146,11 @@ export default function useLocalController(
           updateArrayIdx(
             list,
             ({ id }) => id === playerId,
-            (p) => ({ ...p, name })
-          )
+            (p) => ({ ...p, name }),
+          ),
       );
     },
-    [player?.id]
+    [player?.id],
   );
 
   const pickCard: Local.PickCard = useCallback(
@@ -139,8 +159,8 @@ export default function useLocalController(
         updateArrayIdx(
           list,
           ({ id }) => id === playerId,
-          (p) => ({ ...p, pick })
-        )
+          (p) => ({ ...p, pick }),
+        ),
       );
 
       if (playerId === player?.id) {
@@ -154,7 +174,7 @@ export default function useLocalController(
           return pack;
         });
     },
-    [game?.url, player?.id, updateLocal, resetTimer, newError]
+    [game?.url, player?.id, updateLocal, resetTimer, newError],
   );
 
   const swapCard: Local.SwapCard = useCallback((pickedCardId, board) => {
@@ -165,9 +185,9 @@ export default function useLocalController(
           cards: updateArrayIdx(
             p.cards,
             ({ id }) => id === pickedCardId,
-            (c) => ({ ...c, board })
+            (c) => ({ ...c, board }),
           ),
-        }
+        },
     );
   }, []);
 
@@ -186,13 +206,13 @@ export default function useLocalController(
                 watchers: join
                   ? game.watchers.concat({ sessionId, name: name || null })
                   : game.watchers.filter(
-                      ({ sessionId: session }) => session !== sessionId
+                      ({ sessionId: session }) => session !== sessionId,
                     ),
-              }
+              },
         );
 
       updateSlots((s) =>
-        join ? spliceInPlace(s, (pid) => pid === playerId) : s.concat(playerId)
+        join ? spliceInPlace(s, (pid) => pid === playerId) : s.concat(playerId),
       );
       updatePlayers(
         (list) =>
@@ -200,21 +220,21 @@ export default function useLocalController(
           updateArrayIdx(
             list,
             ({ id }) => id === playerId,
-            (p) => ({ ...p, sessionId: join ? sessionId : null })
-          )
+            (p) => ({ ...p, sessionId: join ? sessionId : null }),
+          ),
       );
       updatePlayer((p) =>
         p?.id !== playerId
           ? p
           : !join || !sessionId
             ? undefined
-            : { ...p, sessionId }
+            : { ...p, sessionId },
       );
 
       if (sessionId === props.sessionId) setJoined(true);
       if (!join) setLoadingAll((v) => v && v - 1);
     },
-    [props.sessionId]
+    [props.sessionId],
   );
 
   const banSession: Local.BanSession = useCallback(
@@ -231,7 +251,7 @@ export default function useLocalController(
             banned: !unban
               ? (game.banned || []).concat(data as Ban)
               : (game.banned || []).filter(
-                  ({ sessionId }) => sessionId !== (data.sessionId || null)
+                  ({ sessionId }) => sessionId !== (data.sessionId || null),
                 ),
           };
         return {
@@ -242,7 +262,7 @@ export default function useLocalController(
       });
       if (props.sessionId === data.sessionId) reload();
     },
-    [props.sessionId, reload, setStatus]
+    [props.sessionId, reload, setStatus],
   );
 
   return {
@@ -269,6 +289,7 @@ export default function useLocalController(
     isWatchPage,
     hasJoined,
     hasViewed,
+    ...roto,
     sessionId: props.sessionId,
     renamePlayer,
     nextRound,
