@@ -9,12 +9,7 @@ import {
   SidebarButton,
 } from "./PlayerSidebarStyles";
 import usePlayerSidebar, { getPlayerColor } from "./playersidebar.controller";
-import {
-  getRotoSeatStats,
-  getRotoState,
-  getSnakeOrder,
-  isRoto,
-} from "../shared/roto.utils";
+import { isRoto } from "../shared/roto.utils";
 import { BOT } from "assets/constants";
 
 type Props = {
@@ -46,14 +41,8 @@ export default function PlayerSidebar({
     playerIdx
   );
 
-  if (!game) return <div>{children}</div>;
-
-  // Rotisserie: show who's on the clock instead of pack-passing stats
-  const roto = isRoto(game) ? getRotoState(players, game) : undefined;
-  const rotoStats =
-    roto && isRoto(game) ? getRotoSeatStats(players, game, roto) : undefined;
-  // Rotisserie lists a full lap of the snake (A B C D D C B A)
-  const snake = roto && getSnakeOrder(roto, players.length);
+  // (Rotisserie has no player list: the draft order is on the Picks tab)
+  if (!game || isRoto(game)) return <div>{children}</div>;
 
   return (
     <SidebarDrawerStyle
@@ -65,36 +54,31 @@ export default function PlayerSidebar({
           button={
             playerIdx < 0 && !forceShow ? undefined : (
               <SidebarButton
-                hide={!forceShow && !roto && players.length < 4}
+                hide={!forceShow && players.length < 4}
                 active={isOpen}
                 onClick={setOpen && (() => setOpen((show) => !show))}
               />
             )
           }
         >
-          <Arrow isDown={!!snake || passRight} />
+          <Arrow isDown={passRight} />
 
-          <PlayerListWrapper title={roto ? "Draft Order" : "Pick Order"}>
-            {(snake?.seats ?? players.map((_, idx) => idx)).map((idx, pos) => {
-              const player = players[idx];
-              return (
-                <PlayerContainerSmall
-                  player={player}
-                  key={snake ? pos : String(player.id)}
-                  isHost={
-                    "hostId" in game ? game.hostId === player.sessionId : false
-                  }
-                  color={getPlayerColor(idx, playerIdx, oppIdx, game)}
-                  isBot={player.sessionId === BOT}
-                  isActive={snake?.activePos === pos}
-                  holding={holding[idx]}
-                  packSize={packSize}
-                  hideStats={hideStats}
-                  rotoStats={rotoStats?.[idx]}
-                  className="flex-shrink-0"
-                />
-              );
-            })}
+          <PlayerListWrapper title="Pick Order">
+            {players.map((play, idx) => (
+              <PlayerContainerSmall
+                player={play}
+                key={String(play.id)}
+                isHost={
+                  "hostId" in game ? game.hostId === play.sessionId : false
+                }
+                color={getPlayerColor(idx, playerIdx, oppIdx, game)}
+                isBot={play.sessionId === BOT}
+                holding={holding[idx]}
+                packSize={packSize}
+                hideStats={hideStats}
+                className="flex-shrink-0"
+              />
+            ))}
           </PlayerListWrapper>
         </SidebarContainer>
       }

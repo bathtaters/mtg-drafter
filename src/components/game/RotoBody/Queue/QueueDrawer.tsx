@@ -18,8 +18,8 @@ type Props = {
   children?: ReactNode;
 };
 
-/** The queue slides in from the left (like the players on the right): wide
- *  screens make room for it, narrow ones show it over the page. */
+/** The queue slides in from the right (where booster drafts list the
+ *  players): wide screens make room for it, narrow ones show it over the page. */
 export default function QueueDrawer({
   isOpen,
   setOpen,
@@ -30,17 +30,16 @@ export default function QueueDrawer({
 }: Props) {
   return (
     <SidebarDrawerStyle
-      side="start"
       isOpen={isOpen && !disabled}
       overlayClick={() => setOpen(false)}
       sidebarContent={
         !disabled && (
         <SidebarContainer
-          side="start"
+          isPrimary
           isOpen={isOpen}
           button={
             <SidebarButton
-              side="start"
+              isPrimary
               active={isOpen}
               onClick={() => setOpen(!isOpen)}
               icon={
