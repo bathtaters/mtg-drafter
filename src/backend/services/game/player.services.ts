@@ -21,10 +21,10 @@ export async function getPlayer(
   playerList: BasicPlayer[],
   game: Game,
   packSize: number,
-  startTime?: number
+  startTime?: number,
 ) {
   const playerIdx = playerList.findIndex(
-    ({ sessionId: sid }) => sessionId === sid
+    ({ sessionId: sid }) => sessionId === sid,
   );
   if (playerIdx === -1) return null;
 
@@ -45,7 +45,7 @@ export async function getPlayer(
 
   if (timer !== null || player.timer)
     await retry(() =>
-      prisma.player.update({ where: { id: player.id }, data: { timer } })
+      prisma.player.update({ where: { id: player.id }, data: { timer } }),
     );
   return { ...player, timer };
 }
@@ -54,13 +54,13 @@ export async function setStatus(
   id: Player["id"],
   sessionId: Player["sessionId"],
   leave: boolean,
-  hostId: Player["sessionId"] = null
+  hostId: Player["sessionId"] = null,
 ) {
   const player = await retry(() =>
     prisma.player.update({
       where: { id },
       data: { sessionId: leave ? null : sessionId },
-    })
+    }),
   );
 
   await retry(() =>
@@ -72,7 +72,7 @@ export async function setStatus(
         hostId,
         action: leave ? "leave" : "join",
       },
-    })
+    }),
   );
 
   return adaptDbPlayer(player);
@@ -83,7 +83,7 @@ export async function banPlayer(
   hostId: Player["sessionId"],
   sessionId: Player["sessionId"] = null,
   unban: boolean = false,
-  playerId: Player["id"] | null = null
+  playerId: Player["id"] | null = null,
 ) {
   if (!unban && sessionId) {
     // Drop player/watcher
@@ -94,7 +94,7 @@ export async function banPlayer(
           where: { gameId, sessionId },
           data: { sessionId: null },
         }),
-      ])
+      ]),
     );
   }
 
@@ -113,7 +113,7 @@ export async function banPlayer(
       ? prisma.ban.create({ data: { gameId, sessionId, name } })
       : prisma.ban
           .deleteMany({ where: { gameId, sessionId } })
-          .then(({ count }) => ({ unban: count }))
+          .then(({ count }) => ({ unban: count })),
   );
 
   await retry(() =>
@@ -126,12 +126,12 @@ export async function banPlayer(
         action: unban ? "unban" : "ban",
         data: name,
       },
-    })
+    }),
   );
 
   if (unban && ban.unban !== 1)
     console.warn(
-      `Unban resulted in unbanning ${ban.unban} rows (Expected: 1).`
+      `Unban resulted in unbanning ${ban.unban} rows (Expected: 1).`,
     );
   return {
     gameId,
@@ -147,14 +147,14 @@ export async function renamePlayer(
   id: Player["id"],
   newName: Player["name"],
   sessionId: Player["sessionId"],
-  hostId: Player["sessionId"] = null
+  hostId: Player["sessionId"] = null,
 ) {
   const player = await retry(() =>
     prisma.player.update({
       where: { id },
       data: { name: newName },
       select: { id: true, name: true, gameId: true },
-    })
+    }),
   );
 
   await retry(() =>
@@ -167,7 +167,7 @@ export async function renamePlayer(
         action: "rename",
         data: newName,
       },
-    })
+    }),
   );
 
   return player;
@@ -179,7 +179,7 @@ export function updateLands(id: Player["id"], lands: BasicLands) {
       where: { id },
       data: { basics: lands },
       select: { basics: true },
-    })
+    }),
   ).then(({ basics }) => basics as BasicLands);
 }
 
@@ -189,7 +189,7 @@ export function swapCard(gameCardId: GameCard["id"], toBoard: Board) {
       where: { id: gameCardId },
       data: { board: toBoard },
       select: { id: true, board: true },
-    })
+    }),
   );
 }
 
@@ -204,9 +204,16 @@ export const getPlayerGame = (playerId: Player["id"]) =>
     .findFirst({
       where: { id: playerId },
       select: {
+        sessionId: true,
         game: {
-          select: { id: true, type: true, round: true, roundCount: true },
+          select: {
+            id: true,
+            type: true,
+            round: true,
+            roundCount: true,
+            hostId: true,
+          },
         },
       },
     })
-    .then((res) => res?.game);
+    .then((res) => res && { ...res.game, seatSessionId: res.sessionId });

@@ -25,10 +25,8 @@ import {
 import { getTimerSettings } from "backend/services/roto/roto.services";
 import { getRotoPickSeconds } from "backend/utils/roto/roto.utils";
 import { continueDraft } from "backend/services/roto/roto.runtime";
-import {
-  assertHost,
-  handleRotoRound,
-} from "backend/services/roto/roto.sockets";
+import { handleRotoRound } from "backend/services/roto/roto.sockets";
+import { assertHost } from "./auth.services";
 import { setupLimits } from "assets/constants";
 import validation, { authPassword, gameOptions } from "types/game.validation";
 import { gameIsEnded } from "components/game/shared/game.utils";
@@ -37,7 +35,7 @@ import { banMsg, noPwMsg, viewAuthError } from "assets/strings";
 export default function addGameListeners(
   io: GameNamespace,
   socket: GameSocket,
-  currentSessionId: Player["sessionId"]
+  currentSessionId: Player["sessionId"],
 ) {
   socket.on("setOptions", async (gameId, options) => {
     try {
@@ -76,7 +74,7 @@ export default function addGameListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error updating game: ${err.message || "Unknown"}`
+        `Error updating game: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -101,7 +99,7 @@ export default function addGameListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error changing rounds: ${err.message || "Unknown"}`
+        `Error changing rounds: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -112,11 +110,12 @@ export default function addGameListeners(
       gameId = validation.id.parse(gameId);
       pause = validation.bool.parse(pause);
 
+      await assertHost(io, gameId, currentSessionId);
+
       // Rotisserie keeps absolute pick deadlines, so a redundant pause/resume
       // would corrupt them. Just tell clients the current state.
       const { isRoto } = socket.data;
       if (isRoto) {
-        await assertHost(io, gameId, currentSessionId);
         const paused = (await getTimerSettings(gameId))?.pause ?? null;
         if ((paused != null) === pause) {
           io.emit("updateTimer", paused);
@@ -135,7 +134,7 @@ export default function addGameListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error pausing game: ${err.message || "Unknown"}`
+        `Error pausing game: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -153,7 +152,7 @@ export default function addGameListeners(
         throw new Error(
           player === "Player"
             ? "Player not found"
-            : "Card was already picked or does not exist"
+            : "Card was already picked or does not exist",
         );
 
       // Update Client(s)
@@ -167,7 +166,7 @@ export default function addGameListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error picking card: ${err.message || "Unknown"}`
+        `Error picking card: ${err.message || "Unknown"}`,
       );
       callback(undefined);
     }
@@ -189,7 +188,7 @@ export default function addGameListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error updating watch password: ${err.message || "Unknown"}`
+        `Error updating watch password: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -232,8 +231,8 @@ export default function addGameListeners(
           false,
           (errorArray[0]?.message || "Password input error").replace(
             "String",
-            "Password"
-          )
+            "Password",
+          ),
         );
       } else if (isDbErr(err)) {
         // Prisma error
@@ -257,7 +256,7 @@ export default function addGameListeners(
         gameId,
         sessionId,
         false,
-        byHost ? currentSessionId : null
+        byHost ? currentSessionId : null,
       );
       if (result.sessionId !== sessionId)
         throw new Error("Failed to drop watcher");
@@ -268,7 +267,7 @@ export default function addGameListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error dropping watcher: ${err.message || "Unknown"}`
+        `Error dropping watcher: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -281,23 +280,23 @@ export default function addGameListeners(
         sessionId,
         playerId,
         cards,
-        false
+        false,
       );
       if (authErrorCode)
         return callback(
           false,
-          viewAuthError[authErrorCode] || viewAuthError.DEFAULT
+          viewAuthError[authErrorCode] || viewAuthError.DEFAULT,
         );
       callback(true);
       io.emit("viewedCards", sessionId);
-    }
+    },
   );
 }
 
 export async function handleBotPicks(
   io: GameNamespace,
   socket: GameSocket,
-  gameId: Game["id"]
+  gameId: Game["id"],
 ) {
   // Check for and execute bot picks
   try {
@@ -310,7 +309,7 @@ export async function handleBotPicks(
         throw new Error(
           bot === "Player"
             ? "Bot not found"
-            : "Card was already picked or does not exist"
+            : "Card was already picked or does not exist",
         );
 
       metrics.picksMade.inc({ actor: "bot" });
@@ -319,7 +318,7 @@ export async function handleBotPicks(
   } catch (err: any) {
     socket.emit(
       "errorMsg",
-      `Error picking bot cards: ${err.message || "Unknown"}`
+      `Error picking bot cards: ${err.message || "Unknown"}`,
     );
   }
 }

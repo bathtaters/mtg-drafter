@@ -17,19 +17,14 @@ import {
   startRoto,
   endRoto,
 } from "./roto.services";
-import {
-  clearQueue,
-  getQueueSlots,
-  setQueueSlots,
-} from "./queue.services";
+import { clearQueue, getQueueSlots, setQueueSlots } from "./queue.services";
 import { broadcastClaim, continueDraft, ensureRunning } from "./roto.runtime";
 import { RotoError } from "backend/utils/roto/roto.utils";
+import { assertHost, getNsUrl } from "backend/services/game/auth.services";
 import validation from "types/game.validation";
 import { pickNumber, playerOrder, queueSlots } from "types/roto.validation";
 
 // -- HELPERS -- \\
-
-const getNsUrl = (io: GameNamespace) => io.name.slice("/game/".length);
 
 const errorText = (err: any) => {
   if (err instanceof RotoError) return err.message;
@@ -61,21 +56,6 @@ async function assertOwnSeat(
   if (!sessionId || seat.sessionId !== sessionId)
     throw new RotoError("This is not your seat");
   return seat;
-}
-
-export async function assertHost(
-  io: GameNamespace,
-  gameId: Game["id"],
-  sessionId: Player["sessionId"],
-) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    select: { url: true, hostId: true, round: true },
-  });
-  if (!game || game.url !== getNsUrl(io)) throw new RotoError("Game not found");
-  if (!sessionId || game.hostId !== sessionId)
-    throw new RotoError("Only the host can do that");
-  return game;
 }
 
 /** If this player is on the clock, re-arm their timer (e.g. after their

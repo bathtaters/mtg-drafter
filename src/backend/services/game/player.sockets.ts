@@ -14,6 +14,7 @@ import {
   updateLands,
 } from "./player.services";
 import { checkBanOrLock } from "./game.services";
+import { assertHost } from "./auth.services";
 import { getHasViewed, setWatcher } from "./log.services";
 import { handleBotPicks } from "./game.sockets";
 import { resetSeat } from "backend/services/roto/roto.sockets";
@@ -25,7 +26,7 @@ import { banMsg, viewedMsg } from "assets/strings";
 export default function addPlayerListeners(
   io: GameNamespace,
   socket: GameSocket,
-  currentSessionId: Player["sessionId"]
+  currentSessionId: Player["sessionId"],
 ) {
   socket.on("setName", async (playerId, name, byHost) => {
     try {
@@ -39,7 +40,7 @@ export default function addPlayerListeners(
         playerId,
         name,
         currentSessionId,
-        byHost ? currentSessionId : null
+        byHost ? currentSessionId : null,
       );
       player != null && io.emit("updateName", player.id, player.name);
 
@@ -47,7 +48,7 @@ export default function addPlayerListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error changing name: ${err.message || "Unknown"}`
+        `Error changing name: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -70,6 +71,15 @@ export default function addPlayerListeners(
         (await checkBanOrLock(game.id, sessionId, status === "join"));
       if (isBanned) throw new Error(banMsg);
 
+      const isHost = !!currentSessionId && game.hostId === currentSessionId;
+      if (byHost && !isHost) throw new Error("Only the host can do that");
+      const ownsSeat =
+        !!currentSessionId && game.seatSessionId === currentSessionId;
+      if (status !== "join" && !isHost && !ownsSeat)
+        throw new Error("This is not your seat");
+      if (status === "join" && !isHost && !ownsSeat && game.seatSessionId)
+        throw new Error("Seat is taken");
+
       // Prevent players who have viewed cards from joining active games
       const leave = status === "leave";
       const hasViewed =
@@ -83,7 +93,7 @@ export default function addPlayerListeners(
         playerId,
         sessionId,
         leave,
-        byHost ? currentSessionId : null
+        byHost ? currentSessionId : null,
       );
       if (!player?.id) throw new Error("Player not found");
 
@@ -100,7 +110,7 @@ export default function addPlayerListeners(
           sessionId,
           false,
           AUTOMATED,
-          true
+          true,
         );
         if (count) {
           io.emit("updateWatcher", sessionId, false, undefined);
@@ -118,7 +128,7 @@ export default function addPlayerListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Unable to ${status || "set status"}: ${err.message || "Unknown"}`
+        `Unable to ${status || "set status"}: ${err.message || "Unknown"}`,
       );
       callback(undefined);
     }
@@ -138,7 +148,7 @@ export default function addPlayerListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error updating card position: ${err.message || "Unknown"}`
+        `Error updating card position: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -157,7 +167,7 @@ export default function addPlayerListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error setting basic lands: ${err.message || "Unknown"}`
+        `Error setting basic lands: ${err.message || "Unknown"}`,
       );
     }
   });
@@ -169,6 +179,7 @@ export default function addPlayerListeners(
       sessionId = validation.session.nullable().parse(sessionId);
       unban = validation.bool.parse(unban);
       playerId = validation.id.nullable().optional().parse(playerId);
+      await assertHost(io, gameId, currentSessionId);
 
       // Rotisserie: the seats a ban empties lose their queue and autopick
       // (as when a player leaves or is kicked)
@@ -186,7 +197,7 @@ export default function addPlayerListeners(
         currentSessionId,
         sessionId,
         unban,
-        playerId
+        playerId,
       );
       if (result.unban !== unban) throw new Error("Update failed");
       for (const { id } of seats) await resetSeat(io, gameId, id);
@@ -196,7 +207,7 @@ export default function addPlayerListeners(
     } catch (err: any) {
       socket.emit(
         "errorMsg",
-        `Error updating ${sessionId ? "user ban" : "game lock"} status: ${err.message || "Unknown"}`
+        `Error updating ${sessionId ? "user ban" : "game lock"} status: ${err.message || "Unknown"}`,
       );
     }
   });
