@@ -16,7 +16,8 @@ export const getQueueSlots = (playerId: Player["id"]) =>
 /** Replace a player's whole queue. Cards that aren't part of the player's
  *  game are dropped, and cards the player already owns come off it as their
  *  pick did (so a stale copy of the queue can't bring back what a pick used
- *  up). Returns the queue as stored. */
+ *  up). A slot only counts as used up by a backup if the stored queue no
+ *  longer has it. Returns the queue as stored. */
 export async function setQueueSlots(
   playerId: Player["id"],
   gameId: Game["id"],
@@ -38,9 +39,14 @@ export async function setQueueSlots(
         cards.filter((c) => c.playerId).map(({ id }) => id),
       );
       const mine = cards.filter((c) => c.playerId === playerId);
+      const stored = await tx.player
+        .findUnique({ where: { id: playerId }, select: { queue: true } })
+        .then((p) => ((p?.queue ?? []) as QueueSlot[]).map(({ card }) => card));
+      // (A slot the stored queue still has wasn't used up, whatever is taken now)
+      const isTaken = (id: string) => taken.has(id) && !stored.includes(id);
 
       const queue = mine.reduce(
-        (slots, { id }) => removePickedCard(slots, id, (id) => taken.has(id)),
+        (slots, { id }) => removePickedCard(slots, id, isTaken),
         normalized
           .filter(({ card }) => inGame.has(card))
           .map(({ card, backups }) => ({
