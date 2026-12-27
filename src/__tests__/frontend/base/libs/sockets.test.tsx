@@ -159,6 +159,22 @@ describe("useSocket", () => {
     expect(result.current.socket).toBeNull();
   });
 
+  it("fails without a socket when the endpoint can't be reached", async () => {
+    global.fetch = jest.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }) as any;
+    const { result, attach, onFail } = mount();
+    await flush();
+    expect(io).not.toHaveBeenCalled();
+    expect(attach).not.toHaveBeenCalled();
+    expect(onFail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "Unable to establish connection to server",
+      }),
+    );
+    expect(result.current.socket).toBeNull();
+  });
+
   it("disconnects on unmount", async () => {
     const cleanup = jest.fn();
     const { unmount } = mount(jest.fn(() => cleanup));

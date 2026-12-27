@@ -60,16 +60,20 @@ export default function useSocket<S extends Socket = Socket>(
   }, []);
 
   const connectToSocket = useCallback(async () => {
-    const res = await fetch(endpoint);
+    const res = await fetch(endpoint).catch((err) => {
+      debugSockets && console.error("Error connecting sockets", err);
+      return null;
+    });
     disconnectFromSocket();
 
-    if (res.status !== 200) {
+    if (res?.status !== 200) {
       debugSockets &&
+        res &&
         console.error("Error connecting sockets", res.statusText, res.status);
       onFail &&
         onFail({
           message: "Unable to establish connection to server",
-          code: res.status,
+          code: res?.status,
         });
       return;
     }
