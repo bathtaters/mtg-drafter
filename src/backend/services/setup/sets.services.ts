@@ -2,13 +2,10 @@ import type { Card } from "@prisma/client";
 import type { SetBooster, BoosterBasic } from "types/setup";
 import prisma from "backend/libs/db";
 
-export const getBoosterCode = (
-  set: BoosterBasic["set"],
-  boosterType: BoosterBasic["boosterType"]
-) => `${set.code}:${boosterType}`;
+export { getBoosterCode } from "components/setup/services/setup.utils";
 
 export async function getFullSet(
-  boosterCode: string /* setCode:boosterType */
+  boosterCode: string /* setCode:boosterType */,
 ): Promise<SetBooster | undefined> {
   const [setCode, boosterType] = boosterCode.split(":");
 
@@ -22,7 +19,7 @@ export async function getFullSet(
   const boosterData = booster.data as SetBooster["data"];
 
   const ids = Object.values(boosterData.sheets).flatMap((sheet) =>
-    Object.keys(sheet.cards)
+    Object.keys(sheet.cards),
   );
 
   const cards = await prisma.card
@@ -33,8 +30,8 @@ export async function getFullSet(
           dict[card.uuid] = card;
           return dict;
         },
-        {} as Record<string, Card>
-      )
+        {} as Record<string, Card>,
+      ),
     );
 
   return {

@@ -1,9 +1,14 @@
 import type { BoosterOptions, CubeOptions, RotoOptions } from "types/setup";
-import type { GameOptions, CubeFile } from "types/setup";
+import type { GameOptions, CubeFile, BoosterBasic } from "types/setup";
+
+export const getBoosterCode = (
+  set: BoosterBasic["set"],
+  boosterType: BoosterBasic["boosterType"],
+) => `${set.code}:${boosterType}`;
 
 const adaptCube = (
   { name, players, timer, packs, packSize }: GameOptions,
-  file: CubeFile | null
+  file: CubeFile | null,
 ): CubeOptions => ({
   name,
   playerCount: +players,
@@ -29,7 +34,7 @@ const adaptBooster = ({
 
 const adaptRoto = (
   { name, players, pickTimer, pickCount }: GameOptions,
-  file: CubeFile | null
+  file: CubeFile | null,
 ): RotoOptions => ({
   name,
   playerCount: +players,

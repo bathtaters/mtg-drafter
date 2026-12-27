@@ -15,7 +15,7 @@ import {
 } from "../styles/FormStyles";
 import { hideBoosterNames, setupLimits } from "assets/constants";
 import { timerText } from "assets/strings";
-import { getBoosterCode } from "backend/services/setup/sets.services";
+import { getBoosterCode } from "../services/setup.utils";
 import { hyphenToTitle } from "components/base/services/common.services";
 
 type Props = {
