@@ -113,10 +113,7 @@ export default function addPlayerListeners(
           AUTOMATED,
           true,
         );
-        if (count) {
-          io.emit("updateWatcher", sessionId, false, undefined);
-          callback(undefined);
-        }
+        if (count) io.emit("updateWatcher", sessionId, false, undefined);
       }
 
       // Update Client(s)
