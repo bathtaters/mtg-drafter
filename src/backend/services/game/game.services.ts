@@ -112,7 +112,7 @@ export async function nextRound(
         players: {
           updateMany: {
             where: {},
-            data: { pick: 1 },
+            data: { pick: 1, timer: null },
           },
         },
       },
