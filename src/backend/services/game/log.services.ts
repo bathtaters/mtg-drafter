@@ -19,7 +19,7 @@ export const getGameLog = (
   take?: number,
   skip?: number,
   fromStart = false,
-  filter?: LogFilterParam
+  filter?: LogFilterParam,
 ) =>
   prisma.game.findUnique({
     where: { url },
@@ -58,7 +58,10 @@ export const getGameLog = (
                 : { playerId: { in: filter.players } },
           ],
         },
-        orderBy: { time: fromStart ? "asc" : "desc" },
+        orderBy: [
+          { time: fromStart ? "asc" : "desc" },
+          { id: fromStart ? "asc" : "desc" },
+        ],
         include: {
           card: {
             include: {
@@ -88,14 +91,21 @@ export const getHasViewed = (gameId: Game["id"], sessionId: string) =>
     })
     .then(Boolean);
 
-export const getLogSize = (gameId: Game["id"]) =>
-  prisma.logEntry.count({ where: { gameId } });
+export const getGameLogPage = (
+  ...[url, ...args]: Parameters<typeof getGameLog>
+) =>
+  prisma.$transaction([
+    getGameLog(url, ...args),
+    prisma.logEntry.count({ where: { game: { url } } }),
+  ]);
 
 export const userInGame = (gameId: string, sessionId: string) =>
   prisma.logEntry
     .findFirst({
       where: { gameId, action: "join", player: { sessionId } },
-      select: { game: { select: { type: true, round: true, roundCount: true } } },
+      select: {
+        game: { select: { type: true, round: true, roundCount: true } },
+      },
     })
     .then((res) => res?.game);
 
@@ -122,7 +132,7 @@ export async function testPassword(id: string, password: string) {
 export async function setPassword(
   id: string,
   password: string | null,
-  hostId: Player["sessionId"]
+  hostId: Player["sessionId"],
 ) {
   if (password) password = await hash(password, WATCH_SALT);
   try {
@@ -149,35 +159,35 @@ export async function setWatcher(
   gameId: Game["id"],
   sessionId: string,
   join: boolean,
-  hostId?: Player["sessionId"]
+  hostId?: Player["sessionId"],
 ): Promise<Watcher>;
 export async function setWatcher(
   gameId: Game["id"],
   sessionId: string,
   join: boolean,
   hostId: Player["sessionId"],
-  ignoreError: true
+  ignoreError: true,
 ): Promise<number>;
 export async function setWatcher(
   gameId: Game["id"],
   sessionId: string,
   join: boolean,
   hostId: Player["sessionId"],
-  ignoreError: false | undefined
+  ignoreError: false | undefined,
 ): Promise<Watcher>;
 export async function setWatcher(
   gameId: Game["id"],
   sessionId: string,
   join: boolean,
   hostId: Player["sessionId"],
-  ignoreError: boolean
+  ignoreError: boolean,
 ): Promise<Watcher | number>;
 export async function setWatcher(
   gameId: Game["id"],
   sessionId: string,
   join: boolean,
   hostId: Player["sessionId"] = null,
-  ignoreError = false
+  ignoreError = false,
 ) {
   if (join) {
     const name = await getName(sessionId, gameId);
@@ -231,7 +241,7 @@ export async function canView(
   sessionId: string,
   playerId: Player["id"],
   cards: ViewEntryData,
-  silent = false
+  silent = false,
 ): Promise<ViewAuthError | null> {
   const [isWatcher, game, hasJoined] = await prisma.$transaction([
     prisma.watcher.count({ where: { gameId, sessionId }, take: 1 }),

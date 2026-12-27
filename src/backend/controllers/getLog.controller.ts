@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { LogFull } from "types/game";
-import { getGameLog, getLogSize } from "../services/game/log.services";
+import { getGameLogPage } from "../services/game/log.services";
 import { getReqSessionId } from "../libs/auth";
 import validation from "types/log.validation";
 import gameValidation from "types/game.validation";
@@ -16,7 +16,13 @@ export default async function apiHandler(
     filter = validation.filter.parse(req.query.filter),
     currentSessionId = getReqSessionId(req, res);
 
-  const game = await getGameLog(url, size, offset, offset != null, filter);
+  const [game, total] = await getGameLogPage(
+    url,
+    size,
+    offset,
+    offset != null,
+    filter
+  );
   if (!game?.id) {
     console.error(
       "Error with game",
@@ -49,7 +55,6 @@ export default async function apiHandler(
     );
     res.status(204).send(null);
   } else {
-    const total = await getLogSize(game.id);
     res.status(200).json({ log: game.log, offset, total });
   }
 }
