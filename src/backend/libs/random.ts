@@ -60,7 +60,7 @@ export function randomElemWeighted<
   }
 
   let sum = 0,
-    randomIndex = randomInt(totalWeight) + 1;
+    randomIndex = randomInt(totalWeight); // 0 to totalWeight - 1
   return (
     arr.find((elem) => (sum += weight(elem)) > randomIndex) ??
     arr[arr.length - 1]
