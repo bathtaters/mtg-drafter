@@ -6,7 +6,7 @@ import updateImages from '../src/backend/services/db/updateImages'
 import updateSets from '../src/backend/services/db/updateSets'
 import { updateVersion } from 'backend/services/db/updateSettings'
 import { customDbModify } from 'backend/services/db/updateDb'
-import { normalizeName } from 'backend/utils/db/card.utils'
+import { getNormalName } from 'backend/utils/db/card.utils'
 import { cardDbUrl, imageDbUrl, preferredDbUrl, setsDbUrl } from '../src/assets/urls'
 import pkg from "../package.json"
 
@@ -38,7 +38,7 @@ async function main() {
   }
 
   if (!args.quiet)   console.log('Arguments:', args)
-  if (args.modify)   return customDbModify('card', ['uuid'], ['normalName'], ({ name }) => name ? ({ normalName: normalizeName(name) }) : null, ['name'], !args.quiet, args.batches)
+  if (args.modify)   return customDbModify('card', ['uuid'], ['normalName'], (card) => ({ normalName: getNormalName(card) }), ['name', 'flavorName', 'side'], !args.quiet, args.batches)
   if (!args.cards)   await updateCards(cardDbUrl, args.reset, !args.quiet, args.threads, args.batches, args.upserts)
   if (!args.images)  await updateImages(imageDbUrl, preferredDbUrl, args.reset, !args.quiet, args.threads, args.batches, args.upserts)
   if (!args.sets)    await updateSets(setsDbUrl, args.reset, !args.quiet, args.threads, args.batches)

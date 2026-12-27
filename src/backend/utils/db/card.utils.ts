@@ -19,6 +19,22 @@ export const normalizeName = (
     .replace(/[^a-zA-Z0-9 ]/g, "") // - All other symbols (eg. apostrophes)
     .toLowerCase(); // - Casing
 
+/** Normalize name (for front) */
+export const getNormalName = ({
+  side,
+  flavorName,
+  asciiName,
+  name,
+}: {
+  side?: string | null;
+  flavorName?: string | null;
+  asciiName?: string | null;
+  name?: string | null;
+}) =>
+  !side || side === "a"
+    ? normalizeName(flavorName || asciiName || name || "N/A")
+    : null;
+
 export const adaptCardToDb = ({
   uuid,
   name,
@@ -55,10 +71,7 @@ export const adaptCardToDb = ({
   number: number || null,
   types: types || [],
 
-  normalName:
-    !side || side === "a"
-      ? normalizeName(flavorName || asciiName || name || "N/A")
-      : null,
+  normalName: getNormalName({ side, flavorName, asciiName, name }),
 
   scryfallId: identifiers?.scryfallId,
   multiverseId: identifiers?.multiverseId,

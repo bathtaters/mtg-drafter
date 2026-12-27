@@ -20,7 +20,7 @@ export async function customDbModify<
   modifier: (entry: Partial<T>) => Partial<T> | null,
   selectKeys: Extract<keyof T, string>[] | null = null,
   enableLog = false,
-  dbBatchSize = 5000
+  dbBatchSize = 5000,
 ) {
   let count = 0,
     skip = 0;
@@ -31,12 +31,12 @@ export async function customDbModify<
     tableName,
     whereKeys,
     updateKeys,
-    prisma
+    prisma,
   );
   const batch = new Batcher(dbBatchSize, (data: Partial<T>[]) =>
     multiUpdate(data).then((c) => {
       count += c;
-    })
+    }),
   );
 
   const total = await prisma[table as "card"].count();
@@ -44,19 +44,20 @@ export async function customDbModify<
     console.log(
       "Running custom modify function on",
       total,
-      `${table} entries.`
+      `${table} entries.`,
     );
   enableLog && console.time("Custom modify");
 
   const select = !selectKeys
     ? undefined
     : Object.fromEntries(
-        [...whereKeys, ...updateKeys, ...selectKeys].map((key) => [key, true])
+        [...whereKeys, ...updateKeys, ...selectKeys].map((key) => [key, true]),
       );
 
   while (skip < total) {
     const entries = (await prisma[table as "card"].findMany({
       select,
+      orderBy: whereKeys.map((key) => ({ [key]: "asc" as const })),
       skip,
       take: dbBatchSize,
     })) as T[];
@@ -79,11 +80,11 @@ export async function customDbModify<
       count,
       `entries out of`,
       skip,
-      `in '${tableName}'.`
+      `in '${tableName}'.`,
     );
 }
 
 const modelMap = Object.keys(Prisma.ModelName).reduce(
   (prev, curr) => ({ ...prev, [curr.toLowerCase()]: curr }),
-  {} as { [M in Prisma.ModelName as Lowercase<M>]: M }
+  {} as { [M in Prisma.ModelName as Lowercase<M>]: M },
 );
