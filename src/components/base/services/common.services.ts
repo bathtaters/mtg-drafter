@@ -10,7 +10,7 @@ export const hyphenToTitle = (str: string) =>
     .slice(1)
     .replace(
       /[- ][^- ]*/g,
-      (txt) => ` ${txt.charAt(1).toUpperCase()}${txt.slice(2).toLowerCase()}`
+      (txt) => ` ${txt.charAt(1).toUpperCase()}${txt.slice(2).toLowerCase()}`,
     );
 
 export const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -26,7 +26,12 @@ export const clampText = (
   text: string,
   charactersPerLine: number,
   maxLines = 1,
-  { ellipsis = "…", wordBreak = "-", lineBreak = "\n", spaceChars = " _-" } = {}
+  {
+    ellipsis = "…",
+    wordBreak = "-",
+    lineBreak = "\n",
+    spaceChars = " _-",
+  } = {},
 ) => {
   if (text.length <= charactersPerLine) return text; // short-circuit short input
 
@@ -39,7 +44,7 @@ export const clampText = (
     // If no space, set break to max size + word splitter (ie. hyphen)
     if (text.length <= charactersPerLine) split = text.length;
     else if (split < 0)
-      (split = charactersPerLine - wordBreak.length), (lineEnd = wordBreak);
+      ((split = charactersPerLine - wordBreak.length), (lineEnd = wordBreak));
 
     // Append next line
     lines.push(text.substring(0, split).trim() + lineEnd);
@@ -53,7 +58,7 @@ export const clampText = (
     lines[lines.length - 1] =
       lines[lines.length - 1].substring(
         0,
-        charactersPerLine - ellipsis.length
+        charactersPerLine - ellipsis.length,
       ) + ellipsis;
 
   return lines.join(lineBreak);
@@ -70,7 +75,7 @@ export const formatTime = (seconds: number) => {
 export const updateArrayIdx = <T>(
   array: T[],
   find: ((entry: T, idx: number) => boolean) | number,
-  newVal: (entry: T, idx: number) => T
+  newVal: (entry: T, idx: number) => T,
 ) => {
   const idx = typeof find === "number" ? find : array.findIndex(find);
   if (idx === -1) return array;
@@ -91,15 +96,17 @@ export const spliceInPlace = <T>(
     .concat(array.slice(idx + removeCount));
 };
 
+/** Compare by content (any two functions count as the same) */
+const sameEntry = (a: unknown, b: unknown) =>
+  typeof a === "function"
+    ? typeof b === "function"
+    : JSON.stringify(a) === JSON.stringify(b);
+
 export const appendIfNotInList = (arrayList: any[][], newArray: any[]) =>
   arrayList.some(
     (array) =>
       array.length === newArray.length &&
-      newArray.every((entry, i) =>
-        typeof entry === "function"
-          ? typeof array[i] === "function"
-          : entry.toString() === array[i].toString()
-      )
+      newArray.every((entry, i) => sameEntry(entry, array[i])),
   )
     ? -1
     : arrayList.push(newArray);
@@ -113,7 +120,7 @@ export const getObjectSum = (obj: Record<string, number>) =>
 export const revIndexOfChar = (
   str: string,
   charList: string,
-  maxIndex = -1
+  maxIndex = -1,
 ) => {
   const end = maxIndex < 0 || maxIndex > str.length ? str.length : maxIndex;
   for (let i = end; i > 0; i--) {
@@ -138,7 +145,7 @@ export const throttle = (delay: number) => {
 
 export function debounce<A extends any[] = []>(
   callback: (...args: A) => void,
-  delay = 500
+  delay = 500,
 ) {
   let timeout: NodeJS.Timeout | null = null;
 
@@ -149,14 +156,14 @@ export function debounce<A extends any[] = []>(
       () => {
         callback(...args);
       },
-      timeout === null ? 0 : delay
+      timeout === null ? 0 : delay,
     );
   };
 }
 
 export function debounceGroup<A extends any>(
   callback: (argsGroup: A[]) => void,
-  delay = 500
+  delay = 500,
 ) {
   let queue: A[] = [];
   let timeout: NodeJS.Timeout;
