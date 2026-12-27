@@ -5,6 +5,7 @@ import type {
 } from "backend/controllers/game.socket.d";
 import { isDbErr } from "backend/libs/db";
 import { metrics } from "backend/libs/metrics";
+import serialized from "backend/libs/serialized";
 import {
   nextRound,
   pauseGame,
@@ -302,19 +303,21 @@ export async function handleBotPicks(
   try {
     if (socket.data.isRoto) return await continueDraft(io, gameId);
 
-    const picks = await getBotPicks(gameId);
-    for (const pick of picks) {
-      const bot = await pickCard(...pick);
-      if (typeof bot === "string")
-        throw new Error(
-          bot === "Player"
-            ? "Bot not found"
-            : "Card was already picked or does not exist",
-        );
+    await serialized(`bots:${gameId}`, async () => {
+      const picks = await getBotPicks(gameId);
+      for (const pick of picks) {
+        const bot = await pickCard(...pick);
+        if (typeof bot === "string")
+          throw new Error(
+            bot === "Player"
+              ? "Bot not found"
+              : "Card was already picked or does not exist",
+          );
 
-      metrics.picksMade.inc({ actor: "bot" });
-      io.emit("updatePick", bot.id, bot.pick, bot.passingToId);
-    }
+        metrics.picksMade.inc({ actor: "bot" });
+        io.emit("updatePick", bot.id, bot.pick, bot.passingToId);
+      }
+    });
   } catch (err: any) {
     socket.emit(
       "errorMsg",

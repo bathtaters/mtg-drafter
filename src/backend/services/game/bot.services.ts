@@ -12,24 +12,13 @@ import getAutopickCard from "components/base/services/autoPick.service";
 
 export type PickData = [Player["id"], GameCard["id"]];
 
-let botPickLock = false;
-
 export async function getBotPicks(gameId: Game["id"]): Promise<PickData[]> {
-  if (botPickLock) return [];
-  botPickLock = true;
-
   // Collect data from DB
   const bots = await getBots(gameId);
-  if (!bots.length) {
-    botPickLock = false;
-    return [];
-  }
+  if (!bots.length) return [];
 
   const game = await getGame(undefined, true, gameId);
-  if (!game) {
-    botPickLock = false;
-    throw new Error(`Game not found: <${gameId}>`);
-  }
+  if (!game) throw new Error(`Game not found: <${gameId}>`);
   const packSize = await getRoundPackSize(
     game.id,
     game.round,
@@ -45,7 +34,6 @@ export async function getBotPicks(gameId: Game["id"]): Promise<PickData[]> {
     idx: getPlayerIdx(players, bot),
   }));
   if (idxBots.some(({ idx }) => idx < 0)) {
-    botPickLock = false;
     throw new Error(
       `Bot(s) not found: ${idxBots
         .filter(({ idx }) => idx < 0)
@@ -69,15 +57,12 @@ export async function getBotPicks(gameId: Game["id"]): Promise<PickData[]> {
           options,
           packs: packs as PackFull[],
         });
-        if (!pack) {
-          botPickLock = false;
+        if (!pack)
           throw new Error(`No pack found for bot: ${bot.name} (${bot.pick})`);
-        }
 
         // Run autopick algorithm
         const card = getAutopickCard(pack, bot.cards);
         if (!card) {
-          botPickLock = false;
           throw new Error(
             `No cards left in pack ${pack.index} for bot: ${bot.name} (${bot.pick}).`
           );
@@ -96,6 +81,5 @@ export async function getBotPicks(gameId: Game["id"]): Promise<PickData[]> {
       }
     }
   }
-  botPickLock = false;
   return picks;
 }
