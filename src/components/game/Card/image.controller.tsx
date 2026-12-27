@@ -110,6 +110,7 @@ export default function useCardImage(
           priority={!idx}
           unoptimized={!serverSideImageOptimize}
           onLoad={idx ? undefined : onLoad}
+          onError={idx ? undefined : onLoad}
         />
       )),
     );
