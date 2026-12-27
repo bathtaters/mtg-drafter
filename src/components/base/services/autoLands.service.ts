@@ -6,18 +6,34 @@ import { getBoard } from "../../game/shared/game.utils";
 const pipRegEx = /{([^}]+)}/g; // pip format: {<color>}
 
 const landAlogrithm = (
-  colorPips: number,
-  totalPips: number,
-  landsNeeded: number
-) =>
-  totalPips
-    ? Math.round((landsNeeded * colorPips) / totalPips) // ratio of colorPips to totalPips, scaled to landsNeeded
-    : Math.round(landsNeeded / colorOrder.length); // if no pips, use landsNeeded / # of colors (5)
+  pips: BoardLands & { sum: number },
+  landsNeeded: number,
+) => {
+  const shares = colorOrder.map(
+    (c) =>
+      pips.sum
+        ? (landsNeeded * pips[c]) / pips.sum // ratio of colorPips to totalPips, scaled to landsNeeded
+        : landsNeeded / colorOrder.length, // if no pips, use landsNeeded / # of colors (5)
+  );
+  const lands = shares.map(Math.floor);
+
+  // Distribute remaining lands
+  const leftOver = landsNeeded - lands.reduce((sum, n) => sum + n, 0);
+  shares
+    .map((share, idx) => ({ idx, remainder: share - lands[idx] }))
+    .sort((a, b) => b.remainder - a.remainder || a.idx - b.idx)
+    .slice(0, leftOver)
+    .forEach(({ idx }) => lands[idx]++);
+
+  return Object.fromEntries(
+    colorOrder.map((c, idx) => [c, lands[idx]]),
+  ) as BoardLands;
+};
 
 export default function getAutoLands(
   playerCards: GameCardFull[],
   deckSize: number,
-  sideboardCount: number
+  sideboardCount: number,
 ) {
   const mainDeck = getBoard(playerCards, "main");
 
@@ -26,10 +42,8 @@ export default function getAutoLands(
     return `Main-board (${mainDeck.length}) is larger than deck size (${deckSize}). Lands weren't updated.`;
 
   let result = { main: {}, side: {} } as BasicLands;
-  const pips = countPips(mainDeck);
-
+  result.main = landAlogrithm(countPips(mainDeck), landCount);
   colorOrder.forEach((c) => {
-    result.main[c] = landAlogrithm(pips[c], pips.sum, landCount);
     result.side[c] = sideboardCount;
   });
 
@@ -50,7 +64,6 @@ function countPips(cardList: GameCardFull[]) {
     for (
       let match: RegExpExecArray | null;
       (match = pipRegEx.exec(card.manaCost));
-
     ) {
       const pip = match[1].toLowerCase();
       for (let i = pip.length; i--; ) {
@@ -61,7 +74,7 @@ function countPips(cardList: GameCardFull[]) {
 
   count.sum = Object.keys(count).reduce(
     (sum, c) => (c.length === 1 ? sum + count[c] : sum),
-    0
+    0,
   );
   return count;
 }
