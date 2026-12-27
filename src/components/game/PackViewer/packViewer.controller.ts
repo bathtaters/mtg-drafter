@@ -32,36 +32,45 @@ const formatErr = (message: string): ErrorAlert => ({
 export function usePickInfo(
   game?: Partial<Game>,
   players?: BasicPlayer[],
-  skip?: boolean
+  skip?: boolean,
 ) {
   // Fetched Data
-  const [data, setData] = useState<PickInfo>();
+  const [entries, setEntries] = useState<LogEntryFull[]>();
   const [error, setError] = useState<string>();
   const [isLoading, setLoading] = useState(true);
+
+  // Refetch only when a pick is made
+  const picksMade = players?.reduce((sum, { pick }) => sum + pick, 0);
+  const round = game && "round" in game ? game.round : undefined;
 
   // Handle Fetching
   const updatePicks = useCallback(async () => {
     setError(undefined);
-    if (!game?.url) return setData(undefined);
+    if (!game?.url) return setEntries(undefined);
 
     setLoading(true);
 
     const res = await paginatedFetcher<LogEntryFull>(
       `/api/game/${game.url}/log`,
-      { size, params, key: "log" }
+      { size, params, key: "log" },
     );
     setLoading(false);
     if (typeof res === "number") {
-      setData(undefined);
+      setEntries(undefined);
       setError(`Error <${res}> while fetching pick order.`);
       return;
     }
-    setData(logToPickInfo(res, players));
-  }, [game?.url, players]);
+    setEntries(res);
+  }, [game?.url]);
 
   useEffect(() => {
     !skip && updatePicks();
-  }, [updatePicks, skip]);
+  }, [updatePicks, skip, picksMade, round]);
+
+  const data = useMemo(
+    () => entries && logToPickInfo(entries, players),
+    [entries, players],
+  );
 
   return { data, isLoading, error };
 }
@@ -74,7 +83,7 @@ export default function usePackViewer(
   sessionId?: Player["sessionId"],
   socket?: GameClient | null,
   onPackView?: () => any,
-  newError?: (alert: ErrorAlert) => string | undefined
+  newError?: (alert: ErrorAlert) => string | undefined,
 ) {
   // Settings
   const [packVisible, setPackVisible] = useState(false);
@@ -90,7 +99,7 @@ export default function usePackViewer(
         : viewType === TabLabels.pack
           ? sortByPickOrder(
               getPack(packs, selectedPlayer, round, game?.roundCount, players),
-              pickInfo
+              pickInfo,
             )
           : sortByPickOrder(getDeck(packs, selectedPlayer, viewType), pickInfo),
     [
@@ -102,7 +111,7 @@ export default function usePackViewer(
       game?.roundCount,
       packs,
       players,
-    ]
+    ],
   );
 
   const viewPack = useCallback(
@@ -129,7 +138,7 @@ export default function usePackViewer(
           success && onPackView?.();
           if (!success && newError)
             newError(formatErr(reason || viewAuthError.DEFAULT));
-        }
+        },
       );
     },
     [
@@ -141,7 +150,7 @@ export default function usePackViewer(
       sessionId,
       newError,
       onPackView,
-    ]
+    ],
   );
 
   return {
