@@ -1,6 +1,6 @@
 **/.classpath
 **/.dockerignore
-**/.env
+**/.env*
 **/.git
 **/.gitignore
 **/.project
@@ -27,7 +27,6 @@
 LICENSE
 README.md
 
-!/.env
 *.pem
 *.tar
 deploy*.sh
