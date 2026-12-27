@@ -70,9 +70,10 @@ function buildBoosterPack(booster: SetBooster, includeBasics = true) {
       count = layout[sheetName] ?? 0;
 
     // only select cards that exist in the DB
-    const available = Object.fromEntries(
+    const inDb = Object.fromEntries(
       Object.entries(sheetData.cards).filter(([id]) => id in booster.cards),
     );
+    const available: Record<string, number> = { ...inDb }; // (Cards are drawn out of this one)
 
     // Confirm there are enough cards
     const availableCount = Object.keys(available).length;
@@ -90,7 +91,7 @@ function buildBoosterPack(booster: SetBooster, includeBasics = true) {
     }
 
     if (sheetData.balanceColors) {
-      balanceColors(newCards, sheetData.cards, booster.cards);
+      balanceColors(newCards, inDb, booster.cards);
       shuffle(newCards);
     }
 
