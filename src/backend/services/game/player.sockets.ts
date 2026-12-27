@@ -94,6 +94,7 @@ export default function addPlayerListeners(
         sessionId,
         leave,
         byHost ? currentSessionId : null,
+        game.seatSessionId,
       );
       if (!player?.id) throw new Error("Player not found");
 

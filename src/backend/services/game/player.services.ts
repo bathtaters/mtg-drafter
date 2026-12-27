@@ -50,28 +50,52 @@ export async function getPlayer(
   return { ...player, timer };
 }
 
+export class SeatError extends Error {
+  code = "SEAT";
+}
+
 export async function setStatus(
   id: Player["id"],
   sessionId: Player["sessionId"],
   leave: boolean,
   hostId: Player["sessionId"] = null,
+  expectedSessionId?: Player["sessionId"],
 ) {
   const player = await retry(() =>
-    prisma.player.update({
-      where: { id },
-      data: { sessionId: leave ? null : sessionId },
-    }),
-  );
+    prisma.$transaction(async (tx) => {
+      const seat = await tx.player.findUnique({
+        where: { id },
+        select: { gameId: true, sessionId: true },
+      });
+      if (!seat) throw new SeatError("Player not found");
+      if (
+        expectedSessionId !== undefined &&
+        seat.sessionId !== expectedSessionId
+      )
+        throw new SeatError(leave ? "Seat has changed" : "Seat is taken");
 
-  await retry(() =>
-    prisma.logEntry.create({
-      data: {
-        gameId: player.gameId,
-        playerId: id,
-        sessionId,
-        hostId,
-        action: leave ? "leave" : "join",
-      },
+      // One seat per person (bots can fill any number)
+      if (!leave && sessionId && sessionId !== BOT) {
+        const otherSeats = await tx.player.count({
+          where: { gameId: seat.gameId, sessionId, NOT: { id } },
+        });
+        if (otherSeats) throw new SeatError("You already have a seat");
+      }
+
+      const updated = await tx.player.update({
+        where: { id },
+        data: { sessionId: leave ? null : sessionId },
+      });
+      await tx.logEntry.create({
+        data: {
+          gameId: updated.gameId,
+          playerId: id,
+          sessionId,
+          hostId,
+          action: leave ? "leave" : "join",
+        },
+      });
+      return updated;
     }),
   );
 
