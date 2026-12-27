@@ -50,7 +50,7 @@ export default function useLocalController(
   const [hasJoined, setJoined] = useState(props.hasJoined ?? false);
   const [hasViewed, setViewed] = useState(props.hasViewed ?? false);
 
-  const { loadRoto, ...roto } = useRotoLocal(props, notify, {
+  const { loadRoto, pauseClock, ...roto } = useRotoLocal(props, notify, {
     packs,
     selfId: player?.id,
     updateGame,
@@ -131,10 +131,13 @@ export default function useLocalController(
 
   const pauseGame: Local.PauseGame = useCallback(
     (pause) => {
-      if (pause) updateGame((g) => g && { ...g, pause });
+      if (pause) {
+        updateGame((g) => g && { ...g, pause });
+        pauseClock();
+      }
       isHost && setLoadingAll((v) => v && v - 1);
     },
-    [isHost],
+    [isHost, pauseClock],
   );
 
   const renamePlayer: Local.RenamePlayer = useCallback(

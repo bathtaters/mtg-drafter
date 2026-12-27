@@ -121,7 +121,7 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                   {autopickCard && (
                     <AutopickTarget
                       name={autopickCard.card.name}
-                      fromQueue={autopickCard.id === roto.nextQueued?.card}
+                      source={seat?.autopickSource ?? "guess"}
                       onPeek={(peek) =>
                         roto.setPeekId(peek ? autopickCard.id : undefined)
                       }

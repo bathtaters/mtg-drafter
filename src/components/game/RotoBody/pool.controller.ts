@@ -43,13 +43,9 @@ export type PoolBoardArgs = {
   sort: CardOptions["sort"];
   /** The signed-in player's queue */
   queue?: QueueSlot[];
-  /** When the pick clock runs out */
-  onTimeUp?: () => void;
 };
 
 const noQueue: QueueSlot[] = [];
-
-const noop = () => {};
 
 const controlSelector =
   "button, a, input, select, textarea, label, [role=button]";
@@ -65,7 +61,6 @@ export default function usePoolBoard({
   clock,
   sort,
   queue = noQueue,
-  onTimeUp = noop,
 }: PoolBoardArgs) {
   const [filters, updateFilters] = useState<PoolFilters>(defaultPoolFilters);
   // (Remembered between visits, like the card toolbar settings)
@@ -86,14 +81,22 @@ export default function usePoolBoard({
   // Autopick (and bot) turns only last a couple of seconds: no countdown for them
   const autopick = !!player?.autopick;
   const currentAutopicks = !!current && isAutopicking(current);
+  const showClock =
+    clock && clock.playerId === current?.id && !currentAutopicks;
   const countdown = useTimer(
-    clock && clock.playerId === current?.id && !currentAutopicks
-      ? clock.at
-      : undefined,
-    game.pause,
-    onTimeUp,
+    showClock ? clock.at : undefined,
+    showClock ? clock.pausedAt : undefined,
+    undefined,
     isMyTurn && !autopick ? redTimerSeconds : 0,
   );
+  // The shown clock has run out (the server is making the pick)
+  const timeUp = !!showClock && clock.at != null && countdown == null;
+  // Your clock is in the red
+  const lowOnTime =
+    isMyTurn &&
+    !autopick &&
+    typeof countdown === "number" &&
+    countdown < redTimerSeconds;
 
   // -- Pool -- \\
   const pool = useMemo(() => packs.flatMap(({ cards }) => cards), [packs]);
@@ -125,24 +128,19 @@ export default function usePoolBoard({
   // picks in the same id order for ties). Only worked out when it's shown.
   const autopickGuess = useMemo(() => {
     if (!player || !state.started || state.ended || queue.length) return;
-    if (!autopick && !filters.mine) return;
+    if (!autopick && !filters.mine && !lowOnTime) return;
     const open = [...unclaimed].sort((a, b) => (a.id < b.id ? -1 : 1));
     return getAutopickCard({ cards: open } as PackFull, player.cards)?.id;
   }, [
     autopick,
     filters.mine,
+    lowOnTime,
     unclaimed,
     state.started,
     state.ended,
     queue.length,
     player,
   ]);
-  // With autopick on: the card it will take (the queue's next, else the guess;
-  // a queue with nothing left means autopick will switch itself off)
-  const autopickCardId =
-    !autopick || !state.started || state.ended
-      ? undefined
-      : (nextQueued?.card ?? autopickGuess);
 
   // The cards the "mine" filter shows besides the player's picks: their queue
   // (with backups), else autopick's guess
@@ -150,9 +148,7 @@ export default function usePoolBoard({
     () =>
       player && {
         playerId: player.id,
-        cardIds: new Set(
-          queue.flatMap(slotCards).concat(autopickGuess ?? []),
-        ),
+        cardIds: new Set(queue.flatMap(slotCards).concat(autopickGuess ?? [])),
       },
     [player, queue, autopickGuess],
   );
@@ -219,12 +215,29 @@ export default function usePoolBoard({
   const deselect = useCallback(() => setSelectedId(undefined), []);
   useDismiss(!!selectedCard, deselect, controlSelector);
 
+  // The card to be picked for you, and why it was picked.
+  const autopickSource: "queue" | "selected" | "guess" | undefined =
+    (!autopick && !lowOnTime) || !state.started || state.ended
+      ? undefined
+      : nextQueued
+        ? "queue"
+        : lowOnTime && selected
+          ? "selected"
+          : "guess";
+  const autopickCardId =
+    autopickSource === "queue"
+      ? nextQueued?.card
+      : autopickSource === "selected"
+        ? selected?.id
+        : autopickSource && autopickGuess;
+
   return {
     state,
     current,
     isMyTurn,
     paused,
     countdown,
+    timeUp,
     autopick,
     pool,
     poolById,
@@ -244,6 +257,7 @@ export default function usePoolBoard({
     isTaken,
     nextQueued,
     autopickCardId,
+    autopickSource,
     selected,
     setSelectedId,
     setHoverId,
@@ -251,9 +265,7 @@ export default function usePoolBoard({
     // A selected card stays previewed (hovering doesn't move it, nor does
     // someone taking it); click again to release
     previewCard:
-      poolById.get(peekId ?? "") ??
-      selectedCard ??
-      poolById.get(hoverId ?? ""),
+      poolById.get(peekId ?? "") ?? selectedCard ?? poolById.get(hoverId ?? ""),
   };
 }
 

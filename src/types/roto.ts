@@ -34,10 +34,10 @@ export type ClaimUpdate = {
   round: number;
   /** Who is on the clock now (null once the draft is over) */
   nextPlayerId: string | null;
-  /** Absolute deadline (ms, server clock) for the next picker, if timed */
-  timer: number | null;
-  /** Server clock when sent, so clients can convert `timer` to a countdown */
-  now: number;
+  /** Time left (ms) on the next picker's clock when sent, if timed */
+  remaining: number | null;
+  /** The clock is stopped (the game is paused) */
+  paused: boolean;
 };
 
 /** One completed pick, in draft order. */
@@ -48,11 +48,21 @@ export type RotoPick = {
   n: number;
 };
 
-/** The running pick clock as the client keeps it (`at` = deadline on the client's clock). */
-export type RotoClockState = { playerId: string | null; at?: number };
+/** The running pick clock as the client keeps it, on the client's clock (ms):
+ *  `at` = deadline, `pausedAt` = when it stopped (while paused). */
+export type RotoClockState = {
+  playerId: string | null;
+  at?: number;
+  pausedAt?: number;
+};
 
-/** Whose pick clock is running and when it ends (server clock, ms). */
-export type RotoClock = { playerId: string; timer: number };
+/** Whose pick clock is running and the time left on it (ms). Sent as time
+ *  left, so the server's and browser's clocks needn't agree. */
+export type RotoClock = { playerId: string; remaining: number; paused: boolean };
+
+/** What to pick for overall pick #n now that the clock ran out (nothing leaves
+ *  it to the server: their queue, else autopick). */
+export type PickAnswer = (n: number) => GameCard["id"] | undefined;
 
 /** Why the server turned a player's autopick off. */
 export type AutopickOffReason = "queueEmpty";

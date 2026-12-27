@@ -55,6 +55,7 @@ export default function Game(props: ServerProps) {
     picks,
     clock,
     queue,
+    pickAnswerRef,
     slots,
     gameLog,
     timer,
@@ -120,6 +121,7 @@ export default function Game(props: ServerProps) {
             swapCard={swapCard}
             setAutopick={setAutopick}
             notify={newToast}
+            pickAnswerRef={pickAnswerRef}
             headerProps={{
               game,
               players,

@@ -41,6 +41,7 @@ export default function gameSockets(io: GameServer) {
 
     socket.setMaxListeners(MAX_GAME_CONN);
     const currentSessionId = getExisitingSessionId(socket.request) ?? null;
+    socket.data.sessionId = currentSessionId;
 
     addGameListeners(nsp, socket, currentSessionId);
     addPlayerListeners(nsp, socket, currentSessionId);

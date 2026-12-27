@@ -169,21 +169,22 @@ export const FilterGroup = ({
 
 // -- Cards -- \\
 
-/** The card autopick would take: hover to preview it, click to select it */
+/** The card that will be picked for you: hover to preview it, click to select it */
 export const AutopickTarget = ({
   name,
-  fromQueue,
+  source,
   onPeek,
   onSelect,
 }: {
   name: string;
-  fromQueue: boolean;
+  /** Where the card comes from */
+  source: "queue" | "selected" | "guess";
   onPeek: (peek: boolean) => void;
   onSelect: () => void;
 }) => (
   <button
     type="button"
-    title="Autopick will take this card (click to select it)"
+    title="This card will be picked for you (click to select it)"
     className="badge badge-error gap-1 font-normal max-w-64 cursor-pointer"
     onMouseEnter={() => onPeek(true)}
     onMouseLeave={() => onPeek(false)}
@@ -193,7 +194,7 @@ export const AutopickTarget = ({
   >
     <span className="truncate">{name}</span>
     <span className="opacity-70 whitespace-nowrap">
-      {fromQueue ? "(queue)" : "(best guess)"}
+      {source === "guess" ? "(best guess)" : `(${source})`}
     </span>
   </button>
 );

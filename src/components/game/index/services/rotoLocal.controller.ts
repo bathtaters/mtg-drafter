@@ -6,7 +6,7 @@ import type {
   ServerProps,
   BasicPlayer,
 } from "types/game";
-import type { ClaimUpdate, QueueSlot, RotoPick } from "types/roto";
+import type { ClaimUpdate, PickAnswer, QueueSlot, RotoPick } from "types/roto";
 import { useCallback, useRef, useState } from "react";
 import { updateArrayIdx } from "components/base/services/common.services";
 import {
@@ -48,7 +48,11 @@ export default function useRotoLocal(
   // Ordered picks + the running pick clock (client clock, ms)
   const [picks, updatePicks] = useState<RotoPick[]>(props.picks ?? []);
   const [clock, setClock] = useState(() =>
-    toClockState(props.clock?.playerId, props.clock?.timer, props.now),
+    toClockState(
+      props.clock?.playerId,
+      props.clock?.remaining,
+      props.clock?.paused,
+    ),
   );
   // The signed-in player's private pick queue
   const [queue, setQueue] = useState<QueueSlot[]>(props.queue ?? []);
@@ -56,6 +60,8 @@ export default function useRotoLocal(
   packsRef.current = packs;
   const selfIdRef = useRef(selfId);
   selfIdRef.current = selfId;
+  // What to pick when the server asks
+  const pickAnswerRef = useRef<PickAnswer>(() => undefined);
   // Recent claims, replayed on top of a reload so a pick that happened while
   // the data was loading isn't missing from it
   const claimLog = useRef<ClaimUpdate[]>([]);
@@ -85,7 +91,7 @@ export default function useRotoLocal(
           removePickedCard(slots, claim.gameCardId, (id) => taken.has(id)),
         );
       }
-      setClock(toClockState(claim.nextPlayerId, claim.timer, claim.now));
+      setClock(toClockState(claim.nextPlayerId, claim.remaining, claim.paused));
     },
     [updateGame, updatePacks, updatePlayers, updatePlayer],
   );
@@ -98,15 +104,13 @@ export default function useRotoLocal(
     [applyClaim],
   );
 
-  // A late pick of the selected card replaced the server's guess (the game reloads)
-  const replacedPick = useCallback(
-    (playerId: string) =>
-      playerId === selfIdRef.current &&
-      notify({
-        message: "Your selected card replaced the automatic pick.",
-        theme: "info",
-      }),
-    [notify],
+  // The game was paused: stop the clock now
+  const pauseClock = useCallback(
+    () =>
+      setClock((c) =>
+        c && c.pausedAt == null ? { ...c, pausedAt: Date.now() } : c,
+      ),
+    [],
   );
 
   const setAutopick: Local.SetAutopick = useCallback(
@@ -146,7 +150,13 @@ export default function useRotoLocal(
 
       const latestPicks = data.picks ?? [];
       updatePicks(latestPicks);
-      setClock(toClockState(data.clock?.playerId, data.clock?.timer, data.now));
+      setClock(
+        toClockState(
+          data.clock?.playerId,
+          data.clock?.remaining,
+          data.clock?.paused,
+        ),
+      );
       // Claims that arrived while this snapshot was loading aren't in it.
       // (Replaying them must see the pool just loaded, not last render's.)
       packsRef.current = data.packs || [];
@@ -162,7 +172,8 @@ export default function useRotoLocal(
     queue,
     setQueue,
     claimCard,
-    replacedPick,
+    pauseClock,
+    pickAnswerRef,
     setAutopick,
     reorderSeats,
     loadRoto,

@@ -248,24 +248,19 @@ export const reorderPlayers = <P extends Pick<BasicPlayer, "id" | "index">>(
     : ordered.map((p, index) => ({ ...p, index }));
 };
 
-/** Absolute client-clock deadline for a server deadline (server/client clocks differ). */
-export const toClientDeadline = (
-  serverDeadline: number | null | undefined,
-  serverNow: number | null | undefined,
-  clientNow = Date.now(),
-) =>
-  serverDeadline == null || serverNow == null
-    ? undefined
-    : serverDeadline - serverNow + clientNow;
-
-/** Who's on the clock and their client-clock deadline (null when nobody is). */
+/** Who's on the clock and when it runs out. */
 export const toClockState = (
   playerId: string | null | undefined,
-  serverDeadline: number | null | undefined,
-  serverNow: number | null | undefined,
+  remaining: number | null | undefined,
+  paused = false,
+  clientNow = Date.now(),
 ): RotoClockState | null =>
   playerId
-    ? { playerId, at: toClientDeadline(serverDeadline, serverNow) }
+    ? {
+        playerId,
+        at: remaining == null ? undefined : clientNow + remaining,
+        ...(paused && { pausedAt: clientNow }),
+      }
     : null;
 
 /** A seat's player name (or its position, while it has none) */

@@ -36,7 +36,11 @@ export interface GameServerToClient {
   viewedCards: (sessionId: NonNullable<Player["sessionId"]>) => void;
   // Rotisserie
   updateClaim: (claim: ClaimUpdate) => void;
-  replacePick: (playerId: Player["id"], n: number) => void;
+  requestPick: (
+    playerId: Player["id"],
+    n: number,
+    callback: (gameCardId?: GameCard["id"] | null) => void,
+  ) => void;
   updateOrder: (playerIds: Player["id"][]) => void;
   updateAutopick: (
     playerId: Player["id"],
@@ -102,7 +106,6 @@ export interface GameClientToServer {
     playerId: Player["id"],
     gameCardId: GameCard["id"],
     n: number,
-    auto: boolean,
     callback: (pick?: Player["pick"]) => void,
   ) => void;
   setQueue: (
@@ -141,6 +144,8 @@ export interface GameServerToServer {}
 export interface GameSocketData {
   /** The game is a rotisserie draft */
   isRoto: boolean;
+  /** The connected browser's session (null when signed out) */
+  sessionId: string | null;
 }
 
 export type GameServer = Server<

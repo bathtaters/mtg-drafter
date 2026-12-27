@@ -39,6 +39,14 @@ export const getPickDeadline = (
     : (pause != null ? Number(pause) : Date.now()) + seconds * 1000;
 };
 
+/** Time left (ms) until a deadline. While paused the clock is stopped at the
+ *  pause time (see getPickDeadline). */
+export const getRemaining = (
+  deadline: number | null,
+  pause: number | null,
+  now = Date.now(),
+) => (deadline == null ? null : Math.max(deadline - (pause ?? now), 0));
+
 /** Remove duplicate backups and backups that repeat the slot's own card. */
 export const normalizeSlots = (slots: QueueSlot[]): QueueSlot[] =>
   slots.map(({ card, backups }) => ({

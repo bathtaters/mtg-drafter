@@ -35,7 +35,7 @@ export function getGameListeners(
     setStatus,
     banSession,
     claimCard,
-    replacedPick,
+    pickAnswerRef,
     reorderSeats,
     setAutopick,
     setLoadingAll,
@@ -118,14 +118,16 @@ export function getGameListeners(
       claimCard(claim);
       refreshLog?.();
     };
-    const replacePick: GameServerToClient["replacePick"] = (playerId, n) => {
-      setLoadingAll((v) => v + 1);
-      debugSockets && console.debug("SOCKET", "replacePick", playerId, n);
-      replacedPick(playerId);
-      reloadData(gameUrl, updateLocal, newError).finally(() => {
-        setLoadingAll((v) => v && v - 1);
-        refreshLog?.();
-      });
+    // The clock ran out: say what to pick (only asked of the picker's session)
+    const requestPick: GameServerToClient["requestPick"] = (
+      playerId,
+      n,
+      callback,
+    ) => {
+      const answer = pickAnswerRef.current(n) ?? null;
+      debugSockets &&
+        console.debug("SOCKET", "requestPick", playerId, n, answer);
+      if (typeof callback === "function") callback(answer);
     };
     const updateAutopick: GameServerToClient["updateAutopick"] = (
       playerId,
@@ -160,7 +162,7 @@ export function getGameListeners(
     socket.on("updateWatcher", updateWatcher);
     socket.on("viewedCards", viewedCards);
     socket.on("updateClaim", updateClaim);
-    socket.on("replacePick", replacePick);
+    socket.on("requestPick", requestPick);
     socket.on("updateOrder", updateOrder);
     socket.on("updateAutopick", updateAutopick);
 
@@ -181,7 +183,7 @@ export function getGameListeners(
       socket.off("updateWatcher", updateWatcher);
       socket.off("viewedCards", viewedCards);
       socket.off("updateClaim", updateClaim);
-      socket.off("replacePick", replacePick);
+      socket.off("requestPick", requestPick);
       socket.off("updateOrder", updateOrder);
       socket.off("updateAutopick", updateAutopick);
     };
@@ -284,7 +286,6 @@ export function useGameEmitters(
           local.player.id,
           gameCardOrPack,
           roto.n,
-          !!roto.auto,
           done,
         );
       else done();

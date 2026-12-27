@@ -75,8 +75,8 @@ const claim = (over: Partial<ClaimUpdate> = {}): ClaimUpdate => ({
   n: 1,
   round: 1,
   nextPlayerId: "p1",
-  timer: null,
-  now: 1_000,
+  remaining: null,
+  paused: false,
   ...over,
 });
 
@@ -113,10 +113,31 @@ describe("rotisserie claims (local state)", () => {
   it("moves the clock to the next picker, on this machine's clock", () => {
     const r = setup();
     const before = Date.now();
-    act(() => r.result.current.claimCard(claim({ timer: 31_000, now: 1_000 })));
+    act(() => r.result.current.claimCard(claim({ remaining: 30_000 })));
     const { clock } = r.result.current;
     expect(clock?.playerId).toBe("p1");
     expect(clock?.at).toBeGreaterThanOrEqual(before + 30_000);
+    expect(clock?.at).toBeLessThanOrEqual(Date.now() + 30_000);
+    expect(clock?.pausedAt).toBeUndefined();
+  });
+
+  it("stops the clock when the game is paused", () => {
+    const r = setup();
+    act(() => r.result.current.claimCard(claim({ remaining: 30_000 })));
+    const before = Date.now();
+    act(() => r.result.current.pauseGame(123));
+    const { clock } = r.result.current;
+    expect(clock?.pausedAt).toBeGreaterThanOrEqual(before);
+    // (Time left stays as it was)
+    expect(clock!.at! - clock!.pausedAt!).toBeLessThanOrEqual(30_000);
+    expect(clock!.at! - clock!.pausedAt!).toBeGreaterThan(29_000);
+  });
+
+  it("loads a paused clock as stopped with its time left", () => {
+    const r = setup({ clock: { playerId: "p0", remaining: 12_000, paused: true } });
+    const { clock } = r.result.current;
+    expect(clock?.playerId).toBe("p0");
+    expect(clock!.at! - clock!.pausedAt!).toBe(12_000);
   });
 
   it("re-applies a claim that the snapshot loaded after it didn't include", () => {

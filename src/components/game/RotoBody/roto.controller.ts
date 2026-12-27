@@ -1,11 +1,8 @@
 import type { GameCard } from "@prisma/client";
+import type { RefObject } from "react";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
-import type {
-  BasicPlayer,
-  PickCard,
-  SwapCard,
-} from "types/game";
-import type { QueueSlot } from "types/roto";
+import type { BasicPlayer, PickCard, SwapCard } from "types/game";
+import type { PickAnswer, QueueSlot } from "types/roto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotoTabs } from "types/roto";
 import useNotification from "components/base/libs/notifications";
@@ -35,6 +32,8 @@ export type RotoArgs = Omit<PoolBoardArgs, "player" | "sort"> & {
   swapCard: SwapCard;
   setAutopick: (playerId: BasicPlayer["id"], enabled: boolean) => void;
   notify: AlertsReturn["newToast"];
+  /** Answers the server when this player's clock runs out */
+  pickAnswerRef: RefObject<PickAnswer>;
 };
 
 /** The signed-in player's side of a rotisserie draft: the pool board plus
@@ -47,6 +46,7 @@ export default function useRotoController({
   swapCard,
   setAutopick,
   notify,
+  pickAnswerRef,
   ...args
 }: RotoArgs) {
   const { player } = args;
@@ -59,29 +59,33 @@ export default function useRotoController({
       selectTab(RotoTabs.main);
   }, [ended, selectedTab, selectTab]);
 
-  // (Set below, once picking is set up)
-  const timeUp = useRef(() => {});
-  const onTimeUp = useCallback(() => timeUp.current(), []);
-  const board = usePoolBoard({
-    ...args,
-    queue,
-    sort: cardOptions.sort,
-    onTimeUp,
-  });
+  const board = usePoolBoard({ ...args, queue, sort: cardOptions.sort });
   const { selected, setSelectedId, isMyTurn, state, nextQueued } = board;
 
   // -- Picking -- \\
-  const canAct = isMyTurn && !board.paused && !loadingPack && !state.ended;
+  // The last pick sent, and the last pick the server asked about
+  const sentPick = useRef<{ n: number; cardId: GameCard["id"] }>(undefined);
+  const answeredN = useRef(0);
+  const [askedN, setAskedN] = useState(0);
+  // Out of time by the local clock, or the server asking what to pick.
+  const timeUp = board.timeUp || askedN === state.picksMade + 1;
+
+  const canAct =
+    isMyTurn && !board.paused && !loadingPack && !state.ended && !timeUp;
   const canPick = canAct && !!selected;
 
   const nextPickAllowed = useRef(0);
   const makePick = useCallback(
-    (cardId: GameCard["id"], auto = false) => {
+    (cardId: GameCard["id"]) => {
+      const n = state.picksMade + 1;
       if (!isMyTurn || nextPickAllowed.current > Date.now()) return;
+      // (Already answered for this pick: the server is making it)
+      if (answeredN.current === n) return;
       nextPickAllowed.current = Date.now() + PICK_COOLDOWN_MS;
 
       // (The pick number keeps a late pick from taking the next turn)
-      pickCard(cardId, { n: state.picksMade + 1, auto });
+      sentPick.current = { n, cardId };
+      pickCard(cardId, { n });
       setSelectedId((selectedId) =>
         selectedId === cardId ? undefined : selectedId,
       );
@@ -89,15 +93,19 @@ export default function useRotoController({
     [isMyTurn, state.picksMade, pickCard, setSelectedId],
   );
 
-  // Like booster drafts: when the clock runs out, the selected card is picked
-  // before the server guesses (a little late, it can still replace the guess)
-  const pickSelected = useCallback(() => {
-    if (canAct && selected && !nextQueued && !board.autopick)
-      makePick(selected.id, true);
-  }, [canAct, selected, nextQueued, board.autopick, makePick]);
+  // When the clock runs out the server asks what to pick
+  const answer: PickAnswer = useCallback(
+    (n) => {
+      answeredN.current = n;
+      setAskedN(n);
+      if (sentPick.current?.n === n) return sentPick.current.cardId;
+      return nextQueued?.card ?? selected?.id;
+    },
+    [nextQueued, selected],
+  );
   useEffect(() => {
-    timeUp.current = pickSelected;
-  }, [pickSelected]);
+    pickAnswerRef.current = answer;
+  }, [pickAnswerRef, answer]);
 
   // (The pick, queue and backup buttons are disabled when they can't act)
   const clickPick = useCallback(
@@ -162,7 +170,11 @@ export default function useRotoController({
     [isMyTurn, canAct, makePick, queue, setQueue, notify],
   );
   // Same clicks as the booster pack: click selects, double-click acts on the selected card
-  const clickPoolCard = useCardClick(selected?.id, setSelectedId, doubleClickCard);
+  const clickPoolCard = useCardClick(
+    selected?.id,
+    setSelectedId,
+    doubleClickCard,
+  );
 
   const pickFromQueue = useCallback(
     () => nextQueued && makePick(nextQueued.card),
@@ -177,8 +189,7 @@ export default function useRotoController({
   useEffect(() => {
     if (needsMe && !neededMe.current) {
       notify({ message: "You're on the clock!", theme: "info" });
-      if (document.hidden)
-        send("It's your turn to pick!");
+      if (document.hidden) send("It's your turn to pick!");
     }
     neededMe.current = needsMe;
   }, [needsMe, notify, send]);
@@ -190,6 +201,7 @@ export default function useRotoController({
 
   return {
     ...board,
+    timeUp,
     selectedTab,
     selectTab,
     hiddenTabs: ended ? endedHiddenTabs : undefined,

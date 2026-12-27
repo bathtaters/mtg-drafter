@@ -69,7 +69,7 @@ export default function useBasicGameController(
       local.setAutopick,
       local.setLoadingAll,
       local.claimCard,
-      local.replacedPick,
+      local.pickAnswerRef,
       local.reorderSeats,
       newError,
       gameLog.fetch,

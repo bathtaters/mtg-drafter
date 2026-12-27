@@ -10,7 +10,6 @@ import {
   claimForPlayers,
   claimForSelf,
   claimInPicks,
-  toClientDeadline,
   reorderPlayers,
   getRotoSeatStats,
   toClockState,
@@ -270,11 +269,6 @@ describe("claim helpers", () => {
       ),
     ).toEqual([1, 2]);
   });
-  it("toClientDeadline converts between server and client clocks", () => {
-    expect(toClientDeadline(10_000, 4_000, 100)).toBe(6_100);
-    expect(toClientDeadline(null, 4_000, 100)).toBeUndefined();
-    expect(toClientDeadline(10_000, undefined, 100)).toBeUndefined();
-  });
 });
 
 describe("reorderPlayers", () => {
@@ -317,18 +311,25 @@ describe("isAutopicking", () => {
 });
 
 describe("toClockState", () => {
-  it("converts the deadline to client time", () => {
-    expect(toClockState("p1", 5_000, 1_000)).toEqual({
+  it("turns the time left into a deadline on this machine's clock", () => {
+    expect(toClockState("p1", 5_000, false, 100)).toEqual({
       playerId: "p1",
-      at: expect.any(Number),
+      at: 5_100,
+    });
+  });
+  it("stops a paused clock as of now", () => {
+    expect(toClockState("p1", 5_000, true, 100)).toEqual({
+      playerId: "p1",
+      at: 5_100,
+      pausedAt: 100,
     });
   });
   it("is null when nobody is on the clock", () => {
-    expect(toClockState(null, 5_000, 1_000)).toBeNull();
-    expect(toClockState(undefined, undefined, undefined)).toBeNull();
+    expect(toClockState(null, 5_000)).toBeNull();
+    expect(toClockState(undefined, undefined)).toBeNull();
   });
   it("keeps the player when the draft is untimed", () => {
-    expect(toClockState("p1", null, 1_000)).toEqual({
+    expect(toClockState("p1", null, false, 100)).toEqual({
       playerId: "p1",
       at: undefined,
     });

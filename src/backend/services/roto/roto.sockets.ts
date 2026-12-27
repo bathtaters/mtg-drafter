@@ -9,7 +9,6 @@ import {
   autoPickFor,
   clearAutopick,
   getRotoSnapshot,
-  replaceAutoPick,
   rotoPick,
   setAutopick,
   setOrder,
@@ -140,43 +139,19 @@ export default function addRotoListeners(
     }).catch((err) => console.error("Rotisserie queue save failed", err)),
   );
 
-  // n: the overall pick number meant, so a late pick can't take the next turn.
-  // auto: sent when the picker's clock ran out (their selected card), so it
-  // may replace the server's guess for that pick if it arrives a little late
-  socket.on("rotoPick", async (playerId, gameCardId, n, auto, callback) => {
+  // n: the overall pick number meant, so a late pick can't take the next turn
+  socket.on("rotoPick", async (playerId, gameCardId, n, callback) => {
     const reply = typeof callback === "function" ? callback : () => {};
     try {
       playerId = validation.id.parse(playerId);
       gameCardId = validation.id.parse(gameCardId);
       n = pickNumber.parse(n);
-      auto = validation.bool.parse(auto);
       const { gameId } = await assertOwnSeat(io, playerId, currentSessionId);
 
-      // (Queued with the timer's pick, so a late pick sees a finished guess)
+      // (Queued with the timer's pick, see onExpire in roto.runtime)
       const result = await serialized(`pick:${gameId}`, () =>
         rotoPick(playerId, gameCardId, { sessionId: currentSessionId, n }),
-      ).catch(async (err) => {
-        // Too late for this pick: try to replace the server's guess instead
-        if (!auto || !(err instanceof RotoError)) throw err;
-        const swap = await replaceAutoPick(
-          playerId,
-          gameCardId,
-          n,
-          currentSessionId,
-        ).catch((swapErr) => {
-          console.warn(
-            `Late rotisserie pick not applied (player ${playerId}, pick ${n}):`,
-            errorText(swapErr),
-          );
-          throw swapErr;
-        });
-        if (!swap) throw err;
-        if (swap.replaced !== gameCardId) io.emit("replacePick", playerId, n);
-        return null;
-      });
-      // (Either way, a number tells the picker it went through)
-      if (!result) return reply(n);
-
+      );
       broadcastClaim(io, result, "human");
       reply(result.pick);
       await continueDraft(io, result.gameId);
