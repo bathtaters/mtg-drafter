@@ -6,6 +6,7 @@ import {
   adaptDbGame,
   getMaxPackSize,
   getNextPlayerId,
+  getPackIdx,
 } from "../../utils/game/game.utils";
 
 const basicPlayer /* Prisma.Game$playersArgs */ = {
@@ -24,9 +25,16 @@ const basicGame /* Prisma.GameArgs */ = {
     id: true,
     round: true,
     roundCount: true,
-    players: { select: { id: true }, orderBy: { index: "asc" as const } },
+    players: {
+      select: { id: true, pick: true },
+      orderBy: { index: "asc" as const },
+    },
   },
 };
+
+/** Refuses a pick without retrying it (pickCard reports it as "Card") */
+const notPickable = () =>
+  Object.assign(new Error("Card is not pickable"), { code: "P2025" });
 
 export function getGame(
   url?: Game["url"],
@@ -209,54 +217,60 @@ export async function pickCard(
     player: Pick<Player, "id" | "gameId" | "pick">;
 
   try {
-    // Pick w/o card
-    if (typeof gameCardOrPack === "number") {
-      const txRes = await prisma.player.findFirstOrThrow({
-        where: { id: playerId },
-        select: { game: basicGame },
-      });
-      game = txRes.game;
-
-      if (
-        await prisma.gameCard.count({
-          where: { gameId: game.id, packIdx: gameCardOrPack, playerId: null },
-        })
-      )
-        throw new Error("Attempting to skip pack with pickable cards");
-
-      player = await retry(() =>
-        prisma.player.update({
+    const txRes = await retry(() =>
+      prisma.$transaction(async (tx) => {
+        const { pick, game } = await tx.player.findUniqueOrThrow({
           where: { id: playerId },
+          select: { pick: true, game: basicGame },
+        });
+        const packIdx = getPackIdx(game, game.players, { id: playerId });
+        if (packIdx === -1) throw notPickable();
+
+        // Pick w/o card
+        if (typeof gameCardOrPack === "number") {
+          if (gameCardOrPack !== packIdx) throw notPickable();
+          if (
+            await tx.gameCard.count({
+              where: { gameId: game.id, packIdx, playerId: null },
+            })
+          )
+            throw Object.assign(
+              new Error("Attempting to skip pack with pickable cards"),
+              { code: "PICK" },
+            );
+        }
+
+        const moved = await tx.player.updateMany({
+          where: { id: playerId, pick },
           data: { pick: { increment: 1 }, timer: null },
-          select: { id: true, pick: true, gameId: true },
-        }),
-      );
+        });
+        if (!moved.count) throw notPickable();
 
-      // Pick w/ card
-    } else {
-      const txRes = await retry(() =>
-        prisma.$transaction([
-          prisma.gameCard.findFirstOrThrow({
-            where: { id: gameCardOrPack, playerId: null },
-            select: { pack: { select: { game: basicGame } } },
-          }),
-          prisma.player.update({
-            where: { id: playerId },
-            data: { pick: { increment: 1 }, timer: null },
-            select: { id: true, pick: true, gameId: true },
-          }),
-          prisma.gameCard.update({
-            where: { id: gameCardOrPack },
+        // Pick w/ card
+        if (typeof gameCardOrPack === "string") {
+          const taken = await tx.gameCard.updateMany({
+            where: {
+              id: gameCardOrPack,
+              gameId: game.id,
+              packIdx,
+              playerId: null,
+            },
             data: { playerId, board },
-          }),
-        ]),
-      );
+          });
+          if (!taken.count) throw notPickable();
+        }
 
-      game = txRes[0].pack.game;
-      player = txRes[1];
-    }
+        return {
+          game,
+          player: { id: playerId, gameId: game.id, pick: pick + 1 },
+        };
+      }),
+    );
+
+    game = txRes.game;
+    player = txRes.player;
   } catch (err: any) {
-    // P2025 = GameCard not found
+    // P2025 = Not found or not pickable
     if (err.code == "P2025") return "Card";
     throw err;
   }

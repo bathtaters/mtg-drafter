@@ -16,6 +16,7 @@ export {
   getCurrentPack,
   getHolding,
   getPlayerIdx,
+  getPackIdx,
 } from "components/game/shared/game.utils";
 
 export const getMaxPackSize = (
