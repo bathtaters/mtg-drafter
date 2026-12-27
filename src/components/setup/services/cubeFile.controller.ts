@@ -20,20 +20,24 @@ export default function useCubeFile() {
 
       setLoading(true);
 
-      return upload<UploadType>(cubeListURL, file, fileSettings.id).then(
-        (res) => {
-          if (res.status !== 200 || !res.data)
-            res.data = { error: `Return Code: ${res.status}` };
+      return (
+        upload<UploadType>(cubeListURL, file, fileSettings.id)
+          .then((res) => {
+            if (res.status !== 200 || !res.data)
+              res.data = { error: `Return Code: ${res.status}` };
 
-          if ("error" in res.data)
-            _setFile({ name: file.name, error: res.data.error });
-          else _setFile({ name: file.name, data: res.data });
-
-          setLoading(false);
-        }
+            if ("error" in res.data)
+              _setFile({ name: file.name, error: res.data.error });
+            else _setFile({ name: file.name, data: res.data });
+          })
+          /* Handle network failure */
+          .catch((err) =>
+            _setFile({ name: file.name, error: err?.message || String(err) }),
+          )
+          .finally(() => setLoading(false))
       );
     },
-    [_setFile, setLoading]
+    [_setFile, setLoading],
   );
 
   return { file, setFile, loading };
