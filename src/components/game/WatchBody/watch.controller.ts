@@ -36,7 +36,7 @@ export type Props = {
 
 export default function useWatchController(
   {
-    gameLog: { setEnabled, setError, fetch, error },
+    gameLog: { enabled, setEnabled, setError, fetch, error },
     game,
     players,
     packs,
@@ -51,7 +51,7 @@ export default function useWatchController(
     setLoadingAll,
     newError,
   }: Props,
-  noChildren: boolean
+  noChildren: boolean,
 ) {
   const [authed, setAuthState] = useState(false);
   const [message, setMessage] = useState("");
@@ -62,7 +62,7 @@ export default function useWatchController(
     isHost && !hasViewed ? WatcherTabs.join : WatcherTabs.log,
     game,
     players,
-    false
+    false,
   );
   const packViewData = usePackViewer(
     packs,
@@ -72,7 +72,7 @@ export default function useWatchController(
     sessionId,
     socket.socket,
     onPackView,
-    newError
+    newError,
   );
 
   // Trigger actions when user logs in/out
@@ -84,7 +84,7 @@ export default function useWatchController(
       setEnabled(authed);
       setAuthState(authed);
     },
-    [reload, setSidebar, setEnabled]
+    [reload, setSidebar, setEnabled],
   );
 
   // Check if user is already logged in on first load or if game/session changes
@@ -92,7 +92,6 @@ export default function useWatchController(
     if (isHost) {
       if (game?.url && Router.pathname.startsWith(shareWatch.url("")))
         Router.push(shareGame.url(game.url)); // Redirect hosts to Host page
-      fetch();
       return setAuth(true);
     } else if (socket.socket && socket.isConnected && game?.id && sessionId) {
       socket.socket.emit(
@@ -103,7 +102,7 @@ export default function useWatchController(
         (success, reason) => {
           setAuth(success);
           if (reason && reason !== noPwMsg) setMessage(reason);
-        }
+        },
       );
     }
   }, [
@@ -114,8 +113,12 @@ export default function useWatchController(
     game?.id,
     sessionId,
     setAuth,
-    fetch,
   ]);
+
+  // Keep the log on while logged in
+  useEffect(() => {
+    if (authed && !enabled && !error) setEnabled(true);
+  }, [authed, enabled, error, setEnabled]);
 
   // Login/Logout handlers
 
@@ -140,7 +143,7 @@ export default function useWatchController(
         if (success) fetch();
         else setMessage(reason || "Unknown error");
         setLoadingAll && setLoadingAll((v) => v && v - 1);
-      }
+      },
     );
   };
 
@@ -167,7 +170,7 @@ export default function useWatchController(
     const updateWatcher: GameServerToClient["updateWatcher"] = (
       session,
       joined,
-      _
+      _,
     ) => session === sessionId && setAuth(joined);
     const updateBan: GameServerToClient["updateBan"] = ({
       sessionId: session,
