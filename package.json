@@ -1,6 +1,6 @@
 {
   "name": "mtg-drafter",
-  "version": "2.6.0",
+  "version": "3.0.0",
   "description": "Multi-player TCG draft simulator.",
   "private": true,
   "scripts": {
