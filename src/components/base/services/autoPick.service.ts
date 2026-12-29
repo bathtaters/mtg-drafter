@@ -1,10 +1,14 @@
-import type { PackFull, GameCardFull, CardFull } from "types/game";
-import { Color } from "@prisma/client";
+import {
+  type PackFull,
+  type GameCardFull,
+  type CardFull,
+  Colors,
+} from "types/game";
 import { pickSort } from "./cardSort.services";
 
 const NONE = "none" as const;
 const colorBase = () =>
-  Object.fromEntries([...Object.keys(Color), NONE].map((c) => [c, 0]));
+  Object.fromEntries([...Object.keys(Colors), NONE].map((c) => [c, 0]));
 
 const getMaxValue = <T = any>(array: T[], sortAlgo: (a: T, b: T) => number) => {
   let max: T | undefined;
@@ -16,7 +20,7 @@ const getMaxValue = <T = any>(array: T[], sortAlgo: (a: T, b: T) => number) => {
 
 const getColorRating = (
   card: CardFull,
-  colorRank: ReturnType<typeof colorBase>
+  colorRank: ReturnType<typeof colorBase>,
 ) => {
   // If no matches, but card is colorless, add half a point
   const colorCount = card.colors.length;
@@ -34,7 +38,7 @@ const getColorRating = (
 
 export default function getAutopickCard(
   pack: PackFull,
-  playerCards: GameCardFull[] = []
+  playerCards: GameCardFull[] = [],
 ) {
   if (!playerCards.length)
     return getMaxValue(pack.cards, (a, b) => pickSort(a.card, b.card));
@@ -52,6 +56,6 @@ export default function getAutopickCard(
     pack.cards,
     (a, b) =>
       getColorRating(b.card, colorRank) - getColorRating(a.card, colorRank) ||
-      pickSort(a.card, b.card)
+      pickSort(a.card, b.card),
   );
 }

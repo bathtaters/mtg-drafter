@@ -1,10 +1,11 @@
 import z, { fillAndLowerCaseObject, nanoId } from "backend/libs/validation";
-import { Board, Color, PlayerStatus } from "types/game";
+import { Board, Color } from "@prisma/client";
+import { PlayerStatus } from "types/game";
 import { commonOptions } from "./setup.validation";
 import { setupLimits, urlLimits } from "assets/constants";
 
 export const boardLands = z.object(
-  fillAndLowerCaseObject(Color, z.number().nonnegative().int())
+  fillAndLowerCaseObject(Color, z.number().nonnegative().int()),
 );
 
 export const authPassword = z.string().min(1).nullable();

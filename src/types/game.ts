@@ -24,8 +24,31 @@ import type {
 
 // -- ENUMs -- \\
 
-export { Color, Rarity, Side, Board, LogAction } from "@prisma/client";
+export type { Color, Rarity, Side, Board, LogAction } from "@prisma/client";
 
+// Enums from Prisma
+export const Boards: { [B in Board]: B } = { main: "main", side: "side" };
+export const Colors: { [C in Color]: C } = {
+  W: "W",
+  U: "U",
+  B: "B",
+  R: "R",
+  G: "G",
+};
+export const LogActions: { [A in LogAction]: A } = {
+  pick: "pick",
+  join: "join",
+  leave: "leave",
+  ban: "ban",
+  unban: "unban",
+  rename: "rename",
+  pause: "pause",
+  round: "round",
+  settings: "settings",
+  view: "view",
+};
+
+// App enums
 export enum TabLabels {
   pack = "pack",
   main = "main",
@@ -218,7 +241,7 @@ export namespace Local {
   export type SetAutopick = (
     playerId: Player["id"],
     enabled: boolean,
-    reason?: AutopickOffReason
+    reason?: AutopickOffReason,
   ) => void;
   export type NextRound = (round: Game["round"]) => void;
   export type PauseGame = (pauseTime?: Game["pause"]) => void;
