@@ -1,7 +1,10 @@
 import type { Side } from "@prisma-gen/client";
 import type { Card as ScryfallCard, BulkData } from "types/scryfall";
+import pkg from "../../../../package.json";
 import { scryfallHeaders } from "assets/urls";
 import { updateScryfall } from "../../services/db/updateSettings";
+
+const headers = scryfallHeaders(pkg.name, pkg.version);
 
 const A_CHAR_CODE = "a".charCodeAt(0);
 
@@ -30,7 +33,7 @@ export const adaptScryfallToImage = ({
       }));
 
 export const fetchBulkUrl = (apiUrl: string) =>
-  fetch(apiUrl, { headers: scryfallHeaders })
+  fetch(apiUrl, { headers })
     .then((res) => res.json() as Promise<BulkData>)
     .then((data) =>
       updateScryfall(data).then(

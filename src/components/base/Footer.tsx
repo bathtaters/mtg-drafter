@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { GitHubLogo, MtgJsonLogo } from "components/svgs/FooterLogos";
 import { FooterWrapperStyle } from "./styles/AppStyles";
-import pkg from "../../../package.json";
 import LogoIcon from "components/svgs/LogoIcon";
 
 const SiteLink = ({
@@ -33,7 +32,7 @@ export default function Footer() {
       <div className="flex justify-center items-center gap-2">
         <SiteLink href="/" title="Start New Game">
           <LogoIcon className="w-6 h-6 fill-current" />
-          <p className="ml-2">Mtg Drafter v{pkg.version}</p>
+          <p className="ml-2">Mtg Drafter v{process.env.APP_VERSION}</p>
         </SiteLink>
         <span className="opacity-80">|</span>
         <SiteLink

@@ -1,5 +1,4 @@
 import { DraftType } from "types/setup";
-import pkg from "../../package.json";
 
 export const INVALID_PATH = "_INVALID";
 
@@ -23,7 +22,7 @@ export const newGameURL = (type: DraftType) => newGameUrls[type],
   scryfallImageUrl = (
     sfId: string,
     front = true,
-    fmt: ScryfallImgFmt = "large"
+    fmt: ScryfallImgFmt = "large",
   ) =>
     `https://${front ? "cards" : "backs"}.scryfall.io/${fmt}/${front ? "front/" : ""}${sfId[0]}/${sfId[1]}/${sfId}.${fmt === "png" ? "png" : "jpg"}`;
 
@@ -33,10 +32,10 @@ export const // DB Sources
   imageDbUrl = "https://api.scryfall.com/bulk-data/default-cards",
   preferredDbUrl = "https://api.scryfall.com/bulk-data/oracle-cards";
 
-export const scryfallHeaders = {
-  "User-Agent": `bathtaters-${pkg.name}/${pkg.version}`,
+export const scryfallHeaders = (name: string, version: string) => ({
+  "User-Agent": `bathtaters-${name}/${version}`,
   Accept: "application/json;q=0.9,*/*;q=0.8",
-};
+});
 
 // Ignore these IDs when retrieving card back images
 export const ignoreScryfallBackIds = ["0aeebaf5-8c7d-4636-9e82-8c27447861f7"];
