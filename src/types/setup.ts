@@ -1,6 +1,7 @@
 import type { Card, CardSet, Booster, GameCard } from "@prisma-gen/browser";
 import type { ErrResponse, ListResponse } from "pages/api/setup/upload";
 import type { BoosterType } from "./scryfall";
+import type { BoosterConfig } from "./json";
 import z from "backend/libs/validation";
 import {
   boosterOptions,
@@ -19,23 +20,9 @@ export type DraftType = (typeof draftTypes)[number];
 
 export type PackCard = Pick<GameCard, "cardId" | "foil">;
 
-export type BoosterData = {
-  boosters: BoosterPack[];
-  boostersTotalWeight: number;
-  sheets: Record<string, BoosterSheet>;
-};
-export type BoosterPack = {
-  contents: Partial<Record<string, number>>;
-  weight: number;
-};
-export type BoosterSheet = {
-  allowDuplicates?: boolean;
-  balanceColors?: boolean;
-  cards: Record<string, number>;
-  foil: boolean;
-  fixed?: boolean;
-  totalWeight: number;
-};
+// Booster structure from MTGJSON
+export type BoosterData = Omit<BoosterConfig, "name">;
+export type { BoosterPack, BoosterSheet } from "./json";
 
 export type SetBooster = Omit<Booster, "data"> & {
   data: BoosterData;
