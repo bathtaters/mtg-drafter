@@ -24,7 +24,9 @@ export default function useCreateGame() {
       return post(newGameURL(options.type), adaptOptions(options, file))
         .then(async (res) => {
           if (res.status !== 200 || !res?.data?.url)
-            return setError("Error creating game!");
+            return setError(
+              `Error creating game: ${res.data?.message || res.error || "Unknown"}`,
+            );
           return router
             .push(gameURL(res.data.url))
             .catch((err) => setError(err?.message || err));
@@ -32,7 +34,7 @@ export default function useCreateGame() {
         .catch((err) => setError(err?.message || err))
         .finally(() => setLoading(false));
     },
-    [router, setLoading, setError]
+    [router, setLoading, setError],
   );
 
   return { createGame, loading, error };

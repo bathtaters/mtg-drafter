@@ -21,7 +21,7 @@ export default function useSetupController() {
     !options.name ||
     (options.type === "Booster"
       ? !options.packList.length
-      : !file || notEnoughCards);
+      : !file || fileLoading || notEnoughCards);
   const submitForm: FormEventHandler | undefined = disableSubmit
     ? undefined
     : (ev) => {
@@ -37,13 +37,13 @@ export default function useSetupController() {
     options.packList.length < setupLimits.packs.max &&
     (() =>
       setOption.packList(
-        options.packList.concat(options.packList[options.packList.length - 1])
+        options.packList.concat(options.packList[options.packList.length - 1]),
       ));
   const rmvPack =
     options.packList.length > setupLimits.packs.min &&
     (() =>
       setOption.packList(
-        options.packList.slice(0, options.packList.length - 1)
+        options.packList.slice(0, options.packList.length - 1),
       ));
 
   return {
