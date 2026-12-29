@@ -1,4 +1,4 @@
-import { DataType, Settings as DBSettings } from "@prisma/client";
+import type { DataType, Settings as DBSettings } from "@prisma-gen/client";
 import prisma from "../../libs/db";
 
 export type Settings = { [id: string]: any };

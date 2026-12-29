@@ -1,10 +1,9 @@
 import { Fragment, MouseEventHandler } from "react";
 import {
   type CardFull,
-  type Board,
+  Board,
   Direction,
   TabLabels,
-  Boards,
   PickInfo,
 } from "types/game";
 import RenderedCard from "./RenderedCard/RenderedCard";
@@ -61,7 +60,7 @@ export default function Card({
     isRotater,
     handleRotate,
   } = useCardImage(card, className, showImage, onLoad);
-  const isBoard = container in Boards;
+  const isBoard = container in Board;
 
   return (
     <CardWrapper

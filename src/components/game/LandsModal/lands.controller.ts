@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { BasicLands, BoardLands, GameCardFull } from "types/game";
-import type { Board } from "@prisma/client";
+import type { Board } from "@prisma-gen/browser";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import { useState } from "react";
 import { useLocalStorage } from "components/base/libs/storage";

@@ -1,4 +1,4 @@
-import type { Game } from "@prisma/client";
+import type { Game } from "@prisma-gen/client";
 import type { QueueSlot } from "types/roto";
 import { rotoAutopickSeconds, rotoTimerSeconds } from "assets/constants";
 

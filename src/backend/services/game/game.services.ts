@@ -1,4 +1,4 @@
-import { GameCard, Board, Pack } from "@prisma/client";
+import type { GameCard, Board, Pack } from "@prisma-gen/client";
 import type { Game, LiveOptions, Player } from "types/game";
 import prisma from "../../libs/db";
 import retry from "../../libs/retry";

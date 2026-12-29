@@ -1,4 +1,4 @@
-import type { GameCard } from "@prisma/client";
+import type { GameCard } from "@prisma-gen/browser";
 
 /** One queued pick: the preferred card plus ordered backups (same slot).
  *  A slot is satisfied by *any one* of its cards, then disappears. */

@@ -1,4 +1,4 @@
-import type { GameCard, Board, Ban } from "@prisma/client";
+import type { GameCard, Board, Ban } from "@prisma-gen/client";
 import type { Game, BasicLands, Player, BasicPlayer } from "types/game";
 import prisma from "../../libs/db";
 import retry from "../../libs/retry";

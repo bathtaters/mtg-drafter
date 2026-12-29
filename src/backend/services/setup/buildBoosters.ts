@@ -1,4 +1,4 @@
-import type { Card } from "@prisma/client";
+import type { Card } from "@prisma-gen/client";
 import type { PackCard, SetBooster } from "types/setup";
 import { getFullSet } from "./sets.services";
 import balanceColors from "./balanceColors";

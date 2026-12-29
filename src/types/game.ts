@@ -11,7 +11,7 @@ import type {
   FaceInCard,
   Ban,
   Watcher,
-} from "@prisma/client";
+} from "@prisma-gen/browser";
 import type { SortKey } from "components/base/services/cardSort.services";
 import type { Layout } from "./scryfall";
 import type {
@@ -24,29 +24,7 @@ import type {
 
 // -- ENUMs -- \\
 
-export type { Color, Rarity, Side, Board, LogAction } from "@prisma/client";
-
-// Enums from Prisma
-export const Boards: { [B in Board]: B } = { main: "main", side: "side" };
-export const Colors: { [C in Color]: C } = {
-  W: "W",
-  U: "U",
-  B: "B",
-  R: "R",
-  G: "G",
-};
-export const LogActions: { [A in LogAction]: A } = {
-  pick: "pick",
-  join: "join",
-  leave: "leave",
-  ban: "ban",
-  unban: "unban",
-  rename: "rename",
-  pause: "pause",
-  round: "round",
-  settings: "settings",
-  view: "view",
-};
+export { Color, Rarity, Side, Board, LogAction } from "generated/prisma/enums";
 
 // App enums
 export enum TabLabels {

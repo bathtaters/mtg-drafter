@@ -1,4 +1,4 @@
-import type { LogAction } from "@prisma/client";
+import type { LogAction } from "@prisma-gen/browser";
 import type {
   Game,
   BasicPlayer,

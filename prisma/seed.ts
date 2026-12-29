@@ -64,7 +64,7 @@ main()
 // SYNC DB: npx prisma migrate deploy
 // REBUILD TS: npx prisma generate
 // FULL DB RESET: npx prisma migrate reset
-//  (drops db, deploys, generates, seeds)
+//  (drops db & deploys schema, requires generate and seed to repopulate)
 // UPDATE TRACKING W/O CHANGE: npx prisma migrate --applied/rolled-back <migration folder>
 
 // CHECK FOR MISMATCH: npx prisma --version

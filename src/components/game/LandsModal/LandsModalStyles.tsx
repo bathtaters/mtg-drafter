@@ -1,5 +1,5 @@
 import type { ReactNode, HTMLProps } from "react";
-import type { Color } from "@prisma/client";
+import type { Color } from "@prisma-gen/browser";
 import { colorClass, colorPip } from "components/base/styles/manaIcons";
 import NumberInput from "components/base/common/FormElements/NumberInput";
 

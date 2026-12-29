@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import type { Card, Color } from "@prisma/client";
+import type { Card, Color } from "@prisma-gen/client";
 
 jest.mock("backend/services/setup/sets.services", () => ({
   getFullSet: jest.fn(),

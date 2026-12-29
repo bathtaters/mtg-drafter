@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma-gen/client";
 import type { Set as JsonSet } from "../../../types/json";
 export { JsonSet };
 

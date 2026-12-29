@@ -1,4 +1,4 @@
-import type { Board, Card } from "@prisma/client";
+import type { Board, Card } from "@prisma-gen/browser";
 import type { Game, BoardLands, BasicLands, PlayerFull } from "types/game";
 import { deckSort } from "components/base/services/cardSort.services";
 import downloadTextFile from "components/base/libs/download";

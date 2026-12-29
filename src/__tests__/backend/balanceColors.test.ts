@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import type { Card, Color } from "@prisma/client";
+import type { Card, Color } from "@prisma-gen/client";
 import balanceColors from "backend/services/setup/balanceColors";
 
 /** A card of one color (null = colorless or multicolor) */

@@ -1,4 +1,4 @@
-import type { Game, Player } from "@prisma/client";
+import type { Game, Player } from "@prisma-gen/client";
 import type {
   GameNamespace,
   GameSocket,

@@ -20,6 +20,7 @@
     "incremental": true,
     "sourceMap": true,
     "paths": {
+      "@prisma-gen/*": ["./src/generated/prisma/*"],
       "*": ["./src/*"]
     },
     "types": ["jest", "node"]

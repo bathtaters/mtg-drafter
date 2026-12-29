@@ -1,4 +1,4 @@
-import type { Card } from "@prisma/client";
+import type { Card } from "@prisma-gen/browser";
 import { colorOrder, rarityOrder, typeOrder } from "assets/sort.constants";
 
 const colorOrderUpper = colorOrder.map((c) => c.toUpperCase());

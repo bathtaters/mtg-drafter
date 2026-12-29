@@ -1,5 +1,5 @@
 import type { DbTables } from "types/global";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "generated/prisma/client";
 import prisma from "../../libs/db";
 import Batcher from "../../libs/Batcher";
 import { createMultiUpdate } from "backend/utils/db/db.utils";

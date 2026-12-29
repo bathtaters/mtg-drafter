@@ -4,7 +4,7 @@ import type {
   ReactNode,
   SyntheticEvent,
 } from "react";
-import type { Board } from "@prisma/client";
+import type { Board } from "@prisma-gen/browser";
 import { Direction } from "types/game";
 import DeckIcon from "components/svgs/DeckIcon";
 import ReloadIcon from "components/svgs/ReloadIcon";

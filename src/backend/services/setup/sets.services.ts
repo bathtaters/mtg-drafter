@@ -1,4 +1,4 @@
-import type { Card } from "@prisma/client";
+import type { Card } from "@prisma-gen/client";
 import type { SetBooster, BoosterBasic } from "types/setup";
 import prisma from "backend/libs/db";
 

@@ -1,4 +1,4 @@
-import type { GameCard } from "@prisma/client";
+import type { GameCard } from "@prisma-gen/browser";
 import type { RefObject } from "react";
 import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import type { BasicPlayer, PickCard, SwapCard } from "types/game";

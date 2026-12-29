@@ -1,4 +1,4 @@
-import type { Prisma, Color, Rarity, Side } from "@prisma/client";
+import type { Prisma, Color, Rarity, Side } from "@prisma-gen/client";
 import type { CardSet as JsonCard } from "../../../types/json";
 import type { Layout } from "types/scryfall";
 import { scryfallImageUrl } from "assets/urls";

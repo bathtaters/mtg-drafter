@@ -1,4 +1,4 @@
-import type { Game, Player } from "@prisma/client";
+import type { Game, Player } from "@prisma-gen/client";
 import type { QueueSlot } from "types/roto";
 import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";

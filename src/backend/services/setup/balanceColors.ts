@@ -1,5 +1,5 @@
 import type { SetBooster } from "types/setup";
-import { Card, Color } from "@prisma/client";
+import { type Card, Color } from "generated/prisma/client";
 import { randomElemWeighted } from "backend/libs/random";
 import {
   COLOR_BASE,

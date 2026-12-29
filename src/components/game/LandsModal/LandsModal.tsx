@@ -1,5 +1,5 @@
 import type { MouseEventHandler, ReactNode } from "react";
-import type { Color } from "@prisma/client";
+import type { Color } from "@prisma-gen/browser";
 import ModalWrapper, { ModalButton } from "components/base/common/Modal";
 import {
   ColorsWrapper,

@@ -1,4 +1,4 @@
-import type { GameCard } from "@prisma/client";
+import type { GameCard } from "@prisma-gen/browser";
 import {
   Game,
   BasicPlayer,

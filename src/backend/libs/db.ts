@@ -1,4 +1,5 @@
-import { Prisma, PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Prisma, PrismaClient } from "generated/prisma/client";
 
 // Fail fast with a readable message if DATABASE_URL is set but malformed
 if (
@@ -16,10 +17,15 @@ declare global {
 
 let prisma: PrismaClient;
 
-if (process.env.NODE_ENV === "production") prisma = new PrismaClient();
+const newClient = () =>
+  new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+
+if (process.env.NODE_ENV === "production") prisma = newClient();
 // For hot loading in dev env (Prevent multiple instances)
 else {
-  if (!global.db) global.db = new PrismaClient();
+  if (!global.db) global.db = newClient();
   prisma = global.db;
 }
 

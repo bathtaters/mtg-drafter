@@ -1,5 +1,5 @@
 import z, { parseJson } from "backend/libs/validation";
-import { LogAction } from "@prisma/client";
+import { LogAction } from "generated/prisma/browser";
 import { logFetchOptions, logOptions } from "assets/constants";
 
 const logOptionsSchema = Object.keys(logOptions).reduce(

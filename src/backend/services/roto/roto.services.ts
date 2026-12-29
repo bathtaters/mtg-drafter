@@ -1,4 +1,4 @@
-import type { Game, GameCard, Player, Prisma } from "@prisma/client";
+import type { Game, GameCard, Player, Prisma } from "@prisma-gen/client";
 import type { GameCardFull, PackFull, BasicPlayer } from "types/game";
 import type {
   AutopickOffReason,

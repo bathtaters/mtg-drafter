@@ -22,6 +22,7 @@
 
 # misc
 .DS_Store
+AGENTS.md
 *.pem
 
 # debug
@@ -44,3 +45,6 @@ yarn.lock
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# prisma client
+/src/generated

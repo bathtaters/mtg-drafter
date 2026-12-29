@@ -1,4 +1,4 @@
-import type { Watcher } from "@prisma/client";
+import type { Watcher } from "@prisma-gen/client";
 import type { Game, Player } from "types/game";
 import type { LogFilterParam } from "types/log.validation";
 import prisma from "backend/libs/db";

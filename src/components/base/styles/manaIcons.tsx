@@ -1,4 +1,4 @@
-import type { Color, Rarity } from "@prisma/client";
+import type { Color, Rarity } from "@prisma-gen/browser";
 
 export const colorClass: Record<Lowercase<Color>, string> = {
   w: "text-ms bg-msw",

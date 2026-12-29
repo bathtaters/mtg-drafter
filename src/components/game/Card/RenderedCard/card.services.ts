@@ -1,4 +1,4 @@
-import type { Card, Color } from "@prisma/client";
+import type { Card, Color } from "@prisma-gen/browser";
 import type { CardStrict, CardFull } from "types/game";
 import { camelToTitle } from "components/base/services/common.services";
 import { bgdClass } from "components/base/styles/manaIcons";

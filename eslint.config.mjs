@@ -10,6 +10,7 @@ const eslintConfig = [
       "out/**",
       "coverage/**",
       "next-env.d.ts",
+      "src/generated/**",
     ],
   },
   ...nextCoreWebVitals,

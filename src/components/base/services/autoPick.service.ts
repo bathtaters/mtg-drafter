@@ -2,13 +2,13 @@ import {
   type PackFull,
   type GameCardFull,
   type CardFull,
-  Colors,
+  Color,
 } from "types/game";
 import { pickSort } from "./cardSort.services";
 
 const NONE = "none" as const;
 const colorBase = () =>
-  Object.fromEntries([...Object.keys(Colors), NONE].map((c) => [c, 0]));
+  Object.fromEntries([...Object.keys(Color), NONE].map((c) => [c, 0]));
 
 const getMaxValue = <T = any>(array: T[], sortAlgo: (a: T, b: T) => number) => {
   let max: T | undefined;

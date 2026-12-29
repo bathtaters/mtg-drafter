@@ -1,4 +1,4 @@
-import type { LogAction, LogEntry } from "@prisma/client";
+import type { LogEntry } from "@prisma-gen/browser";
 import type { LogOptions, LogEntryFull, BasicPlayer } from "types/game";
 import type { FilterId } from "types/logs";
 import { timerText } from "assets/strings";
@@ -13,7 +13,7 @@ export const filterEntry = (
   entry: LogEntryFull | undefined,
   players: FilterId[],
   actions: LogEntry["action"][],
-  options: LogOptions
+  options: LogOptions,
 ) => {
   if (!entry) return true;
   if (!actions.includes(entry.action)) return false;
@@ -46,7 +46,7 @@ export const objToString = (obj?: Record<string, any>) =>
         .filter(([key]) => !endsInId.test(key))
         .map(
           ([key, val]) =>
-            `${key}: ${key === "timerBase" ? timerText[val ?? 0]?.value || val : val}`
+            `${key}: ${key === "timerBase" ? timerText[val ?? 0]?.value || val : val}`,
         )
         .join(", ");
 
@@ -61,12 +61,12 @@ export const getName = ({ action, data }: LogEntryFull) =>
  * optionally including player names if playerData is provided. */
 export function stringifyLogEntries(
   entries: LogEntryFull[],
-  playerData: BasicPlayer[] = []
+  playerData: BasicPlayer[] = [],
 ) {
   // Create Player object using IDs as keys
   const players = playerData.reduce(
     (obj, { id, name }) => ({ ...obj, [id]: { name, id } }),
-    {} as Record<BasicPlayer["id"], Pick<BasicPlayer, "id" | "name">>
+    {} as Record<BasicPlayer["id"], Pick<BasicPlayer, "id" | "name">>,
   );
 
   const jsonData = entries
@@ -90,7 +90,7 @@ const stringifyLogCard = ({
 
 const stringifyLogEntry = (
   { action, card, data, hostId, playerId, sessionId, time }: LogEntryFull,
-  players: Record<string, Pick<BasicPlayer, "id" | "name">>
+  players: Record<string, Pick<BasicPlayer, "id" | "name">>,
 ) => ({
   time,
   action,

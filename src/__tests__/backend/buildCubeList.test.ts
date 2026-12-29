@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import type { Card } from "@prisma/client";
+import type { Card } from "@prisma-gen/client";
 
 jest.mock("backend/libs/db", () => ({
   __esModule: true,

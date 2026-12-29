@@ -1,4 +1,4 @@
-import type { Card } from "@prisma/client";
+import type { Card } from "@prisma-gen/client";
 import prisma from "../../libs/db";
 import { normalizeName } from "../../utils/db/card.utils";
 import { CUBE_LIST_END, setupLimits } from "assets/constants";

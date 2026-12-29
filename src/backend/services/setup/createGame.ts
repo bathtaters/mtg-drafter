@@ -1,4 +1,4 @@
-import type { DraftType, Player } from "@prisma/client";
+import type { DraftType, Player } from "@prisma-gen/client";
 import type {
   BoosterOptions,
   CubeOptions,

@@ -1,4 +1,4 @@
-import type { Game, Player } from "@prisma/client";
+import type { Game, Player } from "@prisma-gen/client";
 import type { GameNamespace } from "backend/controllers/game.socket.d";
 import prisma from "backend/libs/db";
 

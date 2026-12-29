@@ -1,4 +1,4 @@
-import type { Side } from "@prisma/client";
+import type { Side } from "@prisma-gen/client";
 import type { Card as ScryfallCard, BulkData } from "types/scryfall";
 import { scryfallHeaders } from "assets/urls";
 import { updateScryfall } from "../../services/db/updateSettings";

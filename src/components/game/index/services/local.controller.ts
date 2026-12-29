@@ -1,4 +1,4 @@
-import type { Ban } from "@prisma/client";
+import type { Ban } from "@prisma-gen/browser";
 import type { PackFull, ServerProps, Local, PlayerFull } from "types/game";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/router";

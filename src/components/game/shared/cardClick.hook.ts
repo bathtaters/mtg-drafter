@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import type { GameCard } from "@prisma/client";
+import type { GameCard } from "@prisma-gen/browser";
 import type { Board } from "types/game";
 import { useCallback, useRef } from "react";
 
