@@ -9,7 +9,7 @@ import {
   cardFilter,
 } from "../../utils/db/card.utils";
 import { isMtgJsonKey, updateMtgJson } from "./updateSettings";
-import { ignoreScryfallBackIds } from "assets/urls";
+import { ignoreScryfallBackIds, scryfallImageUrl } from "assets/urls";
 
 export default async function updateCards(
   url: string,
@@ -72,9 +72,13 @@ export default async function updateCards(
   }
   await faceUpdate.finish();
 
-  // Remove incorrect back IDs
-  prisma.faceInCard.updateMany({
-    where: { backImg: { in: ignoreScryfallBackIds } },
+  // Remove incorrect back IDs (backImg is stored as a URL)
+  await prisma.faceInCard.updateMany({
+    where: {
+      backImg: {
+        in: ignoreScryfallBackIds.map((id) => scryfallImageUrl(id, false)),
+      },
+    },
     data: { backImg: null },
   });
 

@@ -14,7 +14,7 @@ const multiUpdate = createMultiUpdate<ImageData>(
   "Card",
   ["scryfallId", "side"],
   ["img"],
-  prisma
+  prisma,
 );
 
 export default async function updateImages(
@@ -24,29 +24,37 @@ export default async function updateImages(
   enableLog = false,
   maxThreads = 1000,
   dbBatchSize = 5000,
-  upsertTxLimit = 32000
+  upsertTxLimit = 32000,
 ) {
   const imgUrl = await fetchBulkUrl(imgJsonUrl);
   if (!imgUrl) return console.error("Unable to retrieve ImageURI data");
   enableLog && console.log("Retrieved ImageURI data URL");
 
+  // Full update refetches every image, instead of only missing ones
   const missingImgs = await prisma.card
     .findMany({
-      where: { img: null, scryfallId: { not: null } },
+      where: {
+        scryfallId: { not: null },
+        ...(fullUpdate ? {} : { img: null }),
+      },
       select: { scryfallId: true },
       distinct: "scryfallId",
     })
     .then((c) => new Set(c.map(({ scryfallId }) => scryfallId as string)));
 
   enableLog &&
-    console.log("Checking for", missingImgs.size, "missing Image URIs");
+    console.log(
+      "Checking for",
+      missingImgs.size,
+      fullUpdate ? "Image URIs" : "missing Image URIs",
+    );
   enableLog && console.time("Image URIs");
 
   let count = 0;
   const batch = new Batcher(dbBatchSize, (data: ImageData[]) =>
     multiUpdate(data).then((c) => {
       count += c;
-    })
+    }),
   );
 
   await fetchJson<ScryfallCard>(
@@ -58,7 +66,7 @@ export default async function updateImages(
         if (card.img) await batch.add(card);
       }
     },
-    { isArray: true, maxThreads }
+    { isArray: true, maxThreads },
   );
 
   await batch.finish();
@@ -81,7 +89,7 @@ export default async function updateImages(
     async (card) => {
       if (isPreferredArt(card)) preferred.push(card.id);
     },
-    { isArray: true, maxThreads }
+    { isArray: true, maxThreads },
   );
 
   enableLog && console.log("Downloaded", preferred.length, "Preferred Art IDs");
