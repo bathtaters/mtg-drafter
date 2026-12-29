@@ -51,9 +51,6 @@ jobs:
             sudo apt-get install -y podman
           fi
 
-      - name: Generate package-lock
-        run: npm i --package-lock-only
-
       - name: Get Node.js version
         id: node_version
         run: echo "NODE_VERSION=$(node --version | grep --color=never -o -E '[0-9]+(\.[0-9]+)*')" >> $GITHUB_OUTPUT
