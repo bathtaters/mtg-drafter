@@ -4,15 +4,14 @@ import {
   NextApiRequest,
   NextApiResponse,
 } from "next";
-import { parseCookie, stringifySetCookie, SerializeOptions } from "cookie";
+import { parseCookie, stringifySetCookie, type SetCookie } from "cookie";
 import { nanoid } from "nanoid";
 import gameData from "types/game.validation";
 
 const ONE_YEAR = 365 * 24 * 60 * 60 * 1000;
 
-const cookieOptions: SerializeOptions = Object.freeze({
+const cookieOptions: Omit<SetCookie, "value"> = Object.freeze({
   name: "sessionId",
-  expires: new Date(Date.now() + ONE_YEAR),
   secure: process.env.NODE_ENV === "production",
   path: "/",
 });
@@ -21,7 +20,14 @@ const readSessionId = (req: IncomingMessage) =>
   parseCookie(req.headers.cookie ?? "")[cookieOptions.name];
 
 const writeSessionId = (res: ServerResponse, value: string) =>
-  res.setHeader("Set-Cookie", stringifySetCookie({ ...cookieOptions, value }));
+  res.setHeader(
+    "Set-Cookie",
+    stringifySetCookie({
+      ...cookieOptions,
+      value,
+      expires: new Date(Date.now() + ONE_YEAR),
+    }),
+  );
 
 const validateSessionId = (sessionId: string | undefined) => {
   if (sessionId === undefined) return;
