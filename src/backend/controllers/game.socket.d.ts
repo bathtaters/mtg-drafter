@@ -1,13 +1,11 @@
 import type { Event, Server, Namespace, Socket } from "socket.io";
 import type { Socket as Client } from "socket.io-client";
-import type { GameCard, Pack, Ban } from "@prisma-gen/client";
+import type { GameCard, Pack } from "@prisma-gen/client";
 import type {
   Game,
   LiveOptions,
   Player,
-  PlayerFull,
   PlayerStatus,
-  LogAction,
   BasicLands,
   Board,
   BanResponse,

@@ -17,7 +17,6 @@ export default async function updateCards(
   enableLog = false,
   maxThreads = 1000,
   dbBatchSize = 5000,
-  upsertTxLimit = 32000,
 ) {
   let existing: number | undefined;
   if (!fullUpdate) existing = await prisma.card.count();

@@ -1,4 +1,4 @@
-import type { BasicPlayer, Game } from "types/game";
+import type { BasicPlayer } from "types/game";
 import type { GameLog } from "../log.controller";
 import LogFilter from "./LogFilter";
 import {

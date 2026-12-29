@@ -45,21 +45,3 @@ export const flattenObjects = <T extends Record<string, any>>(objArr: T[]) =>
     },
     {} as { [K in keyof T]: T[K] extends Array<any> ? T[K] : T[K][] }
   );
-
-// TYPES
-
-interface JsonBooster {
-  boostersTotalWeight: number | undefined;
-  boosters: Array<{
-    weight: number | undefined;
-    contents: { [sheet: string]: number };
-  }>;
-  sheets: {
-    [sheet: string]: {
-      totalWeight: number | undefined;
-      foil: boolean | undefined;
-      balanceColors: boolean | undefined;
-      cards: { [cardId: string]: number };
-    };
-  };
-}

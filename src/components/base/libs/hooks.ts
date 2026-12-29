@@ -1,4 +1,4 @@
-import type { DependencyList, MouseEventHandler, Ref } from "react";
+import type { DependencyList, MouseEventHandler } from "react";
 import {
   useCallback,
   useEffect,
@@ -19,9 +19,9 @@ export function useTimer(
   pauseTime?: number | null,
   onEnd = () => {},
   notifySec = redTimerSeconds,
-  tickMs = 1000
+  tickMs = 1000,
 ) {
-  const timer = useRef<NodeJS.Timer>(undefined);
+  const timer = useRef<NodeJS.Timeout>(undefined);
   const { current, send } = useNotification();
 
   const stop = useCallback(() => {
@@ -50,7 +50,7 @@ export function useTimer(
       }
       return typeof rem === "number";
     },
-    [onEnd, tickMs, notifySec, current, send]
+    [onEnd, tickMs, notifySec, current, send],
   );
 
   useEffect(() => {
@@ -75,17 +75,19 @@ type TimerStore =
 
 export function useTimerStore(
   initTimer?: number | null,
-  initOffset?: number | null
+  initOffset?: number | null,
 ) {
   const [timer, setTimer] = useState<number>();
 
   const timerStore = useRef<TimerStore>(
-    initTimer == null || initOffset == null ? undefined : initTimer - initOffset
+    initTimer == null || initOffset == null
+      ? undefined
+      : initTimer - initOffset,
   );
 
   const resetTimer = useCallback(
     () => setTimer((timerStore.current = undefined)),
-    []
+    [],
   );
 
   const startTimer = useCallback(() => {
@@ -121,7 +123,7 @@ export function useTimerStore(
         }
       });
     },
-    [resetTimer]
+    [resetTimer],
   );
 
   return { timer, startTimer, resetTimer, storeTimer };
@@ -131,13 +133,13 @@ export function useLoadElements(
   onLoadAll?: () => void,
   elementCount?: number,
   skip = false,
-  depends: any[] = []
+  depends: any[] = [],
 ) {
   const [loadCount, setLoadCount] = useState(elementCount);
 
   const handleElementLoad = useCallback(
     () => setLoadCount((loadCount) => (loadCount ? loadCount - 1 : loadCount)),
-    []
+    [],
   );
 
   useEffect(() => {
@@ -168,7 +170,7 @@ export enum HoverAction {
 }
 
 export function useHoverClick<Key extends number | string = string>(
-  handleAction: (action: HoverAction, key?: Key) => void
+  handleAction: (action: HoverAction, key?: Key) => void,
 ): (key?: Key) => MouseEventHandler {
   const wasClicked = useRef(false);
   const disableHover = useRef(false);
@@ -190,24 +192,24 @@ export function useHoverClick<Key extends number | string = string>(
           disableHover.current = true;
           setTimeout(
             () => (disableHover.current = false),
-            hoverAfterClickDelay
+            hoverAfterClickDelay,
           );
         default:
           handleAction(
             wasClicked.current ? HoverAction.Click : HoverAction.FirstClick,
-            key
+            key,
           );
           wasClicked.current = true;
       }
     },
-    [handleAction]
+    [handleAction],
   );
 }
 
 export function useFocusEffect(
   onFocus: (isFocused: boolean) => void,
   dependencies?: DependencyList,
-  minimumDelay: number = 0
+  minimumDelay: number = 0,
 ) {
   const timestamp = useRef(new Date().getTime());
 
@@ -233,12 +235,12 @@ export function useFocusEffect(
 
 export type IntersectionHandler = (
   index: number,
-  entry: IntersectionObserverEntry
+  entry: IntersectionObserverEntry,
 ) => void;
 
 export function useIntersection(
   handleIntersect: IntersectionHandler,
-  { root, rootMargin, threshold }: IntersectionObserverInit = {}
+  { root, rootMargin, threshold }: IntersectionObserverInit = {},
 ) {
   const parentRef = useRef<HTMLElement>(null);
 
@@ -257,7 +259,7 @@ export function useIntersection(
         root: typeof root === "undefined" ? parentRef.current : root,
         rootMargin,
         threshold,
-      }
+      },
     );
 
     const children = parentRef.current.children;
@@ -273,7 +275,7 @@ export function useIntersection(
 
 const simpleReducer = <T>(
   state: T,
-  action: { type: keyof T; value: T[keyof T] }
+  action: { type: keyof T; value: T[keyof T] },
 ): T => ({ ...state, [action.type]: action.value });
 
 export function useSimpleReducer<T extends {}>(initialValue: T) {
@@ -288,9 +290,9 @@ export function useSimpleReducer<T extends {}>(initialValue: T) {
           ...updaters,
           [type]: (value: T[keyof T]) => updateState({ type, value }),
         }),
-        {} as { [K in keyof T]: (value: T[K]) => void }
+        {} as { [K in keyof T]: (value: T[K]) => void },
       ),
-    [initialValue]
+    [initialValue],
   );
 
   return [state, updaters] as [T, typeof updaters];
@@ -301,7 +303,7 @@ export function useTouchDevice() {
   useEffect(() => {
     setIsTouchDevice(
       typeof window !== "undefined" &&
-        ("ontouchstart" in window || window.navigator.maxTouchPoints > 0)
+        ("ontouchstart" in window || window.navigator.maxTouchPoints > 0),
     );
   }, []);
   return isTouchDevice;

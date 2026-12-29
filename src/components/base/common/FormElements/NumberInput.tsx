@@ -1,4 +1,5 @@
-import type { ChangeEvent, ChangeEventHandler, HTMLProps } from "react";
+// import type { ChangeEvent, ChangeEventHandler, HTMLProps } from "react";
+import type { HTMLProps } from "react";
 
 export default function NumberInput(props: HTMLProps<HTMLInputElement>) {
   return (

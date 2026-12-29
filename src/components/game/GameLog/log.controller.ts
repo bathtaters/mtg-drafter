@@ -8,7 +8,6 @@ import type {
   GameCardPartial,
   PackFull,
   CardOptions,
-  Player,
 } from "types/game";
 import type { LogFilterParam } from "types/log.validation";
 import { useCallback, useEffect, useMemo, useState } from "react";

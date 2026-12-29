@@ -1,4 +1,4 @@
-import type { Dispatch, Key, ReactNode, SetStateAction } from "react";
+import type { Dispatch, Key, SetStateAction } from "react";
 import { useCallback } from "react";
 import { FilterWrapper, FilterButton } from "./LogToolbarStyles";
 

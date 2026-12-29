@@ -44,7 +44,7 @@ function ToastMessage({
   alert: ToastAlert;
   closeAlert: (id?: string) => void;
 }) {
-  const { id, message, theme, disableClick, hideDelay } = {
+  const { id, message, theme, disableClick } = {
     ...toastDefaults,
     ...alert,
   };

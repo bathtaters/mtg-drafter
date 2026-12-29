@@ -50,7 +50,7 @@ async function getGameProps(
   let url: string, packSize: number;
   try {
     url = validation.url.parse(query.url);
-  } catch (e) {
+  } catch {
     return { error: NOTFOUND };
   }
 

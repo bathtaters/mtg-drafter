@@ -64,7 +64,7 @@ export const parseJson = <
       try {
         if (!value) return undefined;
         return JSON.parse(value);
-      } catch (error) {
+      } catch {
         ctx.addIssue({ code: "custom", message: "invalid json" });
         return z.NEVER;
       }

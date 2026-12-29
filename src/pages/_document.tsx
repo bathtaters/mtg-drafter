@@ -1,6 +1,6 @@
-import { Html, Head, Main, NextScript, DocumentProps } from "next/document";
+import { Html, Head, Main, NextScript } from "next/document";
 
-function Document(props: DocumentProps) {
+function Document() {
   return (
     <Html lang="en">
       <Head>

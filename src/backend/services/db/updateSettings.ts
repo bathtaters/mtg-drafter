@@ -1,5 +1,4 @@
 import { BulkData, BulkDataType } from "types/scryfall.d";
-import fetchJson from "../../libs/fetchJson";
 import { setSettings, setSetting } from "../../utils/db/settings.utils";
 
 export async function updateVersion(version: string, enableLog = false) {
