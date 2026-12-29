@@ -65,8 +65,8 @@ export const parseJson = <
         if (!value) return undefined;
         return JSON.parse(value);
       } catch (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid json" });
-        return z.never;
+        ctx.addIssue({ code: "custom", message: "invalid json" });
+        return z.NEVER;
       }
     })
     .pipe(zodObjectSchema);

@@ -13,17 +13,17 @@ export const authPassword = z.string().min(1).nullable();
 const gameData = {
   session: nanoId(),
   url: nanoId(urlLimits.minLength),
-  id: z.string().cuid2(),
+  id: z.cuid2(),
   name: commonOptions.shape.name,
   round: z
     .number()
     .int()
     .nonnegative()
     .lte(setupLimits.packs.max + 1),
-  status: z.nativeEnum(PlayerStatus),
-  board: z.nativeEnum(Board),
+  status: z.enum(PlayerStatus),
+  board: z.enum(Board),
   basics: z.object(fillAndLowerCaseObject(Board, boardLands)),
-  idOrNum: z.union([z.string().cuid2(), z.number()]),
+  idOrNum: z.union([z.cuid2(), z.number()]),
   bool: z.boolean().default(false),
 };
 

@@ -25,7 +25,7 @@ export const boosterOptions = z.object({
         .string()
         .min(setupLimits.boosterCode.min)
         .max(setupLimits.boosterCode.max)
-        .includes(":")
+        .includes(":"),
     )
     .min(setupLimits.packs.min)
     .max(setupLimits.packs.max),
@@ -43,7 +43,7 @@ export const cubeOptions = z.object({
     .int()
     .gte(setupLimits.packSize.min)
     .lte(setupLimits.packSize.max),
-  cardList: z.array(z.string().uuid()).max(setupLimits.cubeSize.max),
+  cardList: z.array(z.uuid()).max(setupLimits.cubeSize.max),
 });
 
 export const rotoOptions = z.object({
@@ -58,7 +58,7 @@ export const rotoOptions = z.object({
     .int()
     .gte(setupLimits.pickCount.min)
     .lte(setupLimits.pickCount.max),
-  cardList: z.array(z.string().uuid()).max(setupLimits.rotoSize.max),
+  cardList: z.array(z.uuid()).max(setupLimits.rotoSize.max),
 });
 
 export const cubeFileOptions = z.object({

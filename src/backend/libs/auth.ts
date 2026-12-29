@@ -4,27 +4,24 @@ import {
   NextApiRequest,
   NextApiResponse,
 } from "next";
-import { parse, serialize, SerializeOptions } from "cookie";
+import { parseCookie, stringifySetCookie, SerializeOptions } from "cookie";
 import { nanoid } from "nanoid";
 import gameData from "types/game.validation";
 
-const sessionIdKey = "sessionId";
 const ONE_YEAR = 365 * 24 * 60 * 60 * 1000;
 
 const cookieOptions: SerializeOptions = Object.freeze({
+  name: "sessionId",
   expires: new Date(Date.now() + ONE_YEAR),
   secure: process.env.NODE_ENV === "production",
   path: "/",
 });
 
 const readSessionId = (req: IncomingMessage) =>
-  parse(req.headers.cookie ?? "")[sessionIdKey];
+  parseCookie(req.headers.cookie ?? "")[cookieOptions.name];
 
-const writeSessionId = (res: ServerResponse, sessionId: string) =>
-  res.setHeader(
-    "Set-Cookie",
-    serialize(sessionIdKey, sessionId, cookieOptions)
-  );
+const writeSessionId = (res: ServerResponse, value: string) =>
+  res.setHeader("Set-Cookie", stringifySetCookie({ ...cookieOptions, value }));
 
 const validateSessionId = (sessionId: string | undefined) => {
   if (sessionId === undefined) return;
@@ -32,7 +29,7 @@ const validateSessionId = (sessionId: string | undefined) => {
   if (parsed.success) return parsed.data;
   if (sessionId)
     console.error(
-      `Invalid sessionID ${JSON.stringify(sessionId)}: ${parsed.error}`
+      `Invalid sessionID ${JSON.stringify(sessionId)}: ${parsed.error}`,
     );
 };
 

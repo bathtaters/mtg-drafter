@@ -4,7 +4,7 @@ import { logFetchOptions, logOptions } from "assets/constants";
 
 const logOptionsSchema = Object.keys(logOptions).reduce(
   (opts, option) => ({ ...opts, [option]: z.boolean().optional() }),
-  {} as Record<keyof typeof logOptions, z.ZodOptional<z.ZodBoolean>>
+  {} as Record<keyof typeof logOptions, z.ZodOptional<z.ZodBoolean>>,
 );
 
 const logParams = {
@@ -18,13 +18,13 @@ const logParams = {
   filter: parseJson(
     z.object({
       ...logOptionsSchema,
-      players: z.array(z.string().cuid2()).optional(),
+      players: z.array(z.cuid2()).optional(),
       actions: z
-        .array(z.nativeEnum(LogAction))
+        .array(z.enum(LogAction))
         .max(Object.keys(LogAction).length)
         .optional(),
     }),
-    z.string().optional()
+    z.string().optional(),
   ).optional(),
 };
 

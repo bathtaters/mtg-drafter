@@ -2,7 +2,7 @@ import type { FilterBaseOptions } from "stream-json/filters/filter-base.js";
 import { get } from "https";
 import { createGunzip } from "zlib";
 import { parser } from "stream-json";
-import { jsonlParser } from "stream-json/jsonl/parser.js";
+import jsonParser from "stream-json/jsonl/parser.js";
 import { pick } from "stream-json/filters/pick.js";
 import { streamArray } from "stream-json/streamers/stream-array.js";
 import { streamObject } from "stream-json/streamers/stream-object.js";
@@ -45,7 +45,7 @@ export default function fetchJson<JSONEntry = any>(
         let jsonPipe: any;
         if (isJsonl) {
           // One JSON value per line (emits the same { key, value } entries)
-          jsonPipe = source.pipe(jsonlParser.asStream() as any);
+          jsonPipe = source.pipe(jsonParser.asStream() as any);
         } else {
           jsonPipe = source.pipe(parser.asStream() as any);
 
