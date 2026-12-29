@@ -110,7 +110,7 @@ export default function RotoBody({
       {roto.needsMe &&
         !roto.paused &&
         (roto.countdown ?? Infinity) >= redTimerSeconds && (
-          <ScreenOutline className="border-secondary border-opacity-60" />
+          <ScreenOutline className="border-secondary/60" />
         )}
     </GameBodyWrapper>
   );

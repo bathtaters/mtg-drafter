@@ -36,6 +36,7 @@ export default function QueueDrawer({
         !disabled && (
           <SidebarContainer
             isPrimary
+            wide
             isOpen={isOpen}
             button={
               <SidebarButton
@@ -50,7 +51,7 @@ export default function QueueDrawer({
               />
             }
           >
-            <div className="flex-grow min-w-0 p-4 overflow-y-auto scrollbar-primary">
+            <div className="grow min-w-0 p-4 overflow-y-auto scrollbar-primary">
               {panel}
             </div>
           </SidebarContainer>

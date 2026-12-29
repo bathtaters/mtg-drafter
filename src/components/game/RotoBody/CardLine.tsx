@@ -49,7 +49,7 @@ export default function CardLine({
       <span className={`shrink-0 ${compact ? "" : "min-w-16"}`}>
         <ManaCost html={symbolFix(card?.manaCost ?? null, false)} />
       </span>
-      <span className="min-w-0 flex-grow truncate">
+      <span className="min-w-0 grow truncate">
         <span className={`font-medium ${taken ? "line-through" : ""}`}>
           {card?.name ?? "Loading…"}
         </span>

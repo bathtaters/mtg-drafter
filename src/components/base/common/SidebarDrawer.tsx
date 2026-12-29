@@ -32,7 +32,7 @@ export default function SidebarDrawer({
         {overlayClick && (
           <label
             aria-label="close sidebar"
-            className="drawer-overlay !fixed left-0 w-full h-full xl:hidden"
+            className="drawer-overlay fixed! left-0 w-full h-full xl:hidden"
             onClick={overlayClick}
           />
         )}

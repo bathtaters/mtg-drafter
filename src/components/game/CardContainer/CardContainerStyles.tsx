@@ -45,7 +45,7 @@ export const CardContainerWrapper = ({
 }) => (
   <div
     onClick={onClick}
-    className={`relative rounded-lg shadow-md shadow-black mb-8 flex-grow ${
+    className={`relative rounded-lg shadow-md shadow-black mb-8 grow ${
       isPrimary
         ? "text-primary bg-primary-content/40"
         : "text-secondary bg-secondary-content/40"
@@ -112,13 +112,13 @@ export const LandCounterStyle = ({
 );
 
 export const ExportButton = () => (
-  <span className="btn btn-circle btn-sm btn-outline">
+  <span className="btn btn-circle btn-sm btn-outline hover:bg-base-content hover:text-base-100 hover:border-base-content">
     <ExportIcon className="w-4" />
   </span>
 );
 
 export const LandButton = () => (
-  <span className="btn btn-circle btn-sm btn-outline">
+  <span className="btn btn-circle btn-sm btn-outline hover:bg-base-content hover:text-base-100 hover:border-base-content">
     <i className="ms ms-land text-base" />
   </span>
 );

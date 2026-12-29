@@ -59,7 +59,7 @@ export default function PickBar({
             <TileStyle key={item.n}>
               <PickCellStyle
                 // (Made picks: solid outline, their colour only behind the card)
-                className={`h-full overflow-hidden text-left flex flex-col gap-1 ${card ? "!border-solid" : ""}`}
+                className={`h-full overflow-hidden text-left flex flex-col gap-1 ${card ? "border-solid!" : ""}`}
                 isCurrent={isCurrent}
                 isMine={item.playerId === selfId}
                 title={
@@ -83,7 +83,7 @@ export default function PickBar({
                 </div>
                 {card ? (
                   <div
-                    className={`flex-grow min-h-0 rounded px-1 py-0.5 ${getBgdColor(card.card)} ${textOnBgd(getBgdColor(card.card))}`}
+                    className={`grow min-h-0 rounded-sm px-1 py-0.5 ${getBgdColor(card.card)} ${textOnBgd(getBgdColor(card.card))}`}
                   >
                     <span className="line-clamp-2">
                       {card.card.faceName || card.card.name}

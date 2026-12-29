@@ -46,10 +46,10 @@ export const LowerContainer = ({
   children?: ReactNode;
 }) => (
   <div className="flex w-full items-center py-2">
-    <div className="flex gap-2 w-full flex-grow justify-evenly items-center">
+    <div className="flex gap-2 w-full grow justify-evenly items-center">
       {children}
     </div>
-    {end && <div className="ml-4 flex-shrink">{end}</div>}
+    {end && <div className="ml-4 shrink">{end}</div>}
   </div>
 );
 
@@ -117,8 +117,8 @@ export const DropdownMenuStyle = (props: DropdownProps) => (
       {...props}
       label="☰"
       className=""
-      labelClass="btn-md w-12 md:w-16 text-4xl md:text-5xl pb-1 pb-12 md:pb-14
-      text-[color-mix(in_oklab,oklch(var(--p)),black_10%)] hover:text-primary"
+      labelClass="btn-md w-12 md:w-16 flex-wrap text-4xl md:text-5xl pb-1 pb-12 md:pb-14
+      text-[color-mix(in_oklab,var(--color-primary),black_10%)] hover:text-primary"
     />
   </div>
 );

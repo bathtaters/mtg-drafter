@@ -30,9 +30,7 @@ const LandCounter = ({
   count: number;
 }) =>
   !count ? null : (
-    <LandCounterStyle
-      className={`${colorClass[color]} ${hoverClass[color]} border-solid border-1`}
-    >
+    <LandCounterStyle className={`${colorClass[color]} ${hoverClass[color]}`}>
       <span className={colorPip[color]} />
       <span>{count}</span>
     </LandCounterStyle>

@@ -8,7 +8,7 @@ export const TrackStyle = ({
   className?: string;
   children: ReactNode;
 }) => (
-  <div className={`relative overflow-hidden flex-grow min-w-0 h-20 ${className}`}>
+  <div className={`relative overflow-hidden grow min-w-0 h-20 ${className}`}>
     {children}
   </div>
 );
@@ -39,7 +39,7 @@ export const TrackInner = ({
 export const RoundMarkerStyle = ({ round }: { round: number }) => (
   <div
     style={{ width: `${ROUND_REM}rem` }}
-    className="shrink-0 rounded bg-base-300 flex flex-col items-center justify-center text-[10px] leading-[1.1] uppercase opacity-80"
+    className="shrink-0 rounded-sm bg-base-300 flex flex-col items-center justify-center text-[10px] leading-[1.1] uppercase opacity-80"
   >
     {[..."Round"].map((letter, idx) => (
       <span key={idx}>{letter}</span>

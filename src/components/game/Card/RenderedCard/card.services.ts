@@ -41,7 +41,7 @@ const specials: Record<string, string> = {
 
 const braceRegex = /\{(.{1,3})\}/g;
 const symbolTag = (symbol: string, shadow?: boolean) =>
-  `<span class="ms ms-cost text-[0.8em]${shadow ? ` ms-shadow my-auto mx-[0.07em]` : ""} ms-${symbol}"></span>`;
+  `<span class="ms ms-cost text-[0.8em] ${shadow ? `ms-shadow my-auto mx-[0.07em]` : ""} ms-${symbol}"></span>`;
 
 export const symbolFix = (text: string | null, shadow?: boolean) =>
   !text

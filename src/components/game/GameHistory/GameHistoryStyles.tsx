@@ -33,7 +33,7 @@ export const GameButton = ({
     >
       <div className="text-xl">{game}</div>
       <div className="text-base font-light italic">{player}</div>
-      <PackIcon className="h-10 fill-[color-mix(in_oklab,oklch(var(--s)),black_10%)] stroke-secondary-content absolute left-2" />
+      <PackIcon className="h-10 fill-[color-mix(in_oklab,var(--color-secondary),black_10%)] stroke-secondary-content absolute left-2" />
       {isHost && (
         <HostIcon className="text-secondary-content ms-2x absolute right-2" />
       )}

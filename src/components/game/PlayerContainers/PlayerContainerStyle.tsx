@@ -14,7 +14,7 @@ const themes = {
     /* Other */ "text-primary",
   ],
   opp: [
-    /* Outer */ "bg-[color-mix(in_oklab,oklch(var(--a)),oklch(var(--b1))_85%)]",
+    /* Outer */ "bg-[color-mix(in_oklab,var(--color-accent),var(--color-base-100)_85%)]",
     /* Inner */ "",
     /* Title */ "",
     /* Other */ "",
@@ -36,7 +36,7 @@ export default function PlayerContainerStyle({
 }: PlayerContainerStyleProps) {
   return (
     <div
-      className={`stats shadow-sm shadow-black overflow-visible ${isMini ? "h-10 md:h-12 rounded-lg" : "min-h-24"} ${color ? themes[color][0] : ""} ${isActive ? "outline outline-2 -outline-offset-2 outline-secondary" : ""} ${className}`}
+      className={`stats shadow-xs shadow-black overflow-visible ${isMini ? "h-10 md:h-12 rounded-lg" : "min-h-24"} ${color ? themes[color][0] : "bg-base-100"} ${isActive ? "outline-solid outline-2 -outline-offset-2 outline-secondary" : ""} ${className}`}
     >
       <div
         className={`stat ${isMini ? "p-0 gap-0" : "rounded-2xl"} ${color ? themes[color][1] : ""} ${isActive ? "bg-secondary/15" : ""}`}
@@ -76,8 +76,8 @@ export default function PlayerContainerStyle({
           <span
             className={
               isMini
-                ? "text-xs md:text-base ml-1 mr-2 flex-grow truncate"
-                : "text-lg md:text-2xl flex-grow min-w-0 -ml-2 mb-1"
+                ? "text-xs md:text-base ml-1 mr-2 grow truncate"
+                : "text-lg md:text-2xl grow min-w-0 -ml-2 mb-1"
             }
           >
             {title}

@@ -27,8 +27,8 @@ export const RangeContainer = ({
     data-tip={tooltip}
   >
     {caption && (
-      <label className="label">
-        <span className={`label-text ${captionClass}`}>{caption}</span>
+      <label className="flex justify-between items-center py-2 px-1 select-none">
+        <span className={`text-sm ${captionClass}`}>{caption}</span>
         <RangeValueBox value={value} className={boxClass} />
       </label>
     )}
@@ -44,7 +44,7 @@ export const RangeValueBox = ({
   className?: string;
 }) => (
   <div
-    className={`label-text-alt text-sm ${className} py-1 border border-base-content bg-base-300 rounded-lg`}
+    className={`text-sm ${className} py-1 border border-base-content bg-base-300 rounded-lg`}
   >
     <div className="w-full text-center">{value || "-"}</div>
   </div>
@@ -52,7 +52,7 @@ export const RangeValueBox = ({
 
 export const RangeInputElem = (props: HTMLProps<HTMLInputElement>) => (
   <input
-    className="range range-sm md:range-md range-secondary disabled:cursor-not-allowed disabled:opacity-70"
+    className="range w-full range-sm md:range-md range-secondary disabled:cursor-not-allowed disabled:opacity-70"
     {...props}
     type="range"
   />
@@ -75,7 +75,7 @@ export function RangeStepMarkers({
           <span key={idx}>{MARKER_CHAR}</span>
         ))}
       <span className="w-1 overflow-visible">
-        {last === first ? null : (last ?? MARKER_CHAR)}
+        {last != null && last === first ? null : (last ?? MARKER_CHAR)}
       </span>
     </div>
   );

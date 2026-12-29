@@ -12,7 +12,7 @@ export const FormWrapper = ({
 }) => (
   <div className="flex flex-col h-full justify-center items-center w-full max-w-3xl m-auto">
     <form
-      className="bg-base-300 p-6 form-control gap-6 w-full"
+      className="bg-base-300 p-6 flex flex-col gap-6 w-full"
       onSubmit={onSubmit}
     >
       {children}
@@ -26,7 +26,7 @@ export const TypeTabs = (
   <Tabs
     {...props}
     tabs={draftTypes}
-    className="tabs-boxed tabs-lg bg-opacity-0 justify-center gap-2"
+    className="tabs-box tabs-lg bg-transparent justify-center gap-2"
     tabClass="tab-secondary"
   />
 );
@@ -58,7 +58,7 @@ export const FormTitle = ({
     <input
       {...props}
       type="text"
-      className="input input-secondary input-bordered input-lg w-full max-w-lg text-3xl font-semibold text-center"
+      className="input input-secondary input-lg w-full max-w-lg text-3xl font-semibold text-center"
       value={setValue ? value : undefined}
       defaultValue={setValue ? undefined : value}
       onChange={setValue ? (ev) => setValue(ev.target.value) : undefined}
@@ -71,7 +71,7 @@ export const ErrorText = ({ children }: { children?: ReactNode }) =>
   children ? (
     <div className="alert alert-error shadow-lg">
       <div>
-        <ErrorIcon className="stroke-current flex-shrink-0 h-6 w-6" />
+        <ErrorIcon className="stroke-current shrink-0 h-6 w-6" />
         <span>{children}</span>
       </div>
     </div>

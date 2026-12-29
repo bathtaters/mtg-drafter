@@ -39,8 +39,8 @@ export const CardWrapper = ({
 }: WrapperProps) => (
   <span
     onClick={onClick}
-    className={`flex justify-center items-center relative group hover:z-[31] rounded-card${
-      typeof reversed === "boolean" ? " flip-container" : ""
+    className={`flex justify-center items-center relative group hover:z-31 rounded-card ${
+      typeof reversed === "boolean" ? "flip-container" : ""
     } ${className}`}
   >
     <div
@@ -62,7 +62,7 @@ export const CardWrapper = ({
       {isFoil && (
         <div
           className="animate-foil bg-foil rounded-card opacity-100 mix-blend-screen
-          absolute top-0 left-0 bottom-0 right-0 z-[35] bg-[length:200%_200%]
+          absolute top-0 left-0 bottom-0 right-0 z-35 bg-size-[200%_200%]
           transition-all duration-300 motion-reduce:duration-700"
         />
       )}

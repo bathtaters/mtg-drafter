@@ -27,7 +27,7 @@ export const classDefault = Object.freeze({
   additional: {
     enabled: [] as string[],
     disabled: [] as string[],
-    drag: ["cursor-move", "hover:bg-neutral-content", "hover:bg-opacity-20"],
+    drag: ["cursor-move", "hover:bg-neutral-content/20"],
     drop: [] as string[],
     illegal: [] as string[],
   },

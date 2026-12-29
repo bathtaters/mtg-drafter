@@ -1,7 +1,7 @@
 import type { HTMLProps } from "react";
 
 export const StaticWrapper = (props: HTMLProps<HTMLDivElement>) => (
-  <div className="h-8 px-2 py-0.5 truncate" {...props} />
+  <div className="h-8 px-2 py-0.5 content-center truncate" {...props} />
 );
 
 export const EditWrapper = (props: HTMLProps<HTMLDivElement>) => (

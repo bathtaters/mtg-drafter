@@ -21,7 +21,7 @@ export const FieldWrapper = ({
   label: string;
   children: ReactNode;
 }) => (
-  <fieldset className="form-control w-full border border-secondary rounded-lg relative pb-4">
+  <fieldset className="flex flex-col w-full border border-secondary rounded-lg relative pb-4">
     <legend className="px-2">
       <h3>{label}</h3>
     </legend>
@@ -88,7 +88,7 @@ export const HelpButton = ({ tip }: { tip: string }) => (
     data-tip={tip}
     className="absolute bottom-2 right-2 
     btn btn-circle btn-sm btn-secondary p-0 text-lg
-    border-none bg-opacity-60 hover:bg-opacity-60
+    border-none bg-secondary/60 hover:bg-secondary/60
     tooltip tooltip-left flex whitespace-pre-line"
   >
     ?
@@ -105,14 +105,20 @@ export const BasicsLabel = () => (
 );
 
 export const PacksWrapper = ({ children }: { children: ReactNode }) => (
-  <div className="min-h-[18rem] flex flex-col gap-2 items-center px-4 py-2">
+  <div className="min-h-72 flex flex-col gap-2 items-center px-4 py-2">
     {children}
   </div>
 );
 
 export const PackSelector = <ID extends string | number>(
-  props: Parameters<typeof Selector<ID>>["0"]
-) => <Selector {...props} className="select-secondary max-w-[19rem] w-full" />;
+  props: Parameters<typeof Selector<ID>>["0"],
+) => (
+  <Selector
+    {...props}
+    wrapperClass="w-full max-w-76"
+    className="select-secondary w-full"
+  />
+);
 
 export const PackButtonWrapper = ({ children }: { children: ReactNode }) => (
   <div className="join place-self-stretch">{children}</div>
@@ -128,7 +134,7 @@ export const PackButton = ({
   <button
     type="button"
     onClick={onClick}
-    className="btn btn-secondary btn-outline join-item text-lg flex-grow"
+    className="btn btn-secondary btn-outline join-item text-lg grow"
   >
     {children}
   </button>

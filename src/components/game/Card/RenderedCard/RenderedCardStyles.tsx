@@ -25,15 +25,15 @@ type LayoutProps = {
 export const splitLayouts: { [layout in Layout]?: LayoutData } = {
   split: [
     " left-[15%] -rotate-90 " + splitRatios.join(" "),
-    " -bottom-[9%]",
-    " -top-[9%]",
+    " bottom-[-9%]",
+    " top-[-9%]",
     false,
     false,
   ],
   aftermath: [
     "",
     " top-[1%] w-full h-1/2",
-    " -bottom-[9%] left-[15%] rotate-90 " + splitRatios.join(" "),
+    " bottom-[-9%] left-[15%] rotate-90 " + splitRatios.join(" "),
     true,
     false,
   ],
@@ -59,8 +59,8 @@ export const Border = ({
   hide?: boolean;
 }) => (
   <div
-    className={`absolute top-0${hide ? "" : " bg-black"} text-black rounded-card w-full h-full${
-      flipSide === 2 ? " flip-back" : flipSide === 1 ? " flip-front" : ""
+    className={`absolute top-0 ${hide ? "" : "bg-black"} text-black rounded-card w-full h-full ${
+      flipSide === 2 ? "flip-back" : flipSide === 1 ? "flip-front" : ""
     }`}
   >
     {children}
@@ -133,14 +133,14 @@ export const Footer: Style = ({ children }) => (
 // HEADER STYLES \\
 
 export const Name: Style = ({ children }) => (
-  <span className="text-[0.9em] font-bold self-start mt-[0.2em] z-[1] text-left leading-[0.9em]">
+  <span className="text-[0.9em] font-bold self-start mt-[0.2em] z-1 text-left leading-[0.9em]">
     {children}
   </span>
 );
 
 export const Mana: Style = ({ html = "" }) => (
   <span
-    className="text-[0.78em] whitespace-nowrap z-[1] text-left leading-[0.9em]"
+    className="text-[0.78em] whitespace-nowrap z-1 text-left leading-[0.9em]"
     dangerouslySetInnerHTML={{ __html: html }}
   />
 );
@@ -154,14 +154,14 @@ export const Subtitle: Style = ({ children }) => (
 // TYPE STYLES \\
 
 export const Type: Style = ({ children }) => (
-  <span className="text-[0.7em] font-bold text-shadow-card shadow-black/25 z-[1] text-left leading-[0.9em]">
+  <span className="text-[0.7em] font-bold text-shadow-card z-1 text-left leading-[0.9em]">
     {children}
   </span>
 );
 
 export const Rarity: Style = ({ className = "", children }) => (
   <span
-    className={`text-[0.6em] text-shadow-icon shadow-black/45 opacity-[0.85] z-[1] text-left leading-[0.9em] ${className}`}
+    className={`text-[0.6em] text-shadow-icon opacity-[0.85] z-1 text-left leading-[0.9em] ${className}`}
   >
     {children}
   </span>
@@ -171,7 +171,7 @@ export const Rarity: Style = ({ className = "", children }) => (
 
 export const TextBox: Style = ({ children }) => (
   <div className="col-span-2 flex overflow-y-visible overflow-x-auto m-[1%] py-[1%] px-[2%] text-[0.75em] text-left bg-white/95 shadow-inset pointer-events-auto">
-    <div className="z-[1] text-left leading-[0.9em] my-auto mx-0">
+    <div className="z-1 text-left leading-[0.9em] my-auto mx-0">
       {children}
     </div>
   </div>
@@ -179,7 +179,7 @@ export const TextBox: Style = ({ children }) => (
 
 export const TextLine: Style = ({ html = "" }) => (
   <p
-    className="text-shadow-card shadow-black/25 mt-0 mb-[0.4em] leading-[1.15em]"
+    className="text-shadow-card mt-0 mb-[0.4em] leading-[1.15em]"
     dangerouslySetInnerHTML={{ __html: html }}
   />
 );

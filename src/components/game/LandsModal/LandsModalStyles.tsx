@@ -19,7 +19,7 @@ export function ColorInputWrapper({
   return (
     <div className="join join-vertical">
       <label
-        className={`join-item text-center ms-3x py-1.5 h-12 ${colorPip[label]} ${colorClass[label]}`}
+        className={`join-item border-0 text-center ms-3x py-1.5 h-12 ${colorPip[label]} ${colorClass[label]}`}
         aria-label={label.toUpperCase()}
       />
       {children}
@@ -53,7 +53,7 @@ export const ColorInput = ({
   setValue: (value: number) => void;
 }) => (
   <NumberInput
-    className={`input join-item border-t border-t-base-300/30 ${colorClass[label]} text-sm md:text-xl h-12 hide-arrows md:show-arrows`}
+    className={`input join-item border-0 border-t border-t-base-300/30 shadow-none ${colorClass[label]} text-sm md:text-xl h-12 hide-arrows md:show-arrows`}
     value={value}
     min="0"
     onChange={(ev) => setValue(+ev.currentTarget.value)}
@@ -68,7 +68,7 @@ export const AutoLandsInput = ({
     <span className=" text-primary px-0 mr-2 justify-self-end">{label}</span>
     <NumberInput
       {...props}
-      className="input bg-[color-mix(in_oklab,oklch(var(--b1)),white_10%)]
+      className="input bg-[color-mix(in_oklab,var(--color-base-100),white_10%)]
       w-full h-full py-1 px-2 text-sm md:text-base hide-arrows md:show-arrows"
     />
   </>
@@ -83,7 +83,7 @@ export const AutoLandsWrapper = ({
 }) => (
   <div className="join mr-auto">
     {button}
-    <details className="dropdown join-item">
+    <details className="dropdown join-item border-0">
       <summary className="btn btn-primary rounded-l-none text-2xl py-1 px-2">
         ▸
       </summary>

@@ -60,7 +60,7 @@ export default function CopyLink({
       >
         {children || (
           <LinkIcon
-            className={`${iconClass} h-auto fill-primary hover:fill-[color-mix(in_oklab,oklch(var(--p)),black_10%)] inline-block`}
+            className={`${iconClass} h-auto fill-primary hover:fill-[color-mix(in_oklab,var(--color-primary),black_10%)] inline-block`}
           />
         )}
       </a>

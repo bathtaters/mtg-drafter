@@ -10,7 +10,7 @@ import { RoundButton } from "../GameBody/GameBodyStyles";
 // Wrappers
 
 export const FormContainer = ({ children }: { children?: ReactNode }) => (
-  <div className="w-full max-w-md py-8 min-h-80 form-control gap-4">
+  <div className="w-full max-w-md py-8 min-h-80 flex flex-col gap-4">
     {children}
   </div>
 );

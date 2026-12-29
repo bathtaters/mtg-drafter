@@ -69,7 +69,7 @@ export const RowButton = ({
     aria-label={title}
     disabled={disabled}
     onClick={onClick}
-    className="btn btn-ghost btn-xs join-item px-1 sm:px-2"
+    className="btn btn-ghost btn-xs sm:btn-sm btn-square join-item text-sm"
   >
     {label}
   </button>

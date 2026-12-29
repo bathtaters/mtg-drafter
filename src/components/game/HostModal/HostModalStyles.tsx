@@ -24,7 +24,7 @@ import { timerText } from "assets/strings";
 // Base
 
 export const FieldWrapper = ({ children }: { children?: ReactNode }) => (
-  <div className="form-control w-full mb-4">{children}</div>
+  <div className="flex flex-col w-full mb-4">{children}</div>
 );
 
 export const NameWrapper = ({
@@ -40,10 +40,10 @@ export const NameWrapper = ({
 }) => (
   <div
     data-tip={tooltip}
-    className={`flex-grow min-w-0 h-full border border-base-content/70${
-      tooltip ? " tooltip" : ""
-    }${
-      formatLight ? " italic font-extralight text-sm text-opacity-80" : ""
+    className={`grow min-w-0 h-full border border-base-content/70 ${
+      tooltip ? "tooltip" : ""
+    } ${
+      formatLight ? "italic font-extralight text-sm text-base-content/80" : ""
     } ${className}`}
   >
     {children}
@@ -72,7 +72,7 @@ export const Collapser = ({
       onClick={toggle}
       readOnly
     />
-    <label className="collapse-title p-3 pl-4 min-h-0 text-lg justify-start gap-1 after:!top-3">
+    <label className="collapse-title p-3 pl-4 min-h-0 text-lg justify-start gap-1 after:top-3!">
       {label || ""}
     </label>
     <div className="collapse-content">
@@ -94,7 +94,7 @@ export const TitlePauseContainer = ({ children }: { children?: ReactNode }) => (
 );
 
 export const TitleEditor = (props: TextEditProps) => (
-  <div className="font-serif text-xl bg-base-300 border border-secondary rounded-lg flex-grow">
+  <div className="font-serif text-xl bg-base-300 border border-secondary rounded-lg grow">
     <TextEditor
       {...props}
       className="input-secondary join-item bg-base-300 text-xl"
@@ -117,7 +117,7 @@ export const HostTimerInput = (
   <RangeInput
     keys={timerText}
     caption={
-      <span className="label-text">
+      <span className="text-sm">
         <TimerLabel />
       </span>
     }
@@ -189,8 +189,7 @@ export const PlayerButton = ({
               : /* Default */ "btn-secondary tooltip-secondary"
     }${active ? " btn-active" : ""}${
       tooltip ? " tooltip tooltip-top" : ""
-      // 'relative' class required (for some reason) to keep border when button is disabled.
-    } relatie text-xl disabled:text-opacity-70`}
+    } disabled:bg-transparent disabled:border-(--btn-color) disabled:text-base-content/50 text-xl`}
   >
     {buttonIcon[icon]}
   </button>

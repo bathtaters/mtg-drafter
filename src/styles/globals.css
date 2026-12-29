@@ -1,24 +1,227 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "mana-font/css/mana.min.css" layer(components);
+
+@theme {
+  --font-serif:
+    var(--font-garamond), ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* MtG Colors */
+  --color-ms: #111;
+  --color-msw: #f0f2c0;
+  --color-msw-focus: #c0c290;
+  --color-msu: #b5cde3;
+  --color-msu-focus: #859db3;
+  --color-msb: #aca29a;
+  --color-msb-focus: #7c726a;
+  --color-msr: #db8664;
+  --color-msr-focus: #ab5634;
+  --color-msg: #93b483;
+  --color-msg-focus: #638453;
+
+  --color-mythic: #a52a2a;
+  --color-rare: #ffd700;
+  --color-uncommon: #d3d3d3;
+  --color-common: #000;
+
+  --color-bgw: #e2ddc6;
+  --color-bgu: #26a0cd;
+  --color-bgb: #354541;
+  --color-bgr: #d66049;
+  --color-bgg: #3d7753;
+  --color-bgc: #afada2;
+  --color-bgmulti: #c3b070;
+  --color-bgland: #b19277;
+
+  --text-shadow-card: 0.03em 0.03em 0.05em rgb(0 0 0 / 0.25);
+  --text-shadow-icon: 0.03em 0.03em 0.01em rgb(0 0 0 / 0.45);
+
+  /* Pause pulse + Foil animation */
+  --animate-pulse-pause: pulse70 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-foil: moveBg 8s both infinite;
+  @keyframes pulse70 {
+    0% {
+      opacity: 0.6;
+    }
+    50% {
+      opacity: 0.2;
+    }
+    100% {
+      opacity: 0.6;
+    }
+  }
+  @keyframes moveBg {
+    0% {
+      background-position: 0% 50%;
+      opacity: 1;
+    }
+    50% {
+      background-position: 100% 50%;
+      opacity: 0.8;
+    }
+    100% {
+      background-position: 0% 50%;
+      opacity: 1;
+    }
+  }
+
+  /* Copied from @wittyshizard MTGJSON Discord */
+  --background-image-foil: linear-gradient(
+    135deg,
+    rgba(154, 18, 179, 0.3),
+    rgba(44, 130, 201, 0.3),
+    rgba(42, 187, 155, 0.3),
+    rgba(233, 212, 96, 0.3),
+    rgba(240, 52, 52, 0.3),
+    rgba(154, 18, 179, 0.3),
+    rgba(44, 130, 201, 0.3),
+    rgba(42, 187, 155, 0.3),
+    rgba(233, 212, 96, 0.3),
+    rgba(240, 52, 52, 0.3),
+    rgba(154, 18, 179, 0.3)
+  );
+
+  /* Rendered Card Custom Styles */
+  --radius-card: 5%;
+  --grid-template-rows-card: 10% 25% 9% 50% 6%;
+  --grid-template-rows-split: 17% 10% 14% 50% 9%;
+  --grid-template-columns-card: 77% 23%;
+  --grid-template-columns-rotate: 89% 11%;
+  --shadow-top: 0 0 0.15em 0 rgba(0, 0, 0, 0.388);
+  --shadow-inset: inset 0.2em 0.2em 1em -0.2em rgba(0, 0, 0, 0.388);
+}
+
+/* Card size vars are set per-element, so inline them */
+@theme inline {
+  --width-card: var(--card-w);
+  --height-card: var(--card-h);
+  --text-card: var(--card-sz);
+}
+
+@plugin "daisyui" {
+  themes:
+    winter --default,
+    night --prefersdark;
+}
+/* Opponent color (Red), content colors match daisyUI v4's generated values */
+@plugin "daisyui/theme" {
+  name: "winter";
+  default: true;
+  --color-accent: #db7070;
+  --color-accent-content: oklch(13.3762% 0.026842 21.303);
+  /* Darker than winter's default to stand out on white */
+  --color-warning: oklch(62% 0.135 68);
+}
+@plugin "daisyui/theme" {
+  name: "night";
+  prefersdark: true;
+  --color-accent: #7a0808;
+  --color-accent-content: oklch(87.3715% 0.028922 28.28);
+}
+
+/* Safelist: included from lib/colors.ts */
+@source inline("{hover:,}{text,bg,border}-{slate,blue,yellow,emerald,red,fuchsia,orange,cyan,lime,violet,pink,sky,amber,green,rose,purple,teal,indigo}-{200,400,500,700}");
+
+/* Center mana symbols in their circles (skips split symbols) */
+@layer components {
+  .ms-cost:not(
+      .ms-wu,
+      .ms-wb,
+      .ms-ub,
+      .ms-ur,
+      .ms-br,
+      .ms-bg,
+      .ms-rw,
+      .ms-rg,
+      .ms-gw,
+      .ms-gu,
+      .ms-2w,
+      .ms-2u,
+      .ms-2b,
+      .ms-2r,
+      .ms-2g,
+      .ms-cw,
+      .ms-cu,
+      .ms-cb,
+      .ms-cr,
+      .ms-cg,
+      .ms-wup,
+      .ms-wbp,
+      .ms-ubp,
+      .ms-urp,
+      .ms-brp,
+      .ms-bgp,
+      .ms-rwp,
+      .ms-rgp,
+      .ms-gwp,
+      .ms-gup,
+      .ms-tap-alt
+    )::before {
+    display: inline-block;
+    transform: translateY(-0.06em);
+  }
+  /* Numbers fill the circle, so shrink them */
+  .ms-cost:is(
+      .ms-0,
+      .ms-1,
+      .ms-2,
+      .ms-3,
+      .ms-4,
+      .ms-5,
+      .ms-6,
+      .ms-7,
+      .ms-8,
+      .ms-9,
+      .ms-10,
+      .ms-11,
+      .ms-12,
+      .ms-13,
+      .ms-14,
+      .ms-15,
+      .ms-16,
+      .ms-17,
+      .ms-18,
+      .ms-19,
+      .ms-20,
+      .ms-100,
+      .ms-1000000,
+      .ms-x,
+      .ms-y,
+      .ms-z,
+      .ms-infinity
+    )::before {
+    transform: translateY(-0.06em) scale(0.8);
+  }
+}
+
+/* Tailwind v3 default border color */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility text-scale-xl {
+  @apply text-lg   sm:text-xl   print:text-lg;
+}
+@utility text-scale-lg {
+  @apply text-base sm:text-lg   print:text-base;
+}
+@utility text-scale-md {
+  @apply text-sm   sm:text-base print:text-sm;
+}
+@utility text-scale-sm {
+  @apply text-xs   sm:text-sm   print:text-xs;
+}
 
 @layer base {
-  .text-scale-xl {
-    @apply text-lg   sm:text-xl   print:text-lg;
-  }
-  .text-scale-lg {
-    @apply text-base sm:text-lg   print:text-base;
-  }
-  .text-scale-md {
-    @apply text-sm   sm:text-base print:text-sm;
-  }
-  .text-scale-sm {
-    @apply text-xs   sm:text-sm   print:text-xs;
-  }
-  .text-scale-xs {
-    @apply text-2xs  sm:text-xs   print:text-2xs;
-  }
-
   html,
   body,
   #__next {
@@ -52,16 +255,19 @@
   }
 }
 
-@layer components {
+@layer utilities {
   /* Fix number spin buttons in Chrome */
   input[type="number"]::-webkit-inner-spin-button,
   input[type="number"]::-webkit-outer-spin-button {
     @apply p-1;
+    /* shrink daisyUI v5 margins */
+    margin-block: 0;
+    height: 1.75em;
   }
 
   /* Fix focus styling on ghost buttons (Modal X button) */
   .btn.btn-ghost:focus-visible {
-    @apply outline-none bg-gray-500/40;
+    @apply outline-hidden bg-gray-500/40;
   }
 
   /* Fix combining tooltip w/ btn */
@@ -75,50 +281,43 @@
   }
 
   /* Add Tab variants to daisyUI */
-  .tabs-boxed .tab,
-  .tabs-boxed .tab.tab-primary {
-    --tab-color: oklch(var(--p) / var(--tw-text-opacity));
-    --tab-bg: oklch(var(--pc) / var(--tw-bg-opacity));
+  .tabs-box > .tab,
+  .tabs-box > .tab.tab-primary {
+    --tab-variant: var(--color-primary);
+    --tab-variant-content: var(--color-primary-content);
   }
-  .tabs-boxed .tab.tab-secondary {
-    --tab-color: oklch(var(--s) / var(--tw-text-opacity));
-    --tab-bg: oklch(var(--sc) / var(--tw-bg-opacity));
+  .tabs-box > .tab.tab-secondary {
+    --tab-variant: var(--color-secondary);
+    --tab-variant-content: var(--color-secondary-content);
   }
-  .tabs-boxed .tab.tab-accent {
-    --tab-color: oklch(var(--a) / var(--tw-text-opacity));
-    --tab-bg: oklch(var(--ac) / var(--tw-bg-opacity));
+  .tabs-box > .tab.tab-accent {
+    --tab-variant: var(--color-accent);
+    --tab-variant-content: var(--color-accent-content);
   }
-  .tabs-boxed
-    .tab:is(.tab-active, [aria-selected="true"]):not(.tab-disabled):not(
-      [disabled]
-    ),
-  .tabs-boxed .tab:is(input:checked) {
-    background-color: var(--tab-color);
-    color: var(--tab-bg);
+  .tabs-box > .tab:not(.tab-disabled, [disabled]) {
+    color: var(--tab-variant);
   }
-
-  /* Hide browser buttons in number input boxes */
-  .hide-arrows {
-    appearance: textfield;
-  }
-  .hide-arrows::-webkit-inner-spin-button,
-  .hide-arrows::-webkit-outer-spin-button {
-    @apply m-0 appearance-none;
-  }
-  .show-arrows {
-    appearance: initial;
-  }
-  .show-arrows::-webkit-inner-spin-button,
-  .show-arrows::-webkit-outer-spin-button {
-    @apply m-auto appearance-auto;
+  .tabs-box
+    > .tab:is(
+      .tab-active,
+      [aria-selected="true"],
+      input:checked,
+      label:has(:checked)
+    ):not(.tab-disabled, [disabled]) {
+    --tab-bg: var(--tab-variant);
+    color: var(--tab-variant-content);
   }
 
   /* Add player-drawer-offset to allow drawer button to popout */
+  .drawer-side:has(> .player-drawer-offset) {
+    visibility: visible;
+    opacity: 100%;
+  }
   .drawer-end
     > .drawer-toggle
     ~ .drawer-side
     > .player-drawer-offset:not(.drawer-overlay) {
-    @apply translate-x-[calc(100%-2rem)] md:translate-x-[calc(100%-3rem)];
+    @apply translate-x-[calc(100%-2rem)] md:translate-x-[calc(100%-2.5rem)];
   }
 
   .drawer-end
@@ -126,6 +325,22 @@
     ~ .drawer-side
     > .player-drawer-offset:not(.drawer-overlay) {
     @apply translate-x-0;
+  }
+}
+
+/* Hide browser buttons in number input boxes */
+@utility hide-arrows {
+  appearance: textfield;
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    @apply m-0 appearance-none;
+  }
+}
+@utility show-arrows {
+  appearance: initial;
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    @apply m-auto appearance-auto;
   }
 }
 
@@ -146,31 +361,34 @@
     @apply rounded-full bg-base-content/60 hover:bg-base-content;
   }
   .scrollbar-primary::-webkit-scrollbar-thumb {
-    @apply bg-[color-mix(in_oklab,oklch(var(--p)),black_20%)] hover:bg-primary;
+    @apply bg-[color-mix(in_oklab,var(--color-primary),black_20%)] hover:bg-primary;
   }
   .scrollbar-secondary::-webkit-scrollbar-thumb {
-    @apply bg-[color-mix(in_oklab,oklch(var(--s)),black_20%)] hover:bg-secondary;
+    @apply bg-[color-mix(in_oklab,var(--color-secondary),black_20%)] hover:bg-secondary;
   }
   .scrollbar-accent::-webkit-scrollbar-thumb {
-    @apply bg-[color-mix(in_oklab,oklch(var(--a)),black_20%)] hover:bg-accent;
+    @apply bg-[color-mix(in_oklab,var(--color-accent),black_20%)] hover:bg-accent;
   }
   .scrollbar-primary {
-    scrollbar-color: color-mix(in oklab, oklch(var(--p)), black 20%) transparent;
+    scrollbar-color: color-mix(in oklab, var(--color-primary), black 20%)
+      transparent;
   }
   .scrollbar-secondary {
-    scrollbar-color: color-mix(in oklab, oklch(var(--s)), black 20%) transparent;
+    scrollbar-color: color-mix(in oklab, var(--color-secondary), black 20%)
+      transparent;
   }
   .scrollbar-accent {
-    scrollbar-color: color-mix(in oklab, oklch(var(--a)), black 20%) transparent;
+    scrollbar-color: color-mix(in oklab, var(--color-accent), black 20%)
+      transparent;
   }
   .scrollbar-primary:hover {
-    scrollbar-color: oklch(var(--p)) transparent;
+    scrollbar-color: var(--color-primary) transparent;
   }
   .scrollbar-secondary:hover {
-    scrollbar-color: oklch(var(--s)) transparent;
+    scrollbar-color: var(--color-secondary) transparent;
   }
   .scrollbar-accent:hover {
-    scrollbar-color: oklch(var(--a)) transparent;
+    scrollbar-color: var(--color-accent) transparent;
   }
 
   /* Add 3d card flip effect (w/ reduced & non-reduced motion options) */
@@ -181,11 +399,9 @@
   * {
     @apply [--mtgd-rotate-y:0deg];
   }
+  /* translate/rotate/scale utilities are separate properties in v4, applied before this */
   .flip-inner {
-    transform: translate(var(--tw-translate-x), var(--tw-translate-y))
-      rotate(var(--tw-rotate)) rotateY(var(--mtgd-rotate-y))
-      skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x))
-      scaleY(var(--tw-scale-y));
+    transform: rotateY(var(--mtgd-rotate-y));
   }
   .flip-container > .flip-inner {
     @apply relative transition-transform duration-500 [transform-style:preserve-3d];

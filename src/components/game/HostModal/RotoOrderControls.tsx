@@ -34,7 +34,7 @@ export default function RotoOrderControls({
         {players.map(({ id, name }, idx) => (
           <li key={id} className="flex items-center gap-2 text-sm">
             <span className="w-5 text-right opacity-60">{idx + 1}</span>
-            <span className="flex-grow truncate">
+            <span className="grow truncate">
               {seatName(name, idx)}
             </span>
             <RowButtons>

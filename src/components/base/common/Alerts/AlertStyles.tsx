@@ -44,7 +44,7 @@ export const errorButton = (
   return [
     <button
       type="button"
-      className={`btn shadow-sm shadow-black ${buttonClasses[theme]}`}
+      className={`btn shadow-xs shadow-black ${buttonClasses[theme]}`}
       onClick={label === "Refresh" ? Router.reload : close}
       key={label}
     >
@@ -75,7 +75,7 @@ export function ToastStyle({
   const Icon = alertIcons[theme];
   return (
     <div
-      className={`alert flex-row items-center justify-start min-w-[50%] w-auto pointer-events-auto cursor-pointer opacity-75 flex-shrink flex-grow-0 ${colorClasses[theme]}`}
+      className={`alert flex-row items-center justify-start min-w-[50%] w-auto pointer-events-auto cursor-pointer opacity-75 shrink grow-0 ${colorClasses[theme]}`}
       onClick={onClick}
     >
       <Icon />

@@ -42,7 +42,7 @@ export default function RotoViewer({ cardOptions, ...props }: Props) {
         roundCount={props.game.roundCount}
         state={roto.state}
         cardOptions={cardOptions}
-        className="hidden md:block mb-6 flex-shrink-0"
+        className="hidden md:block mb-6 shrink-0"
       />
       <TurnStripStyle
         className="md:hidden"

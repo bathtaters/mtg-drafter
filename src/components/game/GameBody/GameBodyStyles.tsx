@@ -71,7 +71,7 @@ export const GameBodyHeader = ({ children }: { children?: ReactNode }) => (
 );
 
 export const TabsWrapper = ({ children }: { children: ReactNode }) => (
-  <div className="tabs tabs-lg max-sm:tabs-md tabs-boxed justify-center gap-2 max-sm:gap-1 max-sm:px-12 mb-6 bg-transparent">
+  <div className="tabs tabs-lg max-sm:tabs-md tabs-box justify-center gap-2 max-sm:gap-1 max-sm:px-12 mb-6 bg-transparent">
     {children}
   </div>
 );
@@ -96,7 +96,7 @@ export const TabStyle = ({
       {camelToTitle(label)}
     </span>
     {badge && (
-      <span className="indicator-item indicator-center indicator-bottom -bottom-1 whitespace-nowrap badge badge-neutral badge-sm sm:badge-md shadow shadow-black">
+      <span className="indicator-item indicator-center indicator-bottom -bottom-1 whitespace-nowrap badge badge-neutral badge-sm sm:badge-md shadow-sm shadow-black">
         {badge}
       </span>
     )}
@@ -134,9 +134,9 @@ export const TimerStyle = ({
     >
       {!isOthers && (
         <ScreenOutline
-          className={`border-red-500 ${
-            isLow && !paused ? "border-opacity-80" : "border-opacity-0"
-          }`}
+          className={
+            isLow && !paused ? "border-red-500/80" : "border-red-500/0"
+          }
         />
       )}
 

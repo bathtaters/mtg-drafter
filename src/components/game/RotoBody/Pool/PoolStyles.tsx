@@ -23,7 +23,7 @@ export const PoolSearch = ({
       onChange={(ev) => onChange(ev.target.value)}
       placeholder="Search name, type or rules text"
       aria-label="Search the pool"
-      className="input input-bordered input-secondary input-sm flex-grow max-w-sm"
+      className="input input-secondary input-sm grow max-w-sm"
     />
     <SearchHelp />
   </>
@@ -239,7 +239,7 @@ export const PoolRowStyle = ({
       onFocus={() => onHover(true)}
       onBlur={() => onHover(false)}
       onClick={onClick}
-      className={`flex-grow min-w-0 flex items-center gap-2 px-2 py-1 rounded text-left ${background} ${
+      className={`grow min-w-0 flex items-center gap-2 px-2 py-1 rounded text-left ${background} ${
         isAutopick ? "ring-2 ring-inset ring-error" : ""
       } ${cursor}`}
     >

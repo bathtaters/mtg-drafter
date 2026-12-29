@@ -61,15 +61,10 @@ export default function getColorClass(
 
 /*
 
-Include in tailwind.config.ts:
-  safelist: [
-    { // Included from lib/colors.ts 
-      pattern: /(text|bg|border)-(slate|blue|yellow|emerald|red|fuchsia|orange|cyan|lime|violet|pink|sky|amber|green|rose|purple|teal|indigo)-(700|500|200|400)/,
-      variants: ['hover'],
-    },
-  ],
-  
-Re-generate pattern for module.exports:
-  console.log(`pattern: /(${['text','bg','border'].join('|')})-(${COLORS.join('|')})-(${VALUES.flatMap((v)=>v).join('|')})/,`)
+Include in globals.css:
+  @source inline("{hover:,}{text,bg,border}-{slate,blue,...}-{200,400,500,700}");
+
+Re-generate source:
+  console.log(`@source inline("{hover:,}{text,bg,border}-{${COLORS.join(',')}}-{${VALUES.flat().sort().join(',')}}");`)
 
 */

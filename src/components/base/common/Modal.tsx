@@ -28,7 +28,7 @@ export default function ModalWrapper({
   onClick,
   defaultClass = "p-4 md:p-6",
   wrapperClass = "modal-bottom md:modal-middle",
-  bodyClass = "m-0 md:m-2 flex-grow",
+  bodyClass = "m-0 md:m-2 grow",
 }: Props) {
   return (
     <dialog
@@ -84,9 +84,9 @@ export const LargeModal = ({
     isOpen={isOpen}
     setOpen={setOpen}
     title={title}
-    wrapperClass="z-[1000]"
-    bodyClass="min-h-0 m-0 md:m-2 flex-grow"
-    className="h-full md:!max-w-screen-2xl flex flex-col"
+    wrapperClass="z-1000"
+    bodyClass="min-h-0 m-0 md:m-2 grow"
+    className="h-full md:max-w-(--breakpoint-2xl)! flex flex-col"
     buttons={
       <ModalButton onClick={() => setOpen((s) => !s)}>Return</ModalButton>
     }

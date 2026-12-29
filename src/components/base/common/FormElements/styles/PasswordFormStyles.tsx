@@ -5,7 +5,7 @@ export const FormWrapper = ({
   ...props
 }: HTMLProps<HTMLFormElement> & { full?: boolean }) => (
   <form
-    className={`w-full h-full flex flex-col ${full ? "items-center p-2" : ""} form-control`}
+    className={`w-full h-full flex flex-col ${full ? "items-center p-2" : ""}`}
     {...props}
   />
 );
@@ -15,7 +15,7 @@ export const LabelStyle = ({
   ...props
 }: HTMLProps<HTMLLabelElement> & { full?: boolean }) => (
   <label
-    className={`label label-text ${full ? "justify-center text-lg" : ""}`}
+    className={`flex items-center py-2 px-1 select-none text-sm ${full ? "justify-center text-lg" : "justify-between"}`}
     {...props}
   />
 );
@@ -44,7 +44,7 @@ export const PasswordStyle = ({
 }: HTMLProps<HTMLInputElement>) => (
   <input
     type="password"
-    className={`join-item grow input input-secondary input-bordered ${className}`}
+    className={`join-item grow input input-secondary ${className}`}
     {...props}
   />
 );

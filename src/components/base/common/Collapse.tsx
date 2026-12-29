@@ -64,12 +64,12 @@ export function HorizontalCollapse({
   return (
     <div className="flex justify-end items-top">
       <span
-        className={`flex-grow transition-transform origin-top-right ${className} ${open ? "mb-4" : "scale-x-0"}`}
+        className={`grow transition-transform origin-top-right ${className} ${open ? "mb-4" : "scale-x-0"}`}
       >
         {children}
       </span>
       <a
-        className={`btn flex-shrink flex-grow-0 ${buttonClass}`}
+        className={`btn shrink grow-0 ${buttonClass}`}
         onClick={() => setOpen((o) => !o)}
       >
         {button}

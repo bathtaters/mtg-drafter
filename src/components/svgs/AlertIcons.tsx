@@ -1,6 +1,6 @@
 /* All icons copied from daisyUI sample code */
 
-export const InfoIcon = ({ className = "flex-shrink-0 w-6 h-6" }) => (
+export const InfoIcon = ({ className = "shrink-0 w-6 h-6" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
@@ -16,7 +16,7 @@ export const InfoIcon = ({ className = "flex-shrink-0 w-6 h-6" }) => (
   </svg>
 );
 
-export const SuccessIcon = ({ className = "flex-shrink-0 w-6 h-6" }) => (
+export const SuccessIcon = ({ className = "shrink-0 w-6 h-6" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
@@ -32,7 +32,7 @@ export const SuccessIcon = ({ className = "flex-shrink-0 w-6 h-6" }) => (
   </svg>
 );
 
-export const WarningIcon = ({ className = "flex-shrink-0 w-6 h-6" }) => (
+export const WarningIcon = ({ className = "shrink-0 w-6 h-6" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
@@ -48,7 +48,7 @@ export const WarningIcon = ({ className = "flex-shrink-0 w-6 h-6" }) => (
   </svg>
 );
 
-export const ErrorIcon = ({ className = "flex-shrink-0 w-6 h-6" }) => (
+export const ErrorIcon = ({ className = "shrink-0 w-6 h-6" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"

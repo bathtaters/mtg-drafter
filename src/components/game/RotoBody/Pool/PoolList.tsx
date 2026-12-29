@@ -44,7 +44,7 @@ export default function PoolList({
   return (
     <div className="flex gap-4 items-start text-left">
       <ul
-        className="flex-grow min-w-0 flex flex-col"
+        className="grow min-w-0 flex flex-col"
         onMouseLeave={() => onHover(undefined)}
       >
         {cards.map(({ id, card, playerId }) => {

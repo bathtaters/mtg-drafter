@@ -22,5 +22,5 @@ export const WatchBodyHeader = ({
   );
 
 export const WatchGameLogWrapper = ({ children }: { children: ReactNode }) => (
-  <div className="flex-grow">{children}</div>
+  <div className="grow">{children}</div>
 );

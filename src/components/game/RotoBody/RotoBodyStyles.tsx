@@ -44,7 +44,7 @@ export const TurnStripStyle = ({
   className?: string;
 }) => (
   <div
-    className={`w-full max-w-6xl m-auto mb-6 px-4 py-3 rounded-lg shadow-sm shadow-black text-left bg-base-300 text-base-content ${className}`}
+    className={`w-full max-w-6xl m-auto mb-6 px-4 py-3 rounded-lg shadow-xs shadow-black text-left bg-base-300 text-base-content ${className}`}
   >
     <div className="font-serif text-xl md:text-2xl">{title}</div>
     {detail && <div className="text-sm opacity-80">{detail}</div>}
@@ -111,7 +111,7 @@ export const PreviewButton = ({
     onClick={(ev) => onClick(ev.currentTarget)}
     onMouseEnter={(ev) => onHover(true, ev.currentTarget)}
     onMouseLeave={(ev) => onHover(false, ev.currentTarget)}
-    className={`btn btn-ghost btn-xs join-item px-1 sm:px-2 ${active ? "btn-active" : ""} ${className}`}
+    className={`btn btn-ghost btn-xs join-item px-1 sm:px-2 text-inherit hover:text-primary hover:bg-transparent hover:border-transparent hover:shadow-none ${active ? "btn-active" : ""} ${className}`}
   >
     <EyeIcon open={true} className="w-4 h-4 fill-current" />
   </button>

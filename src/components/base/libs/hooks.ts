@@ -225,7 +225,7 @@ export function useFocusEffect(
     window.addEventListener("blur", handleBlur);
     return () => {
       window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("blur-sm", handleBlur);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, dependencies);

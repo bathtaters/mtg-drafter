@@ -63,14 +63,14 @@ export const SettingToggle = ({
   value: boolean;
   setValue: (value: boolean) => void;
 }) => (
-  <label className="label cursor-pointer">
+  <label className="flex justify-between items-center py-2 px-1 select-none text-base-content cursor-pointer rounded-field hover:bg-base-content/10">
     <input
       type="checkbox"
       className="toggle toggle-primary"
       checked={value}
       onChange={(ev) => setValue(ev.target.checked)}
     />
-    <div className="flex justify-end align-middle label-text">{label}</div>
+    <div className="flex justify-end align-middle text-sm">{label}</div>
   </label>
 );
 
@@ -83,9 +83,11 @@ export const SettingAction = ({
   onClick: () => void;
   loading?: boolean;
 }) => (
-  <label className={`label ${loading ? "cursor-wait" : "cursor-pointer"}`}>
+  <label
+    className={`flex justify-between items-center py-2 px-1 select-none text-base-content rounded-field hover:bg-base-content/10 ${loading ? "cursor-wait" : "cursor-pointer"}`}
+  >
     <a
-      className={`label-text block w-full h-full${loading ? " opacity-50 pointer-events-none" : ""}`}
+      className={`text-sm block w-full h-full ${loading ? "opacity-50 pointer-events-none" : ""}`}
       onClick={loading ? undefined : onClick}
     >
       {label}
@@ -111,8 +113,8 @@ export const FilterWrapper = ({
   label: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="label flex flex-col">
-    <label className="label-text pb-0.5 text-xl">{label}</label>
+  <div className="flex flex-col items-center py-2 px-1 select-none">
+    <label className="pb-0.5 text-xl">{label}</label>
     <div className="w-full grid grid-cols-2 grid-flow-row gap-2">
       {children}
     </div>
@@ -140,7 +142,7 @@ export const FilterButton = ({
     className={`btn btn-sm ${wide ? "col-span-2 " : ""}${getColorClass(
       color,
       isSelected ? "all" : "fg",
-      { inverse: isSelected !== inverse }
+      { inverse: isSelected !== inverse },
     )}${
       isSelected
         ? ` btn-active ${getColorClass(color, "bg", { inverse: !inverse, dim: true, hover: true })}`

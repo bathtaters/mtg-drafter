@@ -77,7 +77,7 @@ export const HostBadge = () => (
 
 export const ByeBadge = () => (
   <span className="badge badge-info badge-md align-top ml-2 pl-1 opacity-80">
-    <UserIcon className="opacity-40 stroke-current stroke-[4] fill-none h-3 inline-block" />
+    <UserIcon className="opacity-40 stroke-current stroke-4 fill-none h-3 inline-block" />
     <span className="ml-1">Bye</span>
   </span>
 );

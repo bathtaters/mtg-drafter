@@ -4,7 +4,7 @@ import Head from "next/head";
 type Children = { children: ReactNode };
 
 export const AppWrapperStyle = ({ children }: Children) => (
-  <div className="h-full w-full min-w-[24rem] min-h-[35rem] overflow-x-clip">
+  <div className="h-full w-full min-w-[24rem] min-h-140 overflow-x-clip">
     <div className="h-full flex flex-col">{children}</div>
   </div>
 );
@@ -18,7 +18,7 @@ export const HeaderWrapperStyle = ({ children }: Children) => (
 );
 
 export const BodyWrapperStyle = ({ children }: Children) => (
-  <main className="flex-grow w-full py-2 px-4 md:px-6">{children}</main>
+  <main className="grow w-full py-2 px-4 md:px-6">{children}</main>
 );
 
 export const FooterWrapperStyle = ({ children }: Children) => (

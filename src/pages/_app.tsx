@@ -6,7 +6,6 @@ import { AppWrapperStyle } from "../components/base/styles/AppStyles";
 import { initialValues } from "components/game/CardToolbar/cardZoomLevels";
 
 import "../styles/globals.css";
-import "mana-font/css/mana.min.css";
 
 import { Inter, EB_Garamond } from "next/font/google";
 const inter = Inter({ subsets: ["latin"] });

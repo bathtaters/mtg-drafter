@@ -25,6 +25,6 @@ export const HelperText = ({ text }: { text?: string }) =>
   text ? <div className="text-lg -mb-4 text-secondary">{text}</div> : null;
 
 export const fileWrapperClass =
-  "flex-grow flex flex-col justify-center items-center gap-8 rounded-lg py-8";
+  "grow flex flex-col justify-center items-center gap-8 rounded-lg py-8";
 export const textPadClass =
   "object-cover w-16 h-16 p-1 rounded-full bg-secondary fill-secondary-content";

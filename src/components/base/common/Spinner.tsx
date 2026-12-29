@@ -17,8 +17,6 @@ export default function Spinner({
   return hideWrapper ? (
     innerHtml
   ) : (
-    <div className="flex justify-center items-center flex-grow">
-      {innerHtml}
-    </div>
+    <div className="flex justify-center items-center grow">{innerHtml}</div>
   );
 }

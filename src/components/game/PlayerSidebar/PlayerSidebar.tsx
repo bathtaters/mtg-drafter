@@ -76,7 +76,7 @@ export default function PlayerSidebar({
                 holding={holding[idx]}
                 packSize={packSize}
                 hideStats={hideStats}
-                className="flex-shrink-0"
+                className="shrink-0"
               />
             ))}
           </PlayerListWrapper>

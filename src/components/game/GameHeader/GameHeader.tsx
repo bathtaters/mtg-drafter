@@ -118,9 +118,9 @@ export default function GameHeader({
             rotoStats={rotoStats?.[playerIdx]}
             className={
               roto
-                ? "flex-grow md:flex-grow-0 md:w-80 md:shrink-0"
+                ? "grow md:grow-0 md:w-80 md:shrink-0"
                 : players.length > 1
-                  ? "sm:flex-grow"
+                  ? "sm:grow"
                   : "min-w-96"
             }
           />
@@ -178,7 +178,7 @@ const HeaderPlayerContainer = ({
       holding={holding[idx]}
       packSize={packSize}
       hideStats={gameStatus === "end" || gameStatus === "start"}
-      className={`flex-grow hidden ${isOpp ? "lg:grid" : "sm:grid"}`}
+      className={`grow hidden ${isOpp ? "lg:grid" : "sm:grid"}`}
     />
   );
 

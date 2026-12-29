@@ -26,7 +26,7 @@ export default function LandsModal(props: LandsModalProps) {
     <ModalWrapper
       isOpen={props.isOpen}
       title="Set Basic Lands"
-      className="md:!max-w-3xl"
+      className="md:max-w-3xl!"
       buttons={
         <>
           <AutoLandsButton {...autoLandsProps}>Auto</AutoLandsButton>

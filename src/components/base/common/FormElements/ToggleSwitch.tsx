@@ -16,8 +16,10 @@ export default function ToggleSwitch({
   className = "toggle-secondary",
 }: Props) {
   return (
-    <label className={`label cursor-pointer ${wrapperClass}`}>
-      <span className="label-text text-base">{label}</span>
+    <label
+      className={`flex justify-between items-center py-2 px-1 select-none cursor-pointer ${wrapperClass}`}
+    >
+      <span className="text-base">{label}</span>
       <input
         type="checkbox"
         className={`toggle ${className}`}

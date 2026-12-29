@@ -65,7 +65,7 @@ export default function BackupSplitButton({
         ▾
       </button>
       {open && !off && (
-        <ul className="absolute right-0 top-full mt-1 menu menu-sm z-40 w-64 max-h-64 overflow-y-auto flex-nowrap rounded-box bg-base-200 text-base-content shadow">
+        <ul className="absolute right-0 top-full mt-1 menu menu-sm z-40 w-64 max-h-64 overflow-y-auto flex-nowrap rounded-box bg-base-200 text-base-content shadow-sm">
           {targets.map((name, idx) => (
             <li key={idx}>
               <button

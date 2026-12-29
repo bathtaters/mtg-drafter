@@ -50,7 +50,7 @@ export default function Footer() {
         </SiteLink>
       </div>
 
-      <div className="text-2xs leading-tight font-thin opacity-80 italic">
+      <div className="text-[0.625rem] leading-tight font-thin opacity-80 italic">
         <p>
           This is unofficial Fan Content permitted under the&nbsp;
           <a

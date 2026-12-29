@@ -156,7 +156,7 @@ export const CardModal = ({
   children?: ReactNode;
 }) => (
   <dialog
-    className={`modal modal-middle${card ? " modal-open" : ""} ${className ?? ""}`}
+    className={`modal modal-middle ${card ? "modal-open" : ""} ${className ?? ""}`}
     onClick={close}
   >
     {card && (
