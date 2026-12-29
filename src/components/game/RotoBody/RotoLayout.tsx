@@ -55,6 +55,7 @@ export default function RotoLayout({
       onChange={args.setQueue}
       onPickFromQueue={roto.pickFromQueue}
       onPeek={roto.setPeekId}
+      onClose={() => setQueueOpen(false)}
       cardOptions={roto.cardOptions}
       // (The pool's list view has a preview panel beside it on wide
       // screens, unless nothing matches the filters)

@@ -45,6 +45,8 @@ type Props = {
   /** Classes for the preview buttons and their preview (hide them where the
    *  pool's preview panel is on screen) */
   previewClass?: string;
+  /** Close button action */
+  onClose?: () => void;
 };
 
 export default function QueuePanel({
@@ -60,6 +62,7 @@ export default function QueuePanel({
   onPeek,
   cardOptions,
   previewClass = "",
+  onClose,
 }: Props) {
   const cleaned = cleanQueue(slots, isTaken);
 
@@ -84,6 +87,16 @@ export default function QueuePanel({
               Queue
               <CardCounter text={`${slots.length}`} />
             </ContainerLabelStyle>
+            {onClose && (
+              <button
+                type="button"
+                aria-label="Close queue"
+                className="btn btn-ghost btn-sm btn-circle xl:hidden"
+                onClick={onClose}
+              >
+                ✕
+              </button>
+            )}
             <div className="w-full flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <QueueButton

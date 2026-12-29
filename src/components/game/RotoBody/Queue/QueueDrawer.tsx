@@ -34,25 +34,26 @@ export default function QueueDrawer({
       overlayClick={() => setOpen(false)}
       sidebarContent={
         !disabled && (
-        <SidebarContainer
-          isPrimary
-          isOpen={isOpen}
-          button={
-            <SidebarButton
-              isPrimary
-              active={isOpen}
-              onClick={() => setOpen(!isOpen)}
-              icon={
-                <QueueIcon className="w-full p-2 md:p-3 fill-none stroke-current" />
-              }
-              badge={count ? String(count) : undefined}
-            />
-          }
-        >
-          <div className="flex-grow min-w-0 p-4 overflow-y-auto scrollbar-primary">
-            {panel}
-          </div>
-        </SidebarContainer>
+          <SidebarContainer
+            isPrimary
+            isOpen={isOpen}
+            button={
+              <SidebarButton
+                isPrimary
+                active={isOpen}
+                className={isOpen ? "max-xl:hidden" : ""}
+                onClick={() => setOpen(!isOpen)}
+                icon={
+                  <QueueIcon className="w-full p-2 md:p-3 fill-none stroke-current" />
+                }
+                badge={count ? String(count) : undefined}
+              />
+            }
+          >
+            <div className="flex-grow min-w-0 p-4 overflow-y-auto scrollbar-primary">
+              {panel}
+            </div>
+          </SidebarContainer>
         )
       }
     >

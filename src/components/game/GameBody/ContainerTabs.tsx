@@ -13,17 +13,17 @@ type Props<Tabs extends string> = {
 
 export const getTabBadges = (
   player?: Pick<PlayerFull, "cards" | "basics">,
-  packCount?: number
+  packCount?: number,
 ) =>
   player && {
     pack: packCount?.toString(),
     main: cardCounter(
       getBoard(player.cards, TabLabels.main).length,
-      player.basics[TabLabels.main]
+      player.basics[TabLabels.main],
     ),
     side: cardCounter(
       getBoard(player.cards, TabLabels.side).length,
-      player.basics[TabLabels.side]
+      player.basics[TabLabels.side],
     ),
   };
 

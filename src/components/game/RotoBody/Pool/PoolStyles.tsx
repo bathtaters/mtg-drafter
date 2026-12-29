@@ -239,7 +239,7 @@ export const PoolRowStyle = ({
       onFocus={() => onHover(true)}
       onBlur={() => onHover(false)}
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-2 py-1 rounded text-left ${background} ${
+      className={`flex-grow min-w-0 flex items-center gap-2 px-2 py-1 rounded text-left ${background} ${
         isAutopick ? "ring-2 ring-inset ring-error" : ""
       } ${cursor}`}
     >

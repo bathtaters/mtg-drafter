@@ -18,7 +18,7 @@ import SortIcon from "components/svgs/SortIcon";
 import CardIcon from "components/svgs/CardIcon";
 
 export const ToolbarContainer = ({ children }: { children: ReactNode }) => (
-  <div className="w-full p-2 flex justify-between">{children}</div>
+  <div className="w-full p-2 flex flex-wrap md:flex-nowrap gap-y-2 justify-between">{children}</div>
 );
 
 export const ToolbarCollapse = (props: CollapseProps) => (
@@ -68,7 +68,7 @@ export const CardSort = (props: SelectorProps<number>) => (
 );
 
 export const CardArtWrapper = ({ children }: { children: ReactNode }) => (
-  <div className="w-1/2 md:w-1/4 flex items-center">
+  <div className="w-1/2 grow md:grow-0 md:w-1/4 flex items-center">
     <ArtIcon className="fill-base-content h-8" />
     {children}
   </div>

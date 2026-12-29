@@ -71,7 +71,7 @@ export const GameBodyHeader = ({ children }: { children?: ReactNode }) => (
 );
 
 export const TabsWrapper = ({ children }: { children: ReactNode }) => (
-  <div className="tabs tabs-lg tabs-boxed justify-center gap-2 mb-6 bg-transparent">
+  <div className="tabs tabs-lg max-sm:tabs-md tabs-boxed justify-center gap-2 max-sm:gap-1 max-sm:px-12 mb-6 bg-transparent">
     {children}
   </div>
 );
@@ -88,11 +88,11 @@ export const TabStyle = ({
   onClick?: MouseEventHandler;
 }) => (
   <div
-    className={`indicator flex-nowrap tab ${primaryTabs.includes(label) ? " tab-secondary" : " tab-primary"}${isSelected ? " tab-active" : ""}`}
+    className={`indicator flex-nowrap tab ${primaryTabs.includes(label) ? " tab-secondary" : " tab-primary"}${isSelected ? " tab-active" : ""} max-sm:px-2.5`}
     onClick={onClick}
   >
     {containerIcon[label as keyof typeof containerIcon]}
-    <span className="text-xl md:text-2xl font-medium">
+    <span className="text-xl max-sm:text-sm md:text-2xl font-medium">
       {camelToTitle(label)}
     </span>
     {badge && (
@@ -158,7 +158,7 @@ export const TimerStyle = ({
               key={`${idx}num`}
               style={{ "--value": value } as CSSProperties}
             />
-          )
+          ),
         )}
       </span>
     </div>

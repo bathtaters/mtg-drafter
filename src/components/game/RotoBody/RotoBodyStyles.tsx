@@ -111,7 +111,7 @@ export const PreviewButton = ({
     onClick={(ev) => onClick(ev.currentTarget)}
     onMouseEnter={(ev) => onHover(true, ev.currentTarget)}
     onMouseLeave={(ev) => onHover(false, ev.currentTarget)}
-    className={`btn btn-ghost btn-xs join-item px-2 ${active ? "btn-active" : ""} ${className}`}
+    className={`btn btn-ghost btn-xs join-item px-1 sm:px-2 ${active ? "btn-active" : ""} ${className}`}
   >
     <EyeIcon open={true} className="w-4 h-4 fill-current" />
   </button>

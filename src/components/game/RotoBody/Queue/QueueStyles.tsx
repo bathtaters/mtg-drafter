@@ -38,7 +38,7 @@ export const QueueRowStyle = ({
 }) => (
   <div
     onPointerEnter={onPointerEnter}
-    className={`flex items-center gap-2 min-h-7 ${isBackup ? "pl-8 text-sm" : ""} ${
+    className={`flex items-center gap-1 sm:gap-2 min-h-7 ${isBackup ? "pl-4 sm:pl-8 text-sm" : ""} ${
       isTaken ? "opacity-50" : ""
     }`}
   >
@@ -69,7 +69,7 @@ export const RowButton = ({
     aria-label={title}
     disabled={disabled}
     onClick={onClick}
-    className="btn btn-ghost btn-xs join-item px-2"
+    className="btn btn-ghost btn-xs join-item px-1 sm:px-2"
   >
     {label}
   </button>

@@ -33,7 +33,7 @@ export const SidebarContainer = ({
 }) => (
   <>
     <div className={`relative h-full ${isOpen ? "xl:w-[21rem]" : ""}`} />
-    <div className="fixed top-0 right-0 flex xl:w-96 h-full pointer-events-none player-drawer-offset">
+    <div className="fixed top-0 right-0 flex max-w-full xl:w-96 h-full pointer-events-none player-drawer-offset">
       {button}
       <div
         className={`flex justify-start gap-1 min-w-60 md:min-w-72 bg-base-200 border-l-2 ${isPrimary ? "border-primary" : "border-secondary"} w-full min-h-full pointer-events-auto`}
@@ -70,6 +70,7 @@ export const SidebarButton = ({
   isPrimary,
   icon = <UserIcon className="w-full p-2 md:p-3 fill-current" />,
   badge,
+  className = "",
 }: {
   hide?: boolean;
   active?: boolean;
@@ -78,6 +79,7 @@ export const SidebarButton = ({
   icon?: ReactNode;
   /** A small count under the button */
   badge?: string;
+  className?: string;
 }) => (
   <button
     type="button"
@@ -86,7 +88,7 @@ export const SidebarButton = ({
       active ? " swap-active" : ""
     }${
       hide ? " sm:invisible inline-grid" : ""
-    } z-40 rounded-e-none border-r-0 mt-[4.5rem] md:mt-20 pointer-events-auto swap swap-rotate`}
+    } ${className} z-40 rounded-e-none border-r-0 mt-[4.5rem] md:mt-20 pointer-events-auto swap swap-rotate`}
   >
     <div className="swap-off">{icon}</div>
     <div className="swap-on text-2xl md:text-4xl">✕</div>

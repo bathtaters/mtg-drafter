@@ -2,7 +2,8 @@ import type { MouseEvent } from "react";
 import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import type { QueuedAs } from "../Queue/queue.utils";
 import CardLine from "../CardLine";
-import { PreviewCard } from "../RotoBodyStyles";
+import { FloatingPreview, PreviewButton, PreviewCard } from "../RotoBodyStyles";
+import { usePreviewLatch } from "../dismiss.hook";
 import { PoolRowStyle, RarityDot } from "./PoolStyles";
 
 type Props = {
@@ -36,6 +37,10 @@ export default function PoolList({
   onCardClick,
   onHover,
 }: Props) {
+  // When there's no hover, add an eye button on each row
+  const peek = usePreviewLatch<{ id: string }>();
+  const shownCard = cards.find(({ id }) => id === peek.shown?.id);
+
   return (
     <div className="flex gap-4 items-start text-left">
       <ul
@@ -46,7 +51,10 @@ export default function PoolList({
           const taken = !!playerId;
           const info = pickInfo[id];
           return (
-            <li key={id} className="border-b border-base-content/10">
+            <li
+              key={id}
+              className="flex items-center border-b border-base-content/10"
+            >
               <PoolRowStyle
                 isSelected={selectedId === id}
                 isMyTurn={isMyTurn}
@@ -69,10 +77,23 @@ export default function PoolList({
                   autopick={autopickId === id}
                 />
               </PoolRowStyle>
+              <PreviewButton
+                className="md:hidden"
+                active={peek.isLatched(id)}
+                onClick={() => peek.toggle({ id })}
+                onHover={(isHovered) =>
+                  peek.hover(isHovered ? { id } : undefined)
+                }
+              />
             </li>
           );
         })}
       </ul>
+      <FloatingPreview
+        card={shownCard}
+        cardOptions={cardOptions}
+        className="md:hidden"
+      />
 
       <aside
         aria-label="Card preview"
