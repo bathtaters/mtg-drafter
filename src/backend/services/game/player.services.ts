@@ -7,7 +7,11 @@ import {
   adaptDbPlayer,
   hasPack,
 } from "backend/utils/game/game.utils";
-import { getName, getLastBan } from "backend/utils/game/player.utils";
+import {
+  getName,
+  getLastBan,
+  SeatError,
+} from "backend/utils/game/player.utils";
 import { BOT } from "assets/constants";
 
 export const fullPlayer /* Prisma.PlayerInclude */ = {
@@ -48,10 +52,6 @@ export async function getPlayer(
       prisma.player.update({ where: { id: player.id }, data: { timer } }),
     );
   return { ...player, timer };
-}
-
-export class SeatError extends Error {
-  code = "SEAT";
 }
 
 export async function setStatus(

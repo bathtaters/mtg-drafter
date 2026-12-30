@@ -15,6 +15,7 @@ import {
   shuffleOrder,
   startRoto,
   endRoto,
+  undoRotoPick,
 } from "./roto.services";
 import { clearQueue, getQueueSlots, setQueueSlots } from "./queue.services";
 import { broadcastClaim, continueDraft, ensureRunning } from "./roto.runtime";
@@ -97,6 +98,21 @@ export async function handleRotoRound(
     return;
   }
   io.emit("updateRound", await startRoto(gameId, sessionId));
+  await continueDraft(io, gameId);
+}
+
+/** The host's undo: the last pick by a person (and bot picks since) */
+export async function handleRotoUndo(
+  io: GameNamespace,
+  gameId: Game["id"],
+  pick: number,
+  sessionId: Player["sessionId"],
+) {
+  const result = await serialized(`pick:${gameId}`, () =>
+    undoRotoPick(gameId, pick, sessionId),
+  );
+  io.emit("updateUndo", result.playerId, result.n);
+  if (result.autopickOff) io.emit("updateAutopick", result.playerId, false);
   await continueDraft(io, gameId);
 }
 

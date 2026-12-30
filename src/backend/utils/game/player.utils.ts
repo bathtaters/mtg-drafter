@@ -16,7 +16,7 @@ import prisma from "../../libs/db";
 export async function getName(
   sessionId: Player["sessionId"],
   gameId: Game["id"] | null = null,
-  playerId: Player["id"] | null = null
+  playerId: Player["id"] | null = null,
 ) {
   // Priority 1 -- Use PlayerID
   if (playerId) {
@@ -161,7 +161,7 @@ export async function getName(
 
 export const getLastJoinSession = (
   sessionId: Player["sessionId"],
-  gameId: Game["id"]
+  gameId: Game["id"],
 ) =>
   prisma.logEntry
     .findFirst({
@@ -173,10 +173,15 @@ export const getLastJoinSession = (
 
 export const getLastBan = (
   sessionId: Player["sessionId"],
-  gameId: Game["id"]
+  gameId: Game["id"],
 ) =>
   prisma.logEntry.findFirst({
     where: { gameId, sessionId, action: "ban" },
     select: { gameId: true, playerId: true, data: true },
     orderBy: { time: "desc" },
   });
+
+/** Expected seat refusals. */
+export class SeatError extends Error {
+  code = "SEAT";
+}

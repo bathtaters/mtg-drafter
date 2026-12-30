@@ -5,7 +5,6 @@ import Loader from "components/base/Loader";
 import Moderation from "./HostModeration";
 import PlayerEntry from "./PlayerEntry";
 import RotoOrderControls from "./RotoOrderControls";
-import ForcePickButton from "./ForcePickButton";
 import PasswordForm from "components/base/common/FormElements/PasswordForm";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import {
@@ -18,11 +17,17 @@ import {
   LockButton,
   linkClass,
   WatchersContainer,
+  HostActionButton,
 } from "./HostModalStyles";
-import useHostController from "./host.controller";
+import useHostController, {
+  confirmUndo,
+  getRotoUndoData,
+  getUndoButtonData,
+} from "./host.controller";
 import { setupLimits } from "assets/constants";
-import { rotoTimerText } from "assets/strings";
+import { confirmText, hostPlayerTooltips, rotoTimerText } from "assets/strings";
 import { getRotoState, isRoto } from "../shared/roto.utils";
+import { gameIsEnded } from "../shared/game.utils";
 import CopyLink from "components/base/common/CopyLink";
 
 type Props = {
@@ -38,6 +43,7 @@ type Props = {
   setWatchPw: Socket.SetWatchPw;
   dropWatcher: Socket.DropWatcher;
   banSession: Socket.BanSession;
+  undoPick: Socket.UndoPick;
   /** Rotisserie-only host actions */
   rotoTools?: {
     setOrder: Socket.SetOrder;
@@ -46,6 +52,7 @@ type Props = {
     forcePick: Socket.ForcePick;
   };
   notify: AlertsReturn["newToast"];
+  confirm: AlertsReturn["newConfirm"];
 };
 
 export default function HostModal({
@@ -61,8 +68,10 @@ export default function HostModal({
   setWatchPw,
   dropWatcher,
   banSession,
+  undoPick,
   rotoTools,
   notify,
+  confirm,
 }: Props) {
   const {
     expanded,
@@ -79,12 +88,22 @@ export default function HostModal({
     setHost,
     paused,
     copyProps,
-  } = useHostController(game, setOptions, banSession);
+  } = useHostController(game, setOptions, banSession, confirm);
 
   const roto =
     rotoTools && isRoto(game)
       ? { ...rotoTools, state: getRotoState(players, game) }
       : undefined;
+
+  const currentName =
+    (roto && players[roto.state.currentIdx]?.name) || "current player";
+
+  const rotoUndo =
+    roto &&
+    getRotoUndoData(
+      players,
+      gameIsEnded(game as Partial<Game>) ? 0 : roto.state.picksMade,
+    );
 
   return (
     <ModalWrapper
@@ -130,10 +149,17 @@ export default function HostModal({
           )}
 
           {roto?.state.started && !roto.state.ended && (
-            <ForcePickButton
-              name={players[roto.state.currentIdx]?.name || "current player"}
-              n={roto.state.picksMade + 1}
-              forcePick={roto.forcePick}
+            <HostActionButton
+              label={confirmText.force.title}
+              onClick={() => {
+                const n = roto.state.picksMade + 1;
+                confirm({
+                  title: confirmText.force.title,
+                  confirmLabel: confirmText.force.title,
+                  message: confirmText.force.message(currentName),
+                  onConfirm: () => roto.forcePick(n),
+                });
+              }}
             />
           )}
         </Collapser>
@@ -161,9 +187,28 @@ export default function HostModal({
                 setStatus={setStatus}
                 setHost={setHost}
                 setAutopick={roto?.setAutopick}
+                undo={
+                  roto
+                    ? undefined
+                    : getUndoButtonData(
+                        game as Partial<Game>,
+                        players,
+                        player.id,
+                        undoPick,
+                        confirm,
+                      )
+                }
               />
             ))}
           </PlayersWrapper>
+          {rotoUndo && (
+            <HostActionButton
+              label={confirmText.undo.title}
+              tooltip={rotoUndo.disabled ?? hostPlayerTooltips.undo}
+              disabled={rotoUndo.pick == null}
+              onClick={confirmUndo(confirm, undoPick, rotoUndo)}
+            />
+          )}
 
           <Moderation
             label="Moderation Controls"

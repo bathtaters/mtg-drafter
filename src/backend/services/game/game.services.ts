@@ -1,4 +1,4 @@
-import type { GameCard, Board, Pack } from "@prisma-gen/client";
+import type { GameCard, Board, Pack, Prisma } from "@prisma-gen/client";
 import type { Game, LiveOptions, Player } from "types/game";
 import prisma from "../../libs/db";
 import retry from "../../libs/retry";
@@ -7,7 +7,11 @@ import {
   getMaxPackSize,
   getNextPlayerId,
   getPackIdx,
+  UndoError,
 } from "../../utils/game/game.utils";
+import { getNeighborIdx, toUndoData } from "components/game/shared/game.utils";
+import { seatName } from "components/game/shared/roto.utils";
+import { BOT } from "assets/constants";
 
 const basicPlayer /* Prisma.Game$playersArgs */ = {
   select: {
@@ -288,6 +292,113 @@ export async function pickCard(
     }),
   );
   return { ...player, passingToId: getNextPlayerId(playerId, game) };
+}
+
+export async function revertPick(
+  tx: Prisma.TransactionClient,
+  gameId: Game["id"],
+  playerId: Player["id"],
+  counter: Player["pick"],
+  data: `${number}:${number}`,
+  hostId: Player["sessionId"],
+) {
+  const entry = await tx.logEntry.findFirst({
+    where: { gameId, playerId, action: "pick", data },
+    orderBy: [{ time: "desc" }, { id: "desc" }],
+    select: { cardId: true },
+  });
+  if (!entry) throw new UndoError("Pick not found in the log");
+
+  const moved = await tx.player.updateMany({
+    where: { id: playerId, pick: counter },
+    data: { pick: { decrement: 1 }, timer: null },
+  });
+  if (!moved.count) throw new UndoError("That pick was already undone");
+
+  if (entry.cardId) {
+    const freed = await tx.gameCard.updateMany({
+      where: { id: entry.cardId, playerId },
+      data: { playerId: null, board: "main" },
+    });
+    if (!freed.count) throw new UndoError("Card is no longer in their deck");
+  }
+
+  await tx.logEntry.create({
+    data: {
+      gameId,
+      playerId,
+      cardId: entry.cardId,
+      sessionId: hostId,
+      hostId,
+      action: "pick",
+      data: toUndoData(data),
+    },
+  });
+}
+
+export async function undoPick(
+  gameId: Game["id"],
+  playerId: Player["id"],
+  pick: Player["pick"],
+  hostId: Player["sessionId"],
+) {
+  return retry(() =>
+    prisma.$transaction(async (tx) => {
+      const seat = await tx.player.findUnique({
+        where: { id: playerId, gameId },
+        select: {
+          game: {
+            select: {
+              id: true,
+              round: true,
+              roundCount: true,
+              players: {
+                select: { id: true, name: true, sessionId: true, pick: true },
+                orderBy: { index: "asc" },
+              },
+            },
+          },
+        },
+      });
+      if (!seat) throw new UndoError("Player not found");
+      const { game } = seat;
+      if (game.round < 1 || game.round > game.roundCount)
+        throw new UndoError("The draft is not in progress");
+
+      const { players } = game;
+      const idx = players.findIndex(({ id }) => id === playerId);
+      const start = players[idx];
+      if (start.sessionId === BOT)
+        throw new UndoError("Bots pick again right away");
+      if (start.pick <= 1) throw new UndoError("No pick to undo this round");
+      if (pick !== start.pick - 1)
+        throw new UndoError("That pick was already undone");
+
+      // Seats downstream that already picked from the pack
+      const chain = [start];
+      for (
+        let i = getNeighborIdx(game, players.length, idx, true);
+        i >= 0 && i !== idx && players[i].pick > chain[chain.length - 1].pick;
+        i = getNeighborIdx(game, players.length, i, true)
+      ) {
+        if (players[i].sessionId !== BOT)
+          throw new UndoError(
+            `${seatName(players[i].name, i)} has already picked from this pack`,
+          );
+        chain.push(players[i]);
+      }
+
+      for (const undone of chain.reverse())
+        await revertPick(
+          tx,
+          game.id,
+          undone.id,
+          undone.pick,
+          `${game.round}:${undone.pick - 1}`,
+          hostId,
+        );
+    }),
+  );
 }
 
 export async function gameExists(gameUrl: string | string[] | undefined) {

@@ -14,12 +14,14 @@ import { getName } from "./log.utils";
 import { formatLogAction, logFullDate, logTimestamp } from "assets/strings";
 import { ALL_WATCHERS, BOT } from "assets/constants";
 import { allActions } from "types/logs";
+import { isUndoEntry } from "../shared/game.utils";
 
 function FullLogEntry({
   entry,
   players,
   isFirst,
   isPrivate = false,
+  isRoto = false,
   setCard,
 }: FullProps) {
   const { time, action, data, hostId, sessionId, playerId, card, gameId } =
@@ -29,6 +31,7 @@ function FullLogEntry({
     ? players.findIndex(({ id }) => id === playerId)
     : -2;
   const actionIdx = allActions.indexOf(action);
+  const isUndo = action === "pick" && isUndoEntry(data);
 
   const name = getName(entry);
   const isGame = ["settings", "round"].includes(action);
@@ -106,9 +109,10 @@ function FullLogEntry({
       <EntryItem
         tip={!isPrivate && card ? `${card.cardId} ${card.id}` : undefined}
         color={actionIdx}
+        inv={isUndo}
         below={isFirst}
       >
-        {formatLogAction(action, data, hostId, gameData)}
+        {formatLogAction(action, data, hostId, gameData, isRoto)}
       </EntryItem>
       <EntrySpace />
 
@@ -180,6 +184,7 @@ export default LogEntry;
 type Props = EntryData<LogEntryFull> & {
   players: BasicPlayer[];
   isPrivate?: boolean;
+  isRoto?: boolean;
   setCard: (card?: GameCardPartial) => void;
 };
 

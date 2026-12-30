@@ -78,6 +78,7 @@ export default function Game(props: ServerProps) {
     setAutopick,
     shuffleOrder,
     forcePick,
+    undoPick,
     setStatus,
     setWatchPw,
     dropWatcher,
@@ -88,7 +89,9 @@ export default function Game(props: ServerProps) {
     startTimer,
     newError,
     newToast,
+    newConfirm,
     ErrorComponent,
+    ConfirmComponent,
     ToastComponent,
   } = useGameController(props);
 
@@ -255,6 +258,7 @@ export default function Game(props: ServerProps) {
           gameLog={gameLog}
           players={players}
           packs={packs}
+          isRoto={isRoto(game)}
           gameEnded={gameIsEnded(game)}
         />
       )}
@@ -293,12 +297,15 @@ export default function Game(props: ServerProps) {
           setWatchPw={setWatchPw}
           dropWatcher={dropWatcher}
           banSession={banSession}
+          undoPick={undoPick}
           rotoTools={{ setOrder, setAutopick, shuffleOrder, forcePick }}
+          confirm={newConfirm}
           setLog={toggleLogModal}
           notify={newToast}
         />
       )}
 
+      <ConfirmComponent />
       <ErrorComponent />
       <ToastComponent />
     </>

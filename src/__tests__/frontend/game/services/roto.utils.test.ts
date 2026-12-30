@@ -1,6 +1,7 @@
 import {
   isAutopicking,
   getPickNumber,
+  getSeatAtPick,
   getRotoState,
   getPicksUntil,
   resolveQueue,
@@ -47,6 +48,14 @@ describe("getPickNumber", () => {
   it("last seat gets back-to-back picks at the turn", () => {
     expect(getPickNumber(1, 3, 4)).toBe(3);
     expect(getPickNumber(2, 3, 4)).toBe(4);
+  });
+});
+
+describe("getSeatAtPick", () => {
+  it("snakes back on even rounds", () => {
+    expect([0, 1, 2, 3, 4, 5].map((i) => getSeatAtPick(i, 3))).toEqual([
+      0, 1, 2, 2, 1, 0,
+    ]);
   });
 });
 
@@ -305,7 +314,9 @@ describe("isAutopicking", () => {
     expect(isAutopicking({ autopick: false, sessionId: BOT })).toBe(true);
   });
   it("is false for ordinary players and empty seats", () => {
-    expect(isAutopicking({ autopick: false, sessionId: "someone" })).toBe(false);
+    expect(isAutopicking({ autopick: false, sessionId: "someone" })).toBe(
+      false,
+    );
     expect(isAutopicking({ autopick: false, sessionId: null })).toBe(false);
   });
 });

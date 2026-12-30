@@ -3,8 +3,10 @@ import { PlayerWrapper, NameEditor, PlayerButton } from "./HostModalStyles";
 import {
   getAutopickButtonData,
   getPlayerButtonData,
+  type PlayerButtonData,
   type SetHost,
 } from "./host.controller";
+import { seatName } from "../shared/roto.utils";
 import { setupLimits } from "assets/constants";
 
 type Props = {
@@ -15,6 +17,8 @@ type Props = {
   setHost: SetHost;
   /** Rotisserie: the seat's autopick mode (bots always autopick) */
   setAutopick?: Socket.SetAutopick;
+  /** Booster/cube: undo last pick */
+  undo?: PlayerButtonData;
 };
 
 export default function PlayerEntry({
@@ -24,13 +28,14 @@ export default function PlayerEntry({
   setStatus,
   setHost,
   setAutopick,
+  undo,
 }: Props) {
   const buttonData = getPlayerButtonData(
     player.id,
     player.sessionId,
     isHost,
     setStatus,
-    setHost
+    (hostId) => setHost(hostId, seatName(player.name, player.index)),
   );
 
   return (
@@ -39,6 +44,7 @@ export default function PlayerEntry({
       {setAutopick && (
         <PlayerButton {...getAutopickButtonData(player, setAutopick)} />
       )}
+      {undo && <PlayerButton {...undo} />}
 
       <NameEditor
         value={player.name || ""}

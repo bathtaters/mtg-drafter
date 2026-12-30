@@ -32,7 +32,8 @@ jest.mock("backend/libs/db", () => ({
   default: { $transaction: jest.fn((run) => run(tx)) },
 }));
 
-import { SeatError, setStatus } from "backend/services/game/player.services";
+import { setStatus } from "backend/services/game/player.services";
+import { SeatError } from "backend/utils/game/player.utils";
 
 const join = (id: string, sessionId: string, expected: string | null) =>
   setStatus(id, sessionId, false, null, expected);

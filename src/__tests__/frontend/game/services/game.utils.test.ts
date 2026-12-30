@@ -6,6 +6,8 @@ import {
   getHolding,
   gameIsEnded,
   getGameStatus,
+  isUndoEntry,
+  livePicks,
 } from "components/game/shared/game.utils";
 
 const players = [{ id: "A" }, { id: "B" }, { id: "C" }, { id: "D" }];
@@ -209,5 +211,50 @@ describe("getHolding", () => {
     expect(
       getHolding(setPicks([14, 14, 14, 13]), 15, { ...firstRound, round: 4 }),
     ).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("isUndoEntry", () => {
+  it("is a negative pick number", () => {
+    expect(isUndoEntry("2:-5")).toBe(true);
+    expect(isUndoEntry("2:5")).toBe(false);
+    expect(isUndoEntry(null)).toBe(false);
+  });
+});
+
+describe("livePicks", () => {
+  const pick = (playerId: string, cardId: string, data: string) => ({
+    playerId,
+    cardId,
+    data,
+  });
+
+  it("drops an undo and the pick it undid", () => {
+    expect(
+      livePicks([
+        pick("A", "c1", "1:1"),
+        pick("A", "c2", "1:2"),
+        pick("A", "c2", "1:-2"),
+        pick("A", "c3", "1:2"),
+      ]),
+    ).toEqual([pick("A", "c1", "1:1"), pick("A", "c3", "1:2")]);
+  });
+  it("keeps the card's later pick by someone else", () => {
+    expect(
+      livePicks([
+        pick("A", "c1", "1:1"),
+        pick("A", "c1", "1:-1"),
+        pick("B", "c1", "1:2"),
+      ]),
+    ).toEqual([pick("B", "c1", "1:2")]);
+  });
+  it("only undoes the matching round", () => {
+    expect(
+      livePicks([
+        pick("A", "c1", "1:1"),
+        pick("A", "c2", "2:1"),
+        pick("A", "c2", "2:-1"),
+      ]),
+    ).toEqual([pick("A", "c1", "1:1")]);
   });
 });

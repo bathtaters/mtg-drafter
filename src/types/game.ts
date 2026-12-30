@@ -240,6 +240,7 @@ export namespace Local {
     join: boolean,
     name?: string,
   ) => void;
+  export type UndoPick = (playerId: Player["id"], pick: number) => void;
   export type BanSession = (data: BanResponse) => void;
 }
 
@@ -268,6 +269,7 @@ export namespace Socket {
   ) => void;
   export type ShuffleOrder = () => void;
   export type ForcePick = (n: number) => void;
+  export type UndoPick = (pick: number, playerId?: Player["id"]) => void;
   export type SetStatus = (
     playerId: Player["id"],
     status?: PlayerStatus,

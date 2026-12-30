@@ -23,7 +23,7 @@ export const getMaxPackSize = (
   packCounts: { packIdx: number; _count: number }[],
   round: number,
   roundCount: number,
-  playerCount: number
+  playerCount: number,
 ) => {
   if (!round || !roundCount || !playerCount || round > roundCount) return 0;
   const rangeEnd = round * playerCount;
@@ -62,7 +62,7 @@ export const getNextPlayerId = (
   playerId: Player["id"],
   game?: Pick<Game, "round" | "roundCount"> & {
     players: Array<{ id: Player["id"] }>;
-  }
+  },
 ) => {
   if (!game || game.players.length <= 1) return undefined;
   const playerIdx = game.players.findIndex(({ id }) => playerId === id);
@@ -77,7 +77,7 @@ export const hasPack = (
   game: Pick<Game, "round" | "roundCount">,
   players: Pick<BasicPlayer, "id" | "pick">[],
   playerIdx: number,
-  packSize: number
+  packSize: number,
 ) => {
   if (
     !game ||
@@ -96,7 +96,7 @@ export const hasPack = (
 
 export const unregGameAdapter = (
   { id, name, url, watchKey, banned }: Game,
-  sessionId: string
+  sessionId: string,
 ) =>
   ({
     id,
@@ -124,4 +124,9 @@ export function getTimerLength(cardCount: number, timerBase: number) {
   if (typeof minSec === "number" && timer < minSec) return minSec;
   if (typeof maxSec === "number" && timer > maxSec) return maxSec;
   return roundTo ? Math.round(timer / roundTo) * roundTo : timer;
+}
+
+/** Expected undo refusal. */
+export class UndoError extends Error {
+  code = "UNDO";
 }

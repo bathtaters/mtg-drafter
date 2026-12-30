@@ -1,7 +1,12 @@
-import type { GenericAlert, ErrorAlert, ToastAlert } from "./alerts.d";
+import type {
+  GenericAlert,
+  ErrorAlert,
+  ConfirmAlert,
+  ToastAlert,
+} from "./alerts.d";
 import { nanoid } from "nanoid";
 import { useCallback, useState } from "react";
-import { ErrorModal, ToastDisplay } from "./Alerts";
+import { ErrorModal, ConfirmModal, ToastDisplay } from "./Alerts";
 import { showInConsole, toastDefaults } from "./alert.constants";
 
 const withId = <T extends { id?: string }>(obj: T) => ({
@@ -20,6 +25,7 @@ export default function useAlerts(
   initialAlert: { error?: ErrorAlert[]; toast?: ToastAlert[] } = {}
 ) {
   const [errorList, updateErrors] = useGenericAlert(initialAlert.error);
+  const [confirmList, updateConfirms] = useGenericAlert<ConfirmAlert>();
   const [toastList, updateToasts] = useGenericAlert(
     initialAlert.toast,
     toastAdapter
@@ -29,11 +35,15 @@ export default function useAlerts(
     ErrorComponent: () =>
       errorList[0] &&
       ErrorModal({ alert: errorList[0], closeModal: updateErrors.pop }),
+    ConfirmComponent: () =>
+      confirmList[0] &&
+      ConfirmModal({ alert: confirmList[0], closeModal: updateConfirms.pop }),
     ToastComponent: () =>
       ToastDisplay({ list: toastList, closeAlert: updateToasts.pop }),
 
     newError: updateErrors.push,
     newToast: updateToasts.push,
+    newConfirm: updateConfirms.push,
 
     clearError: updateErrors.pop,
     clearToast: updateToasts.pop,

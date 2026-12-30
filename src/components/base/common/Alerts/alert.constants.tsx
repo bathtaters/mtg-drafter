@@ -1,5 +1,11 @@
 import type { ReactElement } from "react";
-import type { ErrorAlert, ToastAlert, Defaults, AlertTheme } from "./alerts.d";
+import type {
+  ErrorAlert,
+  ConfirmAlert,
+  ToastAlert,
+  Defaults,
+  AlertTheme,
+} from "./alerts.d";
 import {
   ErrorIcon,
   InfoIcon,
@@ -13,6 +19,12 @@ export const errorDefaults: Defaults<ErrorAlert> = {
   button: "OK",
   theme: "error",
   bgdClick: false,
+};
+
+export const confirmDefaults: Defaults<ConfirmAlert> = {
+  title: "Confirm",
+  theme: "warning",
+  confirmLabel: "Confirm",
 };
 
 export const toastDefaults: Defaults<ToastAlert> = {

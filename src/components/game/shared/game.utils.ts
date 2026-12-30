@@ -1,4 +1,4 @@
-import type { GameCard } from "@prisma-gen/browser";
+import type { GameCard, LogEntry } from "@prisma-gen/browser";
 import {
   Game,
   BasicPlayer,
@@ -11,22 +11,21 @@ import { mod } from "components/base/services/common.services";
 
 export const canWatch = (
   game?: { watchers?: { sessionId?: string | null }[] },
-  session?: string
+  session?: string,
 ): boolean =>
   !game?.watchers || !session
     ? false
     : game.watchers.some(({ sessionId }) => session === sessionId);
 
 export const gameIsPaused = (
-  game?: Partial<Game>
+  game?: Partial<Game>,
 ): game is Game & { pause: number } => typeof game?.pause === "number";
 
 // (Rotisserie: the round after the last is "all picks made"; the draft ends
 // when the host ends it, one round later)
 export const gameIsEnded = (game?: Partial<Game>): boolean =>
   typeof game?.round === "number" &&
-  game.round >
-    (game.roundCount || 0) + (game.type === "rotisserie" ? 1 : 0);
+  game.round > (game.roundCount || 0) + (game.type === "rotisserie" ? 1 : 0);
 
 export const gameIsLocked = (id?: Game["id"], banned?: Game["banned"]) =>
   !id || !banned
@@ -75,14 +74,14 @@ export const passingRight = ({ round, roundCount }: Partial<Game>) =>
 
 export const getPlayerIdx = (
   players: Pick<BasicPlayer, "id">[],
-  player?: Pick<BasicPlayer, "id"> | null
+  player?: Pick<BasicPlayer, "id"> | null,
 ) => (!player?.id ? -1 : players.findIndex(({ id }) => id === player.id));
 
 export const getNeighborIdx = (
   game: Partial<Game> | undefined,
   playerCount: number,
   playerIdx: number,
-  invert = false
+  invert = false,
 ) => {
   if (!game || playerIdx === -1 || playerCount <= 1) return -1;
 
@@ -98,7 +97,7 @@ export const getPackIdx = (
   game: Pick<Game, "round" | "roundCount"> | undefined,
   players: Pick<BasicPlayer, "id" | "pick">[],
   player: Pick<BasicPlayer, "id"> | null,
-  forcePick?: number
+  forcePick?: number,
 ) => {
   if (!game || game.round < 1 || game.round > game.roundCount) return -1;
 
@@ -126,7 +125,7 @@ export const getPackIdx = (
 export const getRoundPackSize = (
   packs: PackMin[],
   playerCount: number,
-  game?: Partial<Game>
+  game?: Partial<Game>,
 ) => {
   if (!game || typeof game.round !== "number" || !packs.length) return 0;
 
@@ -142,7 +141,7 @@ export const getRoundPackSize = (
 export const getHolding = (
   players: Pick<BasicPlayer, "pick">[],
   packSize: number,
-  game?: Partial<Game>
+  game?: Partial<Game>,
 ) =>
   !game || !players.length || typeof game.round !== "number"
     ? []
@@ -165,7 +164,7 @@ export const getSlots = (players?: BasicPlayer[]) =>
 export const getCanAdvance = (
   game?: Partial<Game>,
   players: BasicPlayer[] = [],
-  holding: number[] = []
+  holding: number[] = [],
 ) =>
   game &&
   typeof game.round === "number" &&
@@ -188,3 +187,31 @@ export const getCurrentPack = ({
     }
   );
 };
+
+export const isUndoEntry = (data?: string | null) =>
+  Boolean(data?.split(":", 2)[1]?.startsWith("-"));
+
+/** Convert regular pick data to undo data. */
+export const toUndoData = (data: string) => data.replace(":", ":-");
+
+/** Flattened log entries (w/o undos). */
+export function livePicks<
+  E extends Pick<LogEntry, "playerId" | "cardId" | "data">,
+>(entries: E[]) {
+  const live: E[] = [];
+  for (const entry of entries) {
+    if (!isUndoEntry(entry.data)) {
+      live.push(entry);
+      continue;
+    }
+    const idx = live.findLastIndex(
+      ({ playerId, cardId, data }) =>
+        playerId === entry.playerId &&
+        cardId === entry.cardId &&
+        data != null &&
+        toUndoData(data) === entry.data,
+    );
+    if (idx >= 0) live.splice(idx, 1);
+  }
+  return live;
+}

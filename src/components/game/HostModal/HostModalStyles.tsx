@@ -16,6 +16,7 @@ import BotIcon from "components/svgs/BotIcon";
 import EmptyIcon from "components/svgs/EmptyIcon";
 import LockIcon from "components/svgs/LockIcon";
 import AutoIcon from "components/svgs/AutoIcon";
+import ReloadIcon from "components/svgs/ReloadIcon";
 import { ExitIcon } from "components/svgs/MenuIcons";
 import { BanIcon, UnbanIcon } from "components/svgs/BanIcons";
 import { TimerLabel } from "components/setup/styles/FormStyles";
@@ -103,7 +104,7 @@ export const TitleEditor = (props: TextEditProps) => (
 );
 
 export const PauseButton = (
-  props: Omit<IconToggleProps, "className" | "children">
+  props: Omit<IconToggleProps, "className" | "children">,
 ) => (
   <IconToggle {...props} className="btn btn-secondary btn-circle">
     <PlayIcon className="fill-current w-8" />
@@ -112,7 +113,7 @@ export const PauseButton = (
 );
 
 export const HostTimerInput = (
-  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max" | "keys">
+  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max" | "keys">,
 ) => (
   <RangeInput
     keys={timerText}
@@ -138,6 +139,37 @@ const buttonIcon: { [name in IconType]: ReactNode } = {
   ban: <BanIcon className="text-3xl -mt-1.5" />,
   unban: <UnbanIcon className="text-2xl" />,
   autopick: <AutoIcon className="w-5 m-auto stroke-current fill-none" />,
+  undo: <ReloadIcon className="w-4 m-auto fill-current" />,
+};
+
+export const HostActionButton = ({
+  label,
+  tooltip,
+  disabled = false,
+  onClick,
+}: {
+  label: string;
+  tooltip?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}) => {
+  const button = (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="btn btn-sm btn-outline btn-warning w-full mb-2"
+    >
+      {label}
+    </button>
+  );
+  return !tooltip ? (
+    button
+  ) : (
+    <span data-tip={tooltip} className="tooltip tooltip-warning tooltip-top">
+      {button}
+    </span>
+  );
 };
 
 export const PlayersWrapper = ({
@@ -184,7 +216,9 @@ export const PlayerButton = ({
           ? "btn-warning tooltip-warning"
           : icon === "ban"
             ? "btn-error tooltip-error"
-            : icon === "unban"
+            : icon === "undo"
+              ? "btn-warning tooltip-warning"
+              : icon === "unban"
               ? "btn-success tooltip-success"
               : /* Default */ "btn-secondary tooltip-secondary"
     }${active ? " btn-active" : ""}${

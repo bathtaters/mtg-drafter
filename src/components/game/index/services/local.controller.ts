@@ -50,7 +50,7 @@ export default function useLocalController(
   const [hasJoined, setJoined] = useState(props.hasJoined ?? false);
   const [hasViewed, setViewed] = useState(props.hasViewed ?? false);
 
-  const { loadRoto, pauseClock, ...roto } = useRotoLocal(props, notify, {
+  const { loadRoto, pauseClock, dropClaims, ...roto } = useRotoLocal(props, notify, {
     packs,
     selfId: player?.id,
     updateGame,
@@ -180,6 +180,15 @@ export default function useLocalController(
     [game?.url, player?.id, updateLocal, resetTimer, newError],
   );
 
+  const undoPick: Local.UndoPick = useCallback(
+    (playerId, pick) => {
+      if (rotoGame) dropClaims(pick);
+      if (playerId === player?.id)
+        notify({ message: "The host undid your last pick.", theme: "info" });
+    },
+    [player?.id, rotoGame, dropClaims, notify],
+  );
+
   const swapCard: Local.SwapCard = useCallback((pickedCardId, board) => {
     updatePlayer(
       (p) =>
@@ -298,6 +307,7 @@ export default function useLocalController(
     nextRound,
     pauseGame,
     pickCard,
+    undoPick,
     swapCard,
     setLands,
     setStatus,

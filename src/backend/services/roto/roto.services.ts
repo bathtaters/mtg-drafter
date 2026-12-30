@@ -11,8 +11,9 @@ import prisma from "backend/libs/db";
 import retry from "backend/libs/retry";
 import { shuffle } from "backend/libs/random";
 import { BOT, retryDefaults } from "assets/constants";
-import { adaptDbPlayer } from "backend/utils/game/game.utils";
+import { adaptDbPlayer, UndoError } from "backend/utils/game/game.utils";
 import { fullPlayer } from "backend/services/game/player.services";
+import { revertPick } from "backend/services/game/game.services";
 import {
   RotoError,
   assertRoto,
@@ -23,10 +24,12 @@ import {
 import getAutopickCard from "components/base/services/autoPick.service";
 import {
   getRotoState,
+  getSeatAtPick,
   removePickedCard,
   resolveQueue,
   slotCards,
 } from "components/game/shared/roto.utils";
+import { livePicks } from "components/game/shared/game.utils";
 
 type RotoPickOptions = {
   /** Session making the pick (null for server-made picks) */
@@ -365,6 +368,89 @@ export async function autoPickFor(
   return rotoPick(playerId, cardId, options);
 }
 
+// -- UNDO -- \\
+
+/** Undo the last pick made by a person (bot picks since then are undone too):
+ *  they get a new turn and reset clock, and their autopick is disabled.
+ *  @param pick The overall pick number the host meant to undo */
+export const undoRotoPick = (
+  gameId: Game["id"],
+  pick: number,
+  hostId: Player["sessionId"],
+) =>
+  rotoRetry(() =>
+    prisma.$transaction(async (tx) => {
+      const game = await tx.game.findUnique({
+        where: { id: gameId },
+        select: snapshotSelect,
+      });
+      assertRoto(game);
+
+      const state = getRotoState(game.players, game);
+      if (!state.started) throw new RotoError("The draft has not started");
+      if (game.round > game.roundCount + 1)
+        throw new RotoError("The draft is over");
+      if (!state.picksMade) throw new UndoError("No pick to undo");
+      if (pick !== state.picksMade)
+        throw new UndoError("That pick was already undone");
+
+      // Walk back through bot picks to the last pick made by a person
+      const seats = game.players.length;
+      const roundOf = (n: number) => Math.floor((n - 1) / seats) + 1;
+      const undo: { seat: (typeof game.players)[number]; n: number }[] = [];
+      for (let n = state.picksMade; n > 0; n--) {
+        const seat = game.players[getSeatAtPick(n - 1, seats)];
+        undo.push({ seat, n });
+        if (seat.sessionId !== BOT) break;
+      }
+      const { seat: player, n } = undo[undo.length - 1];
+      if (player.sessionId === BOT)
+        throw new RotoError("No pick by a person to undo");
+
+      const counters = new Map(game.players.map(({ id, pick }) => [id, pick]));
+      for (const step of undo) {
+        const counter = counters.get(step.seat.id)!;
+        const data = `${roundOf(step.n)}:${step.n}` as const;
+        await revertPick(tx, game.id, step.seat.id, counter, data, hostId);
+        counters.set(step.seat.id, counter - 1);
+      }
+
+      // The turn goes back to them
+      const current = game.players[state.currentIdx];
+      if (current && current.id !== player.id)
+        await tx.player.update({
+          where: { id: current.id },
+          data: { timer: null },
+        });
+      const timer = getPickDeadline(game.timerBase, game.pause);
+      const autopickOff = player.autopick;
+      await tx.player.update({
+        where: { id: player.id },
+        data: {
+          timer: timer == null ? null : BigInt(timer),
+          ...(autopickOff && { autopick: false }),
+        },
+      });
+      if (autopickOff)
+        await tx.logEntry.create({
+          data: {
+            gameId,
+            playerId: player.id,
+            sessionId: hostId,
+            hostId,
+            action: "settings",
+            data: JSON.stringify({ autopick: false }),
+          },
+        });
+
+      const round = roundOf(n);
+      if (round !== game.round)
+        await tx.game.update({ where: { id: gameId }, data: { round } });
+
+      return { playerId: player.id, n, autopickOff };
+    }),
+  );
+
 // -- AUTOPICK MODE -- \\
 
 /** Switch a seat's autopick mode (the pick clock shrinks to a few seconds).
@@ -592,7 +678,7 @@ export async function getRotoPicks(gameId: Game["id"]): Promise<RotoPick[]> {
     select: { cardId: true, playerId: true, data: true },
     orderBy: [{ time: "asc" }, { id: "asc" }],
   });
-  return entries.flatMap(({ cardId, playerId, data }) =>
+  return livePicks(entries).flatMap(({ cardId, playerId, data }) =>
     cardId && playerId
       ? // data is "round:overall"
         [{ cardId, playerId, n: Number(data?.split(":")[1]) }]

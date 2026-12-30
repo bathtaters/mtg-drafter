@@ -38,6 +38,7 @@ export function getGameListeners(
     pickAnswerRef,
     reorderSeats,
     setAutopick,
+    undoPick,
     setLoadingAll,
   }: LocalController,
   newError: AlertsReturn["newError"],
@@ -72,6 +73,15 @@ export function getGameListeners(
       setLoadingAll((v) => v + 1);
       debugSockets && console.debug("SOCKET", "updateRound", round);
       nextRound(round);
+      reloadData(gameUrl, updateLocal, newError).finally(() => {
+        setLoadingAll((v) => v && v - 1);
+        refreshLog?.();
+      });
+    };
+    const updateUndo: GameServerToClient["updateUndo"] = (playerId, pick) => {
+      setLoadingAll((v) => v + 1);
+      debugSockets && console.debug("SOCKET", "updateUndo", playerId, pick);
+      undoPick(playerId, pick);
       reloadData(gameUrl, updateLocal, newError).finally(() => {
         setLoadingAll((v) => v && v - 1);
         refreshLog?.();
@@ -156,6 +166,7 @@ export function getGameListeners(
     socket.on("updatePick", updatePick);
     socket.on("updateRound", updateRound);
     socket.on("updateTimer", updateTimer);
+    socket.on("updateUndo", updateUndo);
     socket.on("updateSlot", updateSlot);
     socket.on("updateBan", updateBan);
     socket.on("updateWatchPw", updateWatchPw);
@@ -177,6 +188,7 @@ export function getGameListeners(
       socket.off("updatePick", updatePick);
       socket.off("updateRound", updateRound);
       socket.off("updateTimer", updateTimer);
+      socket.off("updateUndo", updateUndo);
       socket.off("updateSlot", updateSlot);
       socket.off("updateBan", updateBan);
       socket.off("updateWatchPw", updateWatchPw);
@@ -423,6 +435,15 @@ export function useGameEmitters(
     emit("forcePick", local.game.id, n);
   }, [emit, local.game?.id, newError]);
 
+  const undoPick: Socket.UndoPick = useCallback(
+    (pick, playerId) => {
+      if (!local.game?.id)
+        return newError(formatError("Error undoing pick: Game not loaded"));
+      emit("undoPick", local.game.id, pick, playerId);
+    },
+    [emit, local.game?.id, newError],
+  );
+
   const setStatus: Socket.SetStatus = useCallback(
     (playerId, status = PlayerStatus.join, byHost = false) => {
       local.setLoadingAll((v) => v + 1);
@@ -502,6 +523,7 @@ export function useGameEmitters(
     setAutopick,
     shuffleOrder,
     forcePick,
+    undoPick,
     setStatus,
     setWatchPw,
     dropWatcher,

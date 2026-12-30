@@ -55,7 +55,7 @@ export default function Moderation({
               key={player.sessionId}
               id={player.sessionId}
               name={player.name}
-              host={setHost && (() => setHost(player.sessionId))}
+              host={setHost && (() => setHost(player.sessionId, player.name))}
               kick={() => kickOne(player.sessionId)}
               ban={() => banOne(player.sessionId)}
             />

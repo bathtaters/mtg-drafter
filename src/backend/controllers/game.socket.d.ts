@@ -32,6 +32,7 @@ export interface GameServerToClient {
   ) => void;
   updateBan: (banData: BanResponse) => void;
   viewedCards: (sessionId: NonNullable<Player["sessionId"]>) => void;
+  updateUndo: (playerId: Player["id"], pick: number) => void;
   // Rotisserie
   updateClaim: (claim: ClaimUpdate) => void;
   requestPick: (
@@ -98,6 +99,7 @@ export interface GameClientToServer {
     cards: ViewEntryData,
     callback: (success: boolean, reason?: string) => void,
   ) => void;
+  undoPick: (gameId: Game["id"], pick: number, playerId?: Player["id"]) => void;
 
   // Rotisserie
   rotoPick: (

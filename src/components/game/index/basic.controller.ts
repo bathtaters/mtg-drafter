@@ -64,6 +64,7 @@ export default function useBasicGameController(
       local.pauseGame,
       local.setViewed,
       local.pickCard,
+      local.undoPick,
       local.setStatus,
       local.banSession,
       local.setAutopick,
