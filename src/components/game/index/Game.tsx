@@ -90,6 +90,7 @@ export default function Game(props: ServerProps) {
     newError,
     newToast,
     ErrorComponent,
+    ConfirmComponent,
     ToastComponent,
   } = useGameController(props);
 
@@ -302,6 +303,7 @@ export default function Game(props: ServerProps) {
         />
       )}
 
+      <ConfirmComponent />
       <ErrorComponent />
       <ToastComponent />
     </>

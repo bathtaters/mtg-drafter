@@ -22,6 +22,12 @@ export interface ErrorAlert extends GenericAlert {
   bgdClick?: boolean;
 }
 
+export interface ConfirmAlert extends GenericAlert {
+  title?: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+}
+
 export interface ToastAlert extends GenericAlert {
   hideDelay?: number;
   disableClick?: boolean;
@@ -29,5 +35,5 @@ export interface ToastAlert extends GenericAlert {
 
 export type Defaults<Alert extends GenericAlert> = Omit<
   Required<Alert>,
-  "message" | "id"
+  "message" | "id" | "onConfirm"
 >;

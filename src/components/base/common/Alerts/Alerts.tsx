@@ -1,6 +1,15 @@
-import type { ErrorAlert, ToastAlert } from "./alerts.d";
-import { ErrorModalWrapper, ToastContainer, ToastStyle } from "./AlertStyles";
-import { errorDefaults, toastDefaults } from "./alert.constants";
+import type { ErrorAlert, ConfirmAlert, ToastAlert } from "./alerts.d";
+import {
+  ErrorModalWrapper,
+  ToastContainer,
+  ToastStyle,
+  alertButton,
+} from "./AlertStyles";
+import {
+  errorDefaults,
+  confirmDefaults,
+  toastDefaults,
+} from "./alert.constants";
 
 export function ErrorModal({
   alert,
@@ -15,6 +24,38 @@ export function ErrorModal({
     <ErrorModalWrapper
       alert={fullAlert as Required<ErrorAlert>}
       closeModal={() => closeModal(fullAlert.id)}
+    >
+      <p>{fullAlert.message}</p>
+    </ErrorModalWrapper>
+  );
+}
+
+export function ConfirmModal({
+  alert,
+  closeModal,
+}: {
+  alert: ConfirmAlert;
+  closeModal: (id?: string) => void;
+}) {
+  const { confirmLabel, onConfirm, ...fullAlert } = {
+    ...confirmDefaults,
+    ...alert,
+  };
+  const close = () => closeModal(fullAlert.id);
+
+  return (
+    <ErrorModalWrapper
+      alert={
+        { ...fullAlert, button: "None", bgdClick: true } as Required<ErrorAlert>
+      }
+      closeModal={close}
+      buttons={[
+        alertButton("Cancel", "base", close),
+        alertButton(confirmLabel, fullAlert.theme, () => {
+          close();
+          onConfirm();
+        }),
+      ]}
     >
       <p>{fullAlert.message}</p>
     </ErrorModalWrapper>

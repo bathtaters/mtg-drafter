@@ -10,10 +10,12 @@ export function ErrorModalWrapper({
   alert,
   children,
   closeModal,
+  buttons,
 }: {
   alert: Required<ErrorAlert>;
   children: ReactNode;
   closeModal: () => void;
+  buttons?: ReactNode;
 }) {
   const Icon = alertIcons[alert.theme];
   return (
@@ -26,7 +28,7 @@ export function ErrorModalWrapper({
       }
       setOpen={alert.bgdClick ? closeModal : undefined}
       isOpen={true}
-      buttons={errorButton(alert.button, alert.theme, closeModal)}
+      buttons={buttons ?? errorButton(alert.button, alert.theme, closeModal)}
       className={`${colorClasses[alert.theme]} shadow-lg shadow-black`}
     >
       {children}
@@ -42,16 +44,28 @@ export const errorButton = (
   if (label === "None") return [];
 
   return [
-    <button
-      type="button"
-      className={`btn shadow-xs shadow-black ${buttonClasses[theme]}`}
-      onClick={label === "Refresh" ? Router.reload : close}
-      key={label}
-    >
-      {label === "Refresh" ? "⟳" : label}
-    </button>,
+    alertButton(
+      label === "Refresh" ? "⟳" : label,
+      theme,
+      label === "Refresh" ? Router.reload : close,
+    ),
   ];
 };
+
+export const alertButton = (
+  label: string,
+  theme: AlertTheme,
+  onClick: () => void,
+) => (
+  <button
+    type="button"
+    className={`btn shadow-xs shadow-black ${buttonClasses[theme]}`}
+    onClick={onClick}
+    key={label}
+  >
+    {label}
+  </button>
+);
 
 // TOAST
 
