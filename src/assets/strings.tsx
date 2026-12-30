@@ -103,7 +103,6 @@ export const confirmButtonText = {
 };
 
 export const undoPickText = {
-  select: "Select a player to undo a pick",
   bot: (name: string) => `${name} is a bot (bots pick again right away)`,
   none: (name: string) => `${name} has no pick to undo this round`,
   undo: (name: string, round: number, pick: number) =>

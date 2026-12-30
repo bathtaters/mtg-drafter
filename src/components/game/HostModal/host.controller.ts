@@ -141,10 +141,10 @@ export function getAutopickButtonData(
 export function getUndoData(
   game: Partial<Game> | undefined,
   players: BasicPlayer[],
-  selectedId?: BasicPlayer["id"],
+  playerId: BasicPlayer["id"],
 ): UndoData {
-  const idx = players.findIndex(({ id }) => id === selectedId);
-  if (idx < 0) return { tooltip: undoPickText.select };
+  const idx = players.findIndex(({ id }) => id === playerId);
+  if (idx < 0) return { tooltip: "" };
 
   const { name, sessionId, pick } = players[idx];
   const seat = seatName(name, idx);
@@ -176,6 +176,21 @@ export function getRotoUndoData(
 }
 
 export type UndoData = { tooltip: string; pick?: number };
+
+export function getUndoButtonData(
+  game: Partial<Game> | undefined,
+  players: BasicPlayer[],
+  playerId: BasicPlayer["id"],
+  undoPick: Socket.UndoPick,
+): PlayerButtonData {
+  const { tooltip, pick } = getUndoData(game, players, playerId);
+  return {
+    icon: "undo",
+    tooltip,
+    action: pick == null ? undefined : () => undoPick(pick, playerId),
+  };
+}
+
 export type IconType =
   | "host"
   | "empty"
@@ -184,7 +199,8 @@ export type IconType =
   | "kick"
   | "ban"
   | "unban"
-  | "autopick";
+  | "autopick"
+  | "undo";
 export type SetHost = (hostId: string) => void;
 export type PlayerButtonData = {
   icon: IconType;

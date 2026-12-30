@@ -1,5 +1,4 @@
 import type { Game, BasicPlayer, Socket, PartialGame } from "types/game";
-import { useState } from "react";
 import { PlayerStatus } from "types/game";
 import ModalWrapper, { ModalButton } from "components/base/common/Modal";
 import Loader from "components/base/Loader";
@@ -22,7 +21,7 @@ import {
 } from "./HostModalStyles";
 import useHostController, {
   getRotoUndoData,
-  getUndoData,
+  getUndoButtonData,
 } from "./host.controller";
 import { setupLimits } from "assets/constants";
 import { confirmButtonText, rotoTimerText } from "assets/strings";
@@ -96,14 +95,12 @@ export default function HostModal({
   const currentName =
     (roto && players[roto.state.currentIdx]?.name) || "current player";
 
-  // Booster/cube: the seat to undo
-  const [selectedId, setSelectedId] = useState<string>();
-  const undo = roto
-    ? getRotoUndoData(
-        players,
-        gameIsEnded(game as Partial<Game>) ? 0 : roto.state.picksMade,
-      )
-    : getUndoData(game as Partial<Game>, players, selectedId);
+  const rotoUndo =
+    roto &&
+    getRotoUndoData(
+      players,
+      gameIsEnded(game as Partial<Game>) ? 0 : roto.state.picksMade,
+    );
 
   return (
     <ModalWrapper
@@ -182,22 +179,29 @@ export default function HostModal({
                 setStatus={setStatus}
                 setHost={setHost}
                 setAutopick={roto?.setAutopick}
-                selected={!roto && player.id === selectedId}
-                onSelect={roto ? undefined : () => setSelectedId(player.id)}
+                undo={
+                  roto
+                    ? undefined
+                    : getUndoButtonData(
+                        game as Partial<Game>,
+                        players,
+                        player.id,
+                        undoPick,
+                      )
+                }
               />
             ))}
           </PlayersWrapper>
-          <ConfirmButton
-            confirmKey={`${selectedId}:${undo.pick}`}
-            label={confirmButtonText.undo}
-            confirmLabel={confirmButtonText.undoConfirm}
-            tooltip={undo.tooltip}
-            disabled={undo.pick == null}
-            onConfirm={() =>
-              undo.pick != null &&
-              undoPick(undo.pick, roto ? undefined : selectedId)
-            }
-          />
+          {rotoUndo && (
+            <ConfirmButton
+              confirmKey={`undo:${rotoUndo.pick}`}
+              label={confirmButtonText.undo}
+              confirmLabel={confirmButtonText.undoConfirm}
+              tooltip={rotoUndo.tooltip}
+              disabled={rotoUndo.pick == null}
+              onConfirm={() => rotoUndo.pick != null && undoPick(rotoUndo.pick)}
+            />
+          )}
 
           <Moderation
             label="Moderation Controls"

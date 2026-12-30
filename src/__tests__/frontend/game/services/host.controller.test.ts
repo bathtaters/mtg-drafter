@@ -19,11 +19,11 @@ describe("getUndoData", () => {
       pick: 2,
     });
   });
-  it("has nothing to undo without a selection, for bots, or before a pick", () => {
-    expect(getUndoData(game, players).pick).toBeUndefined();
+  it("has nothing to undo for bots, or before a pick", () => {
     expect(getUndoData(game, players, "p2").tooltip).toMatch(
       /^Seat 2 is a bot/,
     );
+    expect(getUndoData(game, players, "p2").pick).toBeUndefined();
     expect(getUndoData(game, players, "p3").pick).toBeUndefined();
   });
   it("has nothing to undo outside a round", () => {
@@ -39,13 +39,13 @@ describe("getUndoData", () => {
 describe("getRotoUndoData", () => {
   // (Snake order for 3 seats: picks 1-3 = seats 1-3, picks 4-6 = seats 3-1)
   it("names the last person to pick, past any bots", () => {
-    expect(getRotoUndoData(players, 1).tooltip).toMatch(/^Undo Ann's pick 1,/);
+    expect(getRotoUndoData(players, 1).tooltip).toMatch(/^Undo Ann's pick 1\./);
     // (Pick 2 was a bot's: undoing it goes back to Ann's pick 1)
     expect(getRotoUndoData(players, 2)).toMatchObject({
-      tooltip: expect.stringMatching(/^Undo Ann's pick 1,/),
+      tooltip: expect.stringMatching(/^Undo Ann's pick 1\./),
       pick: 2,
     });
-    expect(getRotoUndoData(players, 3).tooltip).toMatch(/^Undo Cat's pick 3,/);
+    expect(getRotoUndoData(players, 3).tooltip).toMatch(/^Undo Cat's pick 3\./);
   });
   it("has nothing to undo without a person's pick", () => {
     const bots = players.map((p) => ({ ...p, sessionId: BOT }));

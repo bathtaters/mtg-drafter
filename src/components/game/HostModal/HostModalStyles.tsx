@@ -16,6 +16,7 @@ import BotIcon from "components/svgs/BotIcon";
 import EmptyIcon from "components/svgs/EmptyIcon";
 import LockIcon from "components/svgs/LockIcon";
 import AutoIcon from "components/svgs/AutoIcon";
+import ReloadIcon from "components/svgs/ReloadIcon";
 import { ExitIcon } from "components/svgs/MenuIcons";
 import { BanIcon, UnbanIcon } from "components/svgs/BanIcons";
 import { TimerLabel } from "components/setup/styles/FormStyles";
@@ -138,6 +139,7 @@ const buttonIcon: { [name in IconType]: ReactNode } = {
   ban: <BanIcon className="text-3xl -mt-1.5" />,
   unban: <UnbanIcon className="text-2xl" />,
   autopick: <AutoIcon className="w-5 m-auto stroke-current fill-none" />,
+  undo: <ReloadIcon className="w-4 m-auto fill-current" />,
 };
 
 export const PlayersWrapper = ({
@@ -153,21 +155,8 @@ export const PlayersWrapper = ({
   </>
 );
 
-export const PlayerWrapper = ({
-  children,
-  selected = false,
-  onClick,
-}: {
-  children?: ReactNode;
-  selected?: boolean;
-  onClick?: () => void;
-}) => (
-  <div
-    onClick={onClick}
-    className={`join items-center${onClick ? " cursor-pointer rounded-lg" : ""}${selected ? " ring-2 ring-warning" : ""}`}
-  >
-    {children}
-  </div>
+export const PlayerWrapper = ({ children }: { children?: ReactNode }) => (
+  <div className="join items-center">{children}</div>
 );
 
 export const NameEditor = (props: TextEditProps) => (
@@ -197,7 +186,9 @@ export const PlayerButton = ({
           ? "btn-warning tooltip-warning"
           : icon === "ban"
             ? "btn-error tooltip-error"
-            : icon === "unban"
+            : icon === "undo"
+              ? "btn-warning tooltip-warning"
+              : icon === "unban"
               ? "btn-success tooltip-success"
               : /* Default */ "btn-secondary tooltip-secondary"
     }${active ? " btn-active" : ""}${
