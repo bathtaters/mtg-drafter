@@ -79,4 +79,18 @@ describe("usePickInfo", () => {
     await new Promise((res) => setTimeout(res, 0));
     expect(fetches()).toBe(0);
   });
+
+  it("ignores undone picks", async () => {
+    (paginatedFetcher as jest.Mock).mockResolvedValueOnce([
+      { cardId: "c1", playerId: "p1", data: "1:1" },
+      { cardId: "c1", playerId: "p1", data: "1:-1" },
+      { cardId: "c1", playerId: "p2", data: "1:2" },
+    ]);
+    const r = setup({ game, players });
+    await waitFor(() =>
+      expect(r.result.current.data).toEqual({
+        c1: { name: "Bob", pack: 1, pick: 2 },
+      }),
+    );
+  });
 });

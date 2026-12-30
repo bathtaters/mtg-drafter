@@ -6,13 +6,13 @@ import type {
   PickInfo,
   TabLabels,
 } from "types/game";
-import { getPackIdx } from "../shared/game.utils";
+import { getPackIdx, livePicks } from "../shared/game.utils";
 
 export const logToPickInfo = (
   logEntries: LogEntryFull[],
   players?: BasicPlayer[]
 ) =>
-  logEntries.reduce((picks, entry) => {
+  livePicks(logEntries).reduce((picks, entry) => {
     if (!entry.cardId) return picks;
 
     const packPick = entry.data?.split(":");

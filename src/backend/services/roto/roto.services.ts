@@ -27,6 +27,7 @@ import {
   resolveQueue,
   slotCards,
 } from "components/game/shared/roto.utils";
+import { livePicks } from "components/game/shared/game.utils";
 
 type RotoPickOptions = {
   /** Session making the pick (null for server-made picks) */
@@ -592,7 +593,7 @@ export async function getRotoPicks(gameId: Game["id"]): Promise<RotoPick[]> {
     select: { cardId: true, playerId: true, data: true },
     orderBy: [{ time: "asc" }, { id: "asc" }],
   });
-  return entries.flatMap(({ cardId, playerId, data }) =>
+  return livePicks(entries).flatMap(({ cardId, playerId, data }) =>
     cardId && playerId
       ? // data is "round:overall"
         [{ cardId, playerId, n: Number(data?.split(":")[1]) }]

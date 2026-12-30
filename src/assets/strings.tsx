@@ -262,7 +262,8 @@ export const formatLogAction = (
       if (!data) return "picked";
 
       const [pack, pick = ""] = data.split(":", 2);
-      return ` pack-${pack.padStart(2, "0")} pick-${pick.padStart(2, "0")}`;
+      const undo = pick.startsWith("-");
+      return `${undo ? "UNDO" : ""} pack-${pack.padStart(2, "0")} pick-${pick.replace("-", "").padStart(2, "0")}`;
 
     case "view":
       if (!data) return "viewed";

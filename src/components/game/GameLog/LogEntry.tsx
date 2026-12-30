@@ -14,6 +14,9 @@ import { getName } from "./log.utils";
 import { formatLogAction, logFullDate, logTimestamp } from "assets/strings";
 import { ALL_WATCHERS, BOT } from "assets/constants";
 import { allActions } from "types/logs";
+import { isUndoEntry } from "../shared/game.utils";
+
+const UNDO_COLOR = 11;
 
 function FullLogEntry({
   entry,
@@ -28,7 +31,10 @@ function FullLogEntry({
   const playerIdx = playerId
     ? players.findIndex(({ id }) => id === playerId)
     : -2;
-  const actionIdx = allActions.indexOf(action);
+  const actionIdx =
+    action === "pick" && isUndoEntry(data)
+      ? UNDO_COLOR
+      : allActions.indexOf(action);
 
   const name = getName(entry);
   const isGame = ["settings", "round"].includes(action);
