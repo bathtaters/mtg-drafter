@@ -142,22 +142,19 @@ export function getUndoData(
   game: Partial<Game> | undefined,
   players: BasicPlayer[],
   selectedId?: BasicPlayer["id"],
-): { label: string; confirm?: string; pick?: number } {
+): UndoData {
   const idx = players.findIndex(({ id }) => id === selectedId);
-  if (idx < 0) return { label: undoPickText.select };
+  if (idx < 0) return { tooltip: undoPickText.select };
 
   const { name, sessionId, pick } = players[idx];
   const seat = seatName(name, idx);
-  if (sessionId === BOT) return { label: undoPickText.bot(seat) };
+  if (sessionId === BOT) return { tooltip: undoPickText.bot(seat) };
 
-  const active =
-    typeof game?.round === "number" &&
-    game.round >= 1 &&
-    game.round <= (game.roundCount ?? 0);
-  if (!active || pick <= 1) return { label: undoPickText.none(seat) };
+  const round = game?.round ?? 0;
+  const active = round >= 1 && round <= (game?.roundCount ?? 0);
+  if (!active || pick <= 1) return { tooltip: undoPickText.none(seat) };
   return {
-    label: undoPickText.undo(seat),
-    confirm: undoPickText.confirm(seat),
+    tooltip: undoPickText.undo(seat, round, pick - 1),
     pick: pick - 1,
   };
 }
@@ -166,21 +163,19 @@ export function getUndoData(
 export function getRotoUndoData(
   players: BasicPlayer[],
   picksMade: number,
-): { label: string; confirm?: string; pick?: number } {
+): UndoData {
   for (let n = picksMade; n > 0; n--) {
     const idx = getSeatAtPick(n - 1, players.length);
     if (players[idx]?.sessionId === BOT) continue;
-
-    const seat = seatName(players[idx]?.name, idx);
     return {
-      label: undoPickText.undo(seat),
-      confirm: undoPickText.confirm(seat),
+      tooltip: undoPickText.roto(seatName(players[idx]?.name, idx), n),
       pick: picksMade,
     };
   }
-  return { label: undoPickText.noPerson };
+  return { tooltip: undoPickText.noPerson };
 }
 
+export type UndoData = { tooltip: string; pick?: number };
 export type IconType =
   | "host"
   | "empty"

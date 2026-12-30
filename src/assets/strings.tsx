@@ -94,15 +94,23 @@ export const hostPlayerTooltips: {
   autopickOff: "Autopick off",
 };
 
+export const confirmButtonText = {
+  undo: "Undo Pick",
+  undoConfirm: "Confirm Undo",
+  force: "Force Pick",
+  forceConfirm: "Confirm Pick",
+  forceTip: (name: string) => `Pick for ${name} now`,
+};
+
 export const undoPickText = {
   select: "Select a player to undo a pick",
   bot: (name: string) => `${name} is a bot (bots pick again right away)`,
   none: (name: string) => `${name} has no pick to undo this round`,
-  undo: (name: string) => `Undo ${name}'s last pick`,
-  confirm: (name: string) => `Click again to undo ${name}'s last pick`,
+  undo: (name: string, round: number, pick: number) =>
+    `Undo ${name}'s round ${round}, pick ${pick}`,
   noPerson: "No pick by a person to undo",
-  rotoTip:
-    "Also undoes bot picks made since. Turns off the player's autopick. Queues are not refilled.",
+  roto: (name: string, pick: number) =>
+    `Undo ${name}'s pick ${pick}. (Turns off their autopick, does NOT refill queues.)`,
 };
 
 export const cardCounter = (count?: number, lands?: BoardLands) =>

@@ -93,12 +93,6 @@ export const TitlePauseContainer = ({ children }: { children?: ReactNode }) => (
   <div className="flex flex-row gap-4 items-center pb-4">{children}</div>
 );
 
-export const RotoPickButtonsContainer = ({
-  children,
-}: {
-  children?: ReactNode;
-}) => <div className="flex flex-wrap gap-2">{children}</div>;
-
 export const TitleEditor = (props: TextEditProps) => (
   <div className="font-serif text-xl bg-base-300 border border-secondary rounded-lg grow">
     <TextEditor

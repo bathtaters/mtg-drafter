@@ -32,7 +32,7 @@ export default function ConfirmButton({
     <button
       type="button"
       disabled={disabled}
-      className={`btn btn-sm btn-outline btn-warning mb-2 ${confirming ? "btn-active" : ""}`}
+      className={`btn btn-sm btn-outline btn-warning w-full mb-2 ${confirming ? "btn-active" : ""}`}
       onClick={() => {
         if (!confirming) return setConfirmFor(confirmKey);
         setConfirmFor(undefined);
