@@ -85,31 +85,42 @@ export const hostButtonLabel: { [label in GameStatus]?: string } & {
 };
 
 export const hostPlayerTooltips: {
-  [label in `set${"Host" | "Bot"}` | `autopick${"Bot" | "On" | "Off"}`]: string;
+  [
+    label in `set${"Host" | "Bot"}` | `autopick${"Bot" | "On" | "Off"}` | "undo"
+  ]: string;
 } = {
   setHost: "Make Host",
   setBot: "Add Bot",
   autopickBot: "Bots always autopick",
   autopickOn: "Autopick on",
   autopickOff: "Autopick off",
+  undo: "Undo last pick",
 };
 
-export const confirmButtonText = {
-  undo: "Undo Pick",
-  undoConfirm: "Confirm Undo",
-  force: "Force Pick",
-  forceConfirm: "Confirm Pick",
-  forceTip: (name: string) => `Pick for ${name} now`,
+export const confirmText = {
+  undo: {
+    title: "Undo Pick",
+    booster: (name: string, round: number, pick: number) =>
+      `Undo ${name}'s round ${round}, pick ${pick}? Bot picks made from this pack since then are undone too.`,
+    roto: (name: string, pick: number) =>
+      `Undo ${name}'s pick ${pick}? Any bot picks made since are undone too, and ${name}'s autopick is turned off. Queues are not refilled.`,
+  },
+  force: {
+    title: "Force Pick",
+    message: (name: string) =>
+      `Pick for ${name} now? The server uses their queue, otherwise the best card for their colors.`,
+  },
+  host: {
+    title: "Make Host",
+    message: (name: string) =>
+      `Make ${name} the host? You lose the host tools.`,
+  },
 };
 
-export const undoPickText = {
+export const undoDisabledText = {
   bot: (name: string) => `${name} is a bot (bots pick again right away)`,
   none: (name: string) => `${name} has no pick to undo this round`,
-  undo: (name: string, round: number, pick: number) =>
-    `Undo ${name}'s round ${round}, pick ${pick}`,
   noPerson: "No pick by a person to undo",
-  roto: (name: string, pick: number) =>
-    `Undo ${name}'s pick ${pick}. (Turns off their autopick, does NOT refill queues.)`,
 };
 
 export const cardCounter = (count?: number, lands?: BoardLands) =>

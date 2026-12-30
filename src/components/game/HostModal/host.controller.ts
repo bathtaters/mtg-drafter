@@ -9,13 +9,19 @@ import { useLocalStorage } from "components/base/libs/storage";
 import { debounce } from "components/base/services/common.services";
 import { gameIsLocked, gameIsPaused } from "../shared/game.utils";
 import { getSeatAtPick, seatName } from "../shared/roto.utils";
-import { hostPlayerTooltips, undoPickText } from "assets/strings";
+import type { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
+import {
+  confirmText,
+  hostPlayerTooltips,
+  undoDisabledText,
+} from "assets/strings";
 import { BOT, shareWatch } from "assets/constants";
 
 export default function useHostController(
   game: Partial<Game> | undefined,
   setOptions: Socket.SetOptions,
   banSession: Socket.BanSession,
+  confirm: AlertsReturn["newConfirm"],
 ) {
   // Collapsing sections
   const [expanded, setExpanded] = useLocalStorage<number>("hostModalSection");
@@ -79,7 +85,13 @@ export default function useHostController(
     lockGame,
     title: game?.name || "",
     setTitle: (name?: string) => name && setOptions({ name }),
-    setHost: (hostId?: string) => hostId && setOptions({ hostId }),
+    setHost: ((hostId, name) =>
+      confirm({
+        title: confirmText.host.title,
+        confirmLabel: confirmText.host.title,
+        message: confirmText.host.message(name || "this user"),
+        onConfirm: () => setOptions({ hostId }),
+      })) as SetHost,
     paused: gameIsPaused(game),
     copyProps: {
       ...shareWatch,
@@ -144,17 +156,17 @@ export function getUndoData(
   playerId: BasicPlayer["id"],
 ): UndoData {
   const idx = players.findIndex(({ id }) => id === playerId);
-  if (idx < 0) return { tooltip: "" };
+  if (idx < 0) return { disabled: "" };
 
   const { name, sessionId, pick } = players[idx];
   const seat = seatName(name, idx);
-  if (sessionId === BOT) return { tooltip: undoPickText.bot(seat) };
+  if (sessionId === BOT) return { disabled: undoDisabledText.bot(seat) };
 
   const round = game?.round ?? 0;
   const active = round >= 1 && round <= (game?.roundCount ?? 0);
-  if (!active || pick <= 1) return { tooltip: undoPickText.none(seat) };
+  if (!active || pick <= 1) return { disabled: undoDisabledText.none(seat) };
   return {
-    tooltip: undoPickText.undo(seat, round, pick - 1),
+    message: confirmText.undo.booster(seat, round, pick - 1),
     pick: pick - 1,
   };
 }
@@ -168,26 +180,43 @@ export function getRotoUndoData(
     const idx = getSeatAtPick(n - 1, players.length);
     if (players[idx]?.sessionId === BOT) continue;
     return {
-      tooltip: undoPickText.roto(seatName(players[idx]?.name, idx), n),
+      message: confirmText.undo.roto(seatName(players[idx]?.name, idx), n),
       pick: picksMade,
     };
   }
-  return { tooltip: undoPickText.noPerson };
+  return { disabled: undoDisabledText.noPerson };
 }
 
-export type UndoData = { tooltip: string; pick?: number };
+export type UndoData = { disabled?: string; message?: string; pick?: number };
+
+export const confirmUndo = (
+  confirm: AlertsReturn["newConfirm"],
+  undoPick: Socket.UndoPick,
+  { message, pick }: UndoData,
+  playerId?: BasicPlayer["id"],
+) =>
+  pick == null
+    ? undefined
+    : () =>
+        confirm({
+          title: confirmText.undo.title,
+          confirmLabel: confirmText.undo.title,
+          message,
+          onConfirm: () => undoPick(pick, playerId),
+        });
 
 export function getUndoButtonData(
   game: Partial<Game> | undefined,
   players: BasicPlayer[],
   playerId: BasicPlayer["id"],
   undoPick: Socket.UndoPick,
+  confirm: AlertsReturn["newConfirm"],
 ): PlayerButtonData {
-  const { tooltip, pick } = getUndoData(game, players, playerId);
+  const undo = getUndoData(game, players, playerId);
   return {
     icon: "undo",
-    tooltip,
-    action: pick == null ? undefined : () => undoPick(pick, playerId),
+    tooltip: undo.disabled ?? hostPlayerTooltips.undo,
+    action: confirmUndo(confirm, undoPick, undo, playerId),
   };
 }
 
@@ -201,7 +230,7 @@ export type IconType =
   | "unban"
   | "autopick"
   | "undo";
-export type SetHost = (hostId: string) => void;
+export type SetHost = (hostId: string, name?: string | null) => void;
 export type PlayerButtonData = {
   icon: IconType;
   tooltip?: string;

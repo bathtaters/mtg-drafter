@@ -6,6 +6,7 @@ import {
   type PlayerButtonData,
   type SetHost,
 } from "./host.controller";
+import { seatName } from "../shared/roto.utils";
 import { setupLimits } from "assets/constants";
 
 type Props = {
@@ -34,7 +35,7 @@ export default function PlayerEntry({
     player.sessionId,
     isHost,
     setStatus,
-    setHost,
+    (hostId) => setHost(hostId, seatName(player.name, player.index)),
   );
 
   return (

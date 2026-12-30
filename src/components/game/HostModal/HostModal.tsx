@@ -5,7 +5,6 @@ import Loader from "components/base/Loader";
 import Moderation from "./HostModeration";
 import PlayerEntry from "./PlayerEntry";
 import RotoOrderControls from "./RotoOrderControls";
-import ConfirmButton from "./ConfirmButton";
 import PasswordForm from "components/base/common/FormElements/PasswordForm";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import {
@@ -18,13 +17,15 @@ import {
   LockButton,
   linkClass,
   WatchersContainer,
+  HostActionButton,
 } from "./HostModalStyles";
 import useHostController, {
+  confirmUndo,
   getRotoUndoData,
   getUndoButtonData,
 } from "./host.controller";
 import { setupLimits } from "assets/constants";
-import { confirmButtonText, rotoTimerText } from "assets/strings";
+import { confirmText, hostPlayerTooltips, rotoTimerText } from "assets/strings";
 import { getRotoState, isRoto } from "../shared/roto.utils";
 import { gameIsEnded } from "../shared/game.utils";
 import CopyLink from "components/base/common/CopyLink";
@@ -51,6 +52,7 @@ type Props = {
     forcePick: Socket.ForcePick;
   };
   notify: AlertsReturn["newToast"];
+  confirm: AlertsReturn["newConfirm"];
 };
 
 export default function HostModal({
@@ -69,6 +71,7 @@ export default function HostModal({
   undoPick,
   rotoTools,
   notify,
+  confirm,
 }: Props) {
   const {
     expanded,
@@ -85,7 +88,7 @@ export default function HostModal({
     setHost,
     paused,
     copyProps,
-  } = useHostController(game, setOptions, banSession);
+  } = useHostController(game, setOptions, banSession, confirm);
 
   const roto =
     rotoTools && isRoto(game)
@@ -146,12 +149,17 @@ export default function HostModal({
           )}
 
           {roto?.state.started && !roto.state.ended && (
-            <ConfirmButton
-              confirmKey={roto.state.picksMade + 1}
-              label={confirmButtonText.force}
-              confirmLabel={confirmButtonText.forceConfirm}
-              tooltip={confirmButtonText.forceTip(currentName)}
-              onConfirm={() => roto.forcePick(roto.state.picksMade + 1)}
+            <HostActionButton
+              label={confirmText.force.title}
+              onClick={() => {
+                const n = roto.state.picksMade + 1;
+                confirm({
+                  title: confirmText.force.title,
+                  confirmLabel: confirmText.force.title,
+                  message: confirmText.force.message(currentName),
+                  onConfirm: () => roto.forcePick(n),
+                });
+              }}
             />
           )}
         </Collapser>
@@ -187,19 +195,18 @@ export default function HostModal({
                         players,
                         player.id,
                         undoPick,
+                        confirm,
                       )
                 }
               />
             ))}
           </PlayersWrapper>
           {rotoUndo && (
-            <ConfirmButton
-              confirmKey={`undo:${rotoUndo.pick}`}
-              label={confirmButtonText.undo}
-              confirmLabel={confirmButtonText.undoConfirm}
-              tooltip={rotoUndo.tooltip}
+            <HostActionButton
+              label={confirmText.undo.title}
+              tooltip={rotoUndo.disabled ?? hostPlayerTooltips.undo}
               disabled={rotoUndo.pick == null}
-              onConfirm={() => rotoUndo.pick != null && undoPick(rotoUndo.pick)}
+              onClick={confirmUndo(confirm, undoPick, rotoUndo)}
             />
           )}
 

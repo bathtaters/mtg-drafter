@@ -89,6 +89,7 @@ export default function Game(props: ServerProps) {
     startTimer,
     newError,
     newToast,
+    newConfirm,
     ErrorComponent,
     ConfirmComponent,
     ToastComponent,
@@ -298,6 +299,7 @@ export default function Game(props: ServerProps) {
           banSession={banSession}
           undoPick={undoPick}
           rotoTools={{ setOrder, setAutopick, shuffleOrder, forcePick }}
+          confirm={newConfirm}
           setLog={toggleLogModal}
           notify={newToast}
         />

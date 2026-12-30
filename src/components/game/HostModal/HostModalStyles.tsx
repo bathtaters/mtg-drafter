@@ -142,6 +142,36 @@ const buttonIcon: { [name in IconType]: ReactNode } = {
   undo: <ReloadIcon className="w-4 m-auto fill-current" />,
 };
 
+export const HostActionButton = ({
+  label,
+  tooltip,
+  disabled = false,
+  onClick,
+}: {
+  label: string;
+  tooltip?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}) => {
+  const button = (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="btn btn-sm btn-outline btn-warning w-full mb-2"
+    >
+      {label}
+    </button>
+  );
+  return !tooltip ? (
+    button
+  ) : (
+    <span data-tip={tooltip} className="tooltip tooltip-warning tooltip-top">
+      {button}
+    </span>
+  );
+};
+
 export const PlayersWrapper = ({
   label,
   children,
