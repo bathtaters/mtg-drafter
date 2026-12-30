@@ -30,7 +30,7 @@ export const getPickNumber = (round: number, seat: number, seatCount: number) =>
   (round - 1) * seatCount + (isAscending(round) ? seat : seatCount - 1 - seat);
 
 /** Seat (0-based) that makes the given overall pick (0-based). */
-const getSeatAtPick = (pickIndex: number, seatCount: number) => {
+export const getSeatAtPick = (pickIndex: number, seatCount: number) => {
   const round = Math.floor(pickIndex / seatCount) + 1;
   const position = pickIndex % seatCount;
   return isAscending(round) ? position : seatCount - 1 - position;

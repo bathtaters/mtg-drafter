@@ -100,6 +100,9 @@ export const undoPickText = {
   none: (name: string) => `${name} has no pick to undo this round`,
   undo: (name: string) => `Undo ${name}'s last pick`,
   confirm: (name: string) => `Click again to undo ${name}'s last pick`,
+  noPerson: "No pick by a person to undo",
+  rotoTip:
+    "Also undoes bot picks made since. Turns off the player's autopick. Queues are not refilled.",
 };
 
 export const cardCounter = (count?: number, lands?: BoardLands) =>

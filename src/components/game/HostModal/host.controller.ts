@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocalStorage } from "components/base/libs/storage";
 import { debounce } from "components/base/services/common.services";
 import { gameIsLocked, gameIsPaused } from "../shared/game.utils";
-import { seatName } from "../shared/roto.utils";
+import { getSeatAtPick, seatName } from "../shared/roto.utils";
 import { hostPlayerTooltips, undoPickText } from "assets/strings";
 import { BOT, shareWatch } from "assets/constants";
 
@@ -160,6 +160,25 @@ export function getUndoData(
     confirm: undoPickText.confirm(seat),
     pick: pick - 1,
   };
+}
+
+/** Rotisserie: the undo button (the last pick made by a person) */
+export function getRotoUndoData(
+  players: BasicPlayer[],
+  picksMade: number,
+): { label: string; confirm?: string; pick?: number } {
+  for (let n = picksMade; n > 0; n--) {
+    const idx = getSeatAtPick(n - 1, players.length);
+    if (players[idx]?.sessionId === BOT) continue;
+
+    const seat = seatName(players[idx]?.name, idx);
+    return {
+      label: undoPickText.undo(seat),
+      confirm: undoPickText.confirm(seat),
+      pick: picksMade,
+    };
+  }
+  return { label: undoPickText.noPerson };
 }
 
 export type IconType =

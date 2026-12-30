@@ -93,6 +93,12 @@ export const TitlePauseContainer = ({ children }: { children?: ReactNode }) => (
   <div className="flex flex-row gap-4 items-center pb-4">{children}</div>
 );
 
+export const RotoPickButtonsContainer = ({
+  children,
+}: {
+  children?: ReactNode;
+}) => <div className="flex flex-wrap gap-2">{children}</div>;
+
 export const TitleEditor = (props: TextEditProps) => (
   <div className="font-serif text-xl bg-base-300 border border-secondary rounded-lg grow">
     <TextEditor
@@ -103,7 +109,7 @@ export const TitleEditor = (props: TextEditProps) => (
 );
 
 export const PauseButton = (
-  props: Omit<IconToggleProps, "className" | "children">
+  props: Omit<IconToggleProps, "className" | "children">,
 ) => (
   <IconToggle {...props} className="btn btn-secondary btn-circle">
     <PlayIcon className="fill-current w-8" />
@@ -112,7 +118,7 @@ export const PauseButton = (
 );
 
 export const HostTimerInput = (
-  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max" | "keys">
+  props: Pick<RangeInputProps, "value" | "setValue" | "min" | "max" | "keys">,
 ) => (
   <RangeInput
     keys={timerText}

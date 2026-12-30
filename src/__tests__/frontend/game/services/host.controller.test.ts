@@ -1,5 +1,8 @@
 import type { BasicPlayer } from "types/game";
-import { getUndoData } from "components/game/HostModal/host.controller";
+import {
+  getRotoUndoData,
+  getUndoData,
+} from "components/game/HostModal/host.controller";
 import { BOT } from "assets/constants";
 
 const game = { round: 1, roundCount: 3 };
@@ -29,5 +32,22 @@ describe("getUndoData", () => {
     expect(
       getUndoData({ ...game, round: 0 }, players, "p1").pick,
     ).toBeUndefined();
+  });
+});
+
+describe("getRotoUndoData", () => {
+  // (Snake order for 3 seats: picks 1-3 = seats 1-3, picks 4-6 = seats 3-1)
+  it("names the last person to pick, past any bots", () => {
+    expect(getRotoUndoData(players, 1).label).toBe("Undo Ann's last pick");
+    expect(getRotoUndoData(players, 2)).toMatchObject({
+      label: "Undo Ann's last pick",
+      pick: 2,
+    });
+    expect(getRotoUndoData(players, 3).label).toBe("Undo Cat's last pick");
+  });
+  it("has nothing to undo without a person's pick", () => {
+    const bots = players.map((p) => ({ ...p, sessionId: BOT }));
+    expect(getRotoUndoData(bots, 3).pick).toBeUndefined();
+    expect(getRotoUndoData(players, 0).pick).toBeUndefined();
   });
 });

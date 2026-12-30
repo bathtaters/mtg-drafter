@@ -19,11 +19,16 @@ import {
   LockButton,
   linkClass,
   WatchersContainer,
+  RotoPickButtonsContainer,
 } from "./HostModalStyles";
-import useHostController, { getUndoData } from "./host.controller";
+import useHostController, {
+  getRotoUndoData,
+  getUndoData,
+} from "./host.controller";
 import { setupLimits } from "assets/constants";
-import { rotoTimerText } from "assets/strings";
+import { rotoTimerText, undoPickText } from "assets/strings";
 import { getRotoState, isRoto } from "../shared/roto.utils";
+import { gameIsEnded } from "../shared/game.utils";
 import CopyLink from "components/base/common/CopyLink";
 
 type Props = {
@@ -92,6 +97,11 @@ export default function HostModal({
   const currentName =
     (roto && players[roto.state.currentIdx]?.name) || "current player";
 
+  const rotoUndo =
+    roto?.state.picksMade && !gameIsEnded(game as Partial<Game>)
+      ? getRotoUndoData(players, roto.state.picksMade)
+      : undefined;
+
   // Booster/cube: the seat to undo
   const [selectedId, setSelectedId] = useState<string>();
   const undo = getUndoData(game as Partial<Game>, players, selectedId);
@@ -139,13 +149,29 @@ export default function HostModal({
             />
           )}
 
-          {roto?.state.started && !roto.state.ended && (
-            <ConfirmButton
-              confirmKey={roto.state.picksMade + 1}
-              label={`Force pick for ${currentName}`}
-              confirmLabel={`Click again to pick for ${currentName}`}
-              onConfirm={() => roto.forcePick(roto.state.picksMade + 1)}
-            />
+          {roto?.state.started && (
+            <RotoPickButtonsContainer>
+              {!roto.state.ended && (
+                <ConfirmButton
+                  confirmKey={roto.state.picksMade + 1}
+                  label={`Force pick for ${currentName}`}
+                  confirmLabel={`Click again to pick for ${currentName}`}
+                  onConfirm={() => roto.forcePick(roto.state.picksMade + 1)}
+                />
+              )}
+              {rotoUndo && (
+                <ConfirmButton
+                  confirmKey={`undo:${rotoUndo.pick}`}
+                  label={rotoUndo.label}
+                  confirmLabel={rotoUndo.confirm ?? rotoUndo.label}
+                  disabled={rotoUndo.pick == null}
+                  tooltip={undoPickText.rotoTip}
+                  onConfirm={() =>
+                    rotoUndo.pick != null && undoPick(rotoUndo.pick)
+                  }
+                />
+              )}
+            </RotoPickButtonsContainer>
           )}
         </Collapser>
 

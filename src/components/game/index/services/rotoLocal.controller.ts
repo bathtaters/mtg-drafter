@@ -104,6 +104,11 @@ export default function useRotoLocal(
     [applyClaim],
   );
 
+  // Picks from #n on were undone: don't replay them over the reload
+  const dropClaims = useCallback((n: number) => {
+    claimLog.current = claimLog.current.filter((claim) => claim.n < n);
+  }, []);
+
   // The game was paused: stop the clock now
   const pauseClock = useCallback(
     () =>
@@ -172,6 +177,7 @@ export default function useRotoLocal(
     queue,
     setQueue,
     claimCard,
+    dropClaims,
     pauseClock,
     pickAnswerRef,
     setAutopick,

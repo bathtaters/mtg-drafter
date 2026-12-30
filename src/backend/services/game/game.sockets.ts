@@ -27,7 +27,10 @@ import {
 import { getTimerSettings } from "backend/services/roto/roto.services";
 import { getRotoPickSeconds } from "backend/utils/roto/roto.utils";
 import { continueDraft } from "backend/services/roto/roto.runtime";
-import { handleRotoRound } from "backend/services/roto/roto.sockets";
+import {
+  handleRotoRound,
+  handleRotoUndo,
+} from "backend/services/roto/roto.sockets";
 import { assertHost } from "./auth.services";
 import { setupLimits } from "assets/constants";
 import validation, { authPassword, gameOptions } from "types/game.validation";
@@ -282,7 +285,7 @@ export default function addGameListeners(
       pick = pickNumber.parse(pick);
       await assertHost(io, gameId, currentSessionId);
       if (socket.data.isRoto)
-        throw new Error("Rotisserie undo is not available yet");
+        return await handleRotoUndo(io, gameId, pick, currentSessionId);
 
       const id = validation.id.parse(playerId);
 
