@@ -16,9 +16,10 @@ export type Props = {
   gameLog: GameLog;
   players: BasicPlayer[];
   packs?: PackFull[];
+  isRoto?: boolean;
 };
 
-export default function GameLog({ gameLog, players, packs }: Props) {
+export default function GameLog({ gameLog, players, packs, isRoto }: Props) {
   const { card, setCard, zoom, setZoom, width } = useCardPopout(packs);
   const intersectionRef = useIntersection(
     gameLog.intersectFetch,
@@ -44,6 +45,7 @@ export default function GameLog({ gameLog, players, packs }: Props) {
                     <LogEntry
                       {...entry}
                       isPrivate={gameLog.options.hidePrivate}
+                      isRoto={isRoto}
                       players={players}
                       setCard={setCard}
                     />

@@ -96,7 +96,7 @@ export default function WatchBody({
         </WatchGameLogWrapper>
       ) : selectedTab === WatcherTabs.log ? (
         <WatchGameLogWrapper>
-          <GameLog {...props} />
+          <GameLog {...props} isRoto={isRoto(props.game)} />
         </WatchGameLogWrapper>
       ) : selectedTab === WatcherTabs.cards && isRoto(props.game) ? (
         <RotoViewer

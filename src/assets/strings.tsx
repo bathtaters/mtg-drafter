@@ -273,6 +273,7 @@ export const formatLogAction = (
   data: LogData,
   hostId: Game["hostId"],
   gameData?: Partial<Game>,
+  isRoto = false,
 ) => {
   // Log output: Player|Game <formatLogAction()> <data|card|none> <byHost>
 
@@ -282,7 +283,7 @@ export const formatLogAction = (
 
       const [pack, pick = ""] = data.split(":", 2);
       const undo = pick.startsWith("-");
-      return `${undo ? "UNDO" : ""} pack-${pack.padStart(2, "0")} pick-${pick.replace("-", "").padStart(2, "0")}`;
+      return `${undo ? "UNDO" : ""} ${isRoto ? "round" : "pack"}-${pack.padStart(2, "0")} pick-${pick.replace("-", "").padStart(2, "0")}`;
 
     case "view":
       if (!data) return "viewed";

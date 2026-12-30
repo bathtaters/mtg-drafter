@@ -256,6 +256,7 @@ export default function Game(props: ServerProps) {
           gameLog={gameLog}
           players={players}
           packs={packs}
+          isRoto={isRoto(game)}
           gameEnded={gameIsEnded(game)}
         />
       )}
