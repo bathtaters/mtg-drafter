@@ -13,6 +13,7 @@ import {
   pickCard,
   updateGame,
   checkBan,
+  undoPick,
 } from "./game.services";
 import { getBotPicks } from "./bot.services";
 import {
@@ -30,6 +31,7 @@ import { handleRotoRound } from "backend/services/roto/roto.sockets";
 import { assertHost } from "./auth.services";
 import { setupLimits } from "assets/constants";
 import validation, { authPassword, gameOptions } from "types/game.validation";
+import { pickNumber } from "types/roto.validation";
 import { gameIsEnded } from "components/game/shared/game.utils";
 import { banMsg, noPwMsg, viewAuthError } from "assets/strings";
 
@@ -269,6 +271,34 @@ export default function addGameListeners(
       socket.emit(
         "errorMsg",
         `Error dropping watcher: ${err.message || "Unknown"}`,
+      );
+    }
+  });
+
+  socket.on("undoPick", async (gameId, pick, playerId) => {
+    try {
+      // Validation
+      gameId = validation.id.parse(gameId);
+      pick = pickNumber.parse(pick);
+      await assertHost(io, gameId, currentSessionId);
+      if (socket.data.isRoto)
+        throw new Error("Rotisserie undo is not available yet");
+
+      const id = validation.id.parse(playerId);
+
+      // Update DB (Queued with bot picks)
+      await serialized(`bots:${gameId}`, () =>
+        undoPick(gameId, id, pick, currentSessionId),
+      );
+
+      // Update Client(s)
+      io.emit("updateUndo", id, pick);
+
+      // Handle Error
+    } catch (err: any) {
+      socket.emit(
+        "errorMsg",
+        `Error undoing pick: ${err.message || "Unknown"}`,
       );
     }
   });

@@ -180,6 +180,14 @@ export default function useLocalController(
     [game?.url, player?.id, updateLocal, resetTimer, newError],
   );
 
+  const undoPick: Local.UndoPick = useCallback(
+    (playerId) => {
+      if (playerId === player?.id)
+        notify({ message: "The host undid your last pick.", theme: "info" });
+    },
+    [player?.id, notify],
+  );
+
   const swapCard: Local.SwapCard = useCallback((pickedCardId, board) => {
     updatePlayer(
       (p) =>
@@ -298,6 +306,7 @@ export default function useLocalController(
     nextRound,
     pauseGame,
     pickCard,
+    undoPick,
     swapCard,
     setLands,
     setStatus,

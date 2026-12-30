@@ -153,8 +153,21 @@ export const PlayersWrapper = ({
   </>
 );
 
-export const PlayerWrapper = ({ children }: { children?: ReactNode }) => (
-  <div className="join items-center">{children}</div>
+export const PlayerWrapper = ({
+  children,
+  selected = false,
+  onClick,
+}: {
+  children?: ReactNode;
+  selected?: boolean;
+  onClick?: () => void;
+}) => (
+  <div
+    onClick={onClick}
+    className={`join items-center${onClick ? " cursor-pointer rounded-lg" : ""}${selected ? " ring-2 ring-warning" : ""}`}
+  >
+    {children}
+  </div>
 );
 
 export const NameEditor = (props: TextEditProps) => (

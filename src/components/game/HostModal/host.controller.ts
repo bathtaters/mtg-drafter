@@ -8,13 +8,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocalStorage } from "components/base/libs/storage";
 import { debounce } from "components/base/services/common.services";
 import { gameIsLocked, gameIsPaused } from "../shared/game.utils";
-import { hostPlayerTooltips } from "assets/strings";
+import { seatName } from "../shared/roto.utils";
+import { hostPlayerTooltips, undoPickText } from "assets/strings";
 import { BOT, shareWatch } from "assets/constants";
 
 export default function useHostController(
   game: Partial<Game> | undefined,
   setOptions: Socket.SetOptions,
-  banSession: Socket.BanSession
+  banSession: Socket.BanSession,
 ) {
   // Collapsing sections
   const [expanded, setExpanded] = useLocalStorage<number>("hostModalSection");
@@ -23,7 +24,7 @@ export default function useHostController(
       index
         ? () => setExpanded((value) => (value === index ? 0 : index))
         : () => setExpanded(0),
-    [setExpanded]
+    [setExpanded],
   );
 
   // Change timer
@@ -37,9 +38,9 @@ export default function useHostController(
     () =>
       debounce<[number]>(
         (timerBase: number) => setOptions({ timerBase }),
-        2500
+        2500,
       ),
-    [setOptions]
+    [setOptions],
   );
 
   const updateTimer = useCallback(
@@ -48,7 +49,7 @@ export default function useHostController(
       setTimer(timer);
       setOptionsDebounced(timer);
     },
-    [setOptionsDebounced]
+    [setOptionsDebounced],
   );
 
   // Banning
@@ -57,13 +58,13 @@ export default function useHostController(
 
   const lockGame = useCallback(
     (unlock?: boolean) => banSession(null, unlock),
-    [banSession]
+    [banSession],
   );
   const banPlayer = useCallback(
     (sessionId?: string | null, unban?: boolean, playerId?: string) => {
       sessionId && banSession(sessionId, unban, playerId);
     },
-    [banSession]
+    [banSession],
   );
 
   return {
@@ -92,7 +93,7 @@ export function getPlayerButtonData(
   sessionId: string | null,
   isHost: boolean,
   setStatus?: Socket.SetStatus,
-  setHost?: SetHost
+  setHost?: SetHost,
 ): PlayerButtonData {
   if (isHost) return { icon: "host" };
   if (sessionId === BOT) return { icon: "bot" };
@@ -116,7 +117,7 @@ export function getPlayerButtonData(
 /** Rotisserie: a seat's autopick switch (bots always autopick) */
 export function getAutopickButtonData(
   player: Pick<BasicPlayer, "id" | "sessionId" | "autopick">,
-  setAutopick: Socket.SetAutopick
+  setAutopick: Socket.SetAutopick,
 ): PlayerButtonData {
   if (player.sessionId === BOT)
     return {
@@ -134,6 +135,30 @@ export function getAutopickButtonData(
     action: player.sessionId
       ? () => setAutopick(player.id, !player.autopick, true)
       : undefined,
+  };
+}
+
+export function getUndoData(
+  game: Partial<Game> | undefined,
+  players: BasicPlayer[],
+  selectedId?: BasicPlayer["id"],
+): { label: string; confirm?: string; pick?: number } {
+  const idx = players.findIndex(({ id }) => id === selectedId);
+  if (idx < 0) return { label: undoPickText.select };
+
+  const { name, sessionId, pick } = players[idx];
+  const seat = seatName(name, idx);
+  if (sessionId === BOT) return { label: undoPickText.bot(seat) };
+
+  const active =
+    typeof game?.round === "number" &&
+    game.round >= 1 &&
+    game.round <= (game.roundCount ?? 0);
+  if (!active || pick <= 1) return { label: undoPickText.none(seat) };
+  return {
+    label: undoPickText.undo(seat),
+    confirm: undoPickText.confirm(seat),
+    pick: pick - 1,
   };
 }
 

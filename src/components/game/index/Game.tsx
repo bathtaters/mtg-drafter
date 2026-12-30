@@ -78,6 +78,7 @@ export default function Game(props: ServerProps) {
     setAutopick,
     shuffleOrder,
     forcePick,
+    undoPick,
     setStatus,
     setWatchPw,
     dropWatcher,
@@ -293,6 +294,7 @@ export default function Game(props: ServerProps) {
           setWatchPw={setWatchPw}
           dropWatcher={dropWatcher}
           banSession={banSession}
+          undoPick={undoPick}
           rotoTools={{ setOrder, setAutopick, shuffleOrder, forcePick }}
           setLog={toggleLogModal}
           notify={newToast}

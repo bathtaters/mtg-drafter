@@ -15,6 +15,9 @@ type Props = {
   setHost: SetHost;
   /** Rotisserie: the seat's autopick mode (bots always autopick) */
   setAutopick?: Socket.SetAutopick;
+  /** Booster/cube: undo seat selection */
+  selected?: boolean;
+  onSelect?: () => void;
 };
 
 export default function PlayerEntry({
@@ -24,17 +27,19 @@ export default function PlayerEntry({
   setStatus,
   setHost,
   setAutopick,
+  selected,
+  onSelect,
 }: Props) {
   const buttonData = getPlayerButtonData(
     player.id,
     player.sessionId,
     isHost,
     setStatus,
-    setHost
+    setHost,
   );
 
   return (
-    <PlayerWrapper>
+    <PlayerWrapper selected={selected} onClick={onSelect}>
       <PlayerButton {...buttonData} />
       {setAutopick && (
         <PlayerButton {...getAutopickButtonData(player, setAutopick)} />

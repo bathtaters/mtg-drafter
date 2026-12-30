@@ -1,11 +1,12 @@
 import type { Game, BasicPlayer, Socket, PartialGame } from "types/game";
+import { useState } from "react";
 import { PlayerStatus } from "types/game";
 import ModalWrapper, { ModalButton } from "components/base/common/Modal";
 import Loader from "components/base/Loader";
 import Moderation from "./HostModeration";
 import PlayerEntry from "./PlayerEntry";
 import RotoOrderControls from "./RotoOrderControls";
-import ForcePickButton from "./ForcePickButton";
+import ConfirmButton from "./ConfirmButton";
 import PasswordForm from "components/base/common/FormElements/PasswordForm";
 import { AlertsReturn } from "components/base/common/Alerts/alerts.hook";
 import {
@@ -19,7 +20,7 @@ import {
   linkClass,
   WatchersContainer,
 } from "./HostModalStyles";
-import useHostController from "./host.controller";
+import useHostController, { getUndoData } from "./host.controller";
 import { setupLimits } from "assets/constants";
 import { rotoTimerText } from "assets/strings";
 import { getRotoState, isRoto } from "../shared/roto.utils";
@@ -38,6 +39,7 @@ type Props = {
   setWatchPw: Socket.SetWatchPw;
   dropWatcher: Socket.DropWatcher;
   banSession: Socket.BanSession;
+  undoPick: Socket.UndoPick;
   /** Rotisserie-only host actions */
   rotoTools?: {
     setOrder: Socket.SetOrder;
@@ -61,6 +63,7 @@ export default function HostModal({
   setWatchPw,
   dropWatcher,
   banSession,
+  undoPick,
   rotoTools,
   notify,
 }: Props) {
@@ -85,6 +88,13 @@ export default function HostModal({
     rotoTools && isRoto(game)
       ? { ...rotoTools, state: getRotoState(players, game) }
       : undefined;
+
+  const currentName =
+    (roto && players[roto.state.currentIdx]?.name) || "current player";
+
+  // Booster/cube: the seat to undo
+  const [selectedId, setSelectedId] = useState<string>();
+  const undo = getUndoData(game as Partial<Game>, players, selectedId);
 
   return (
     <ModalWrapper
@@ -130,10 +140,11 @@ export default function HostModal({
           )}
 
           {roto?.state.started && !roto.state.ended && (
-            <ForcePickButton
-              name={players[roto.state.currentIdx]?.name || "current player"}
-              n={roto.state.picksMade + 1}
-              forcePick={roto.forcePick}
+            <ConfirmButton
+              confirmKey={roto.state.picksMade + 1}
+              label={`Force pick for ${currentName}`}
+              confirmLabel={`Click again to pick for ${currentName}`}
+              onConfirm={() => roto.forcePick(roto.state.picksMade + 1)}
             />
           )}
         </Collapser>
@@ -161,9 +172,24 @@ export default function HostModal({
                 setStatus={setStatus}
                 setHost={setHost}
                 setAutopick={roto?.setAutopick}
+                selected={!roto && player.id === selectedId}
+                onSelect={roto ? undefined : () => setSelectedId(player.id)}
               />
             ))}
           </PlayersWrapper>
+          {!roto && (
+            <ConfirmButton
+              confirmKey={`${selectedId}:${undo.pick}`}
+              label={undo.label}
+              confirmLabel={undo.confirm ?? undo.label}
+              disabled={undo.pick == null}
+              onConfirm={() =>
+                selectedId &&
+                undo.pick != null &&
+                undoPick(undo.pick, selectedId)
+              }
+            />
+          )}
 
           <Moderation
             label="Moderation Controls"
