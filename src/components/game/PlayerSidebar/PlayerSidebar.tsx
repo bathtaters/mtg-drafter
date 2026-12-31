@@ -42,7 +42,8 @@ export default function PlayerSidebar({
   );
 
   // (Rotisserie has no player list: the draft order is on the Picks tab)
-  if (!game || isRoto(game)) return <div>{children}</div>;
+  if (!game || isRoto(game))
+    return <div className="w-full h-full flex flex-col">{children}</div>;
 
   return (
     <SidebarDrawerStyle

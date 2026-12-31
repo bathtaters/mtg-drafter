@@ -11,9 +11,11 @@ import { useCallback, useEffect, useState } from "react";
 import Router from "next/router";
 import { hashText } from "components/base/libs/encrypt";
 import { WatcherTabs } from "types/game";
+import { RotoTabs } from "types/roto";
 import usePackViewer from "../PackViewer/packViewer.controller";
 import { useTabController } from "../GameBody/pick.controller";
 import { gameIsEnded } from "../shared/game.utils";
+import { isRoto } from "../shared/roto.utils";
 import { noPwMsg } from "assets/strings";
 import { shareGame, shareWatch } from "assets/constants";
 
@@ -58,7 +60,7 @@ export default function useWatchController(
   const gameEnded = gameIsEnded(game);
   const watchDisabled = !game?.watchKey;
 
-  const tabProps = useTabController<WatcherTabs>(
+  const tabProps = useTabController<WatchTab>(
     isHost && !hasViewed ? WatcherTabs.join : WatcherTabs.log,
     game,
     players,
@@ -201,7 +203,9 @@ export default function useWatchController(
     }
   }, [setAuth, error]);
 
-  const hideTabs = !isHost || noChildren || hasViewed ? [WatcherTabs.join] : [];
+  const tabs = isRoto(game) ? rotoWatcherTabs : WatcherTabs;
+  const hideTabs: WatchTab[] =
+    !isHost || noChildren || hasViewed ? [WatcherTabs.join] : [];
   if (hasJoined) hideTabs.push(WatcherTabs.cards);
 
   return {
@@ -211,10 +215,21 @@ export default function useWatchController(
     login,
     logout,
     packViewData,
+    tabs,
     hideTabs,
     ...tabProps,
   };
 }
+
+/** Rotisserie: Pool & Picks replace Cards (Picks are public, so former players may watch) */
+const rotoWatcherTabs = {
+  log: WatcherTabs.log,
+  pool: RotoTabs.pool,
+  picks: RotoTabs.picks,
+  join: WatcherTabs.join,
+} as const;
+
+export type WatchTab = WatcherTabs | RotoTabs.pool | RotoTabs.picks;
 
 type Set<T> = Dispatch<SetStateAction<T>>;
 export type WatchController = ReturnType<typeof useWatchController>;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { BasicController } from "../index/basic.controller";
 import { WatcherTabs } from "types/game";
+import { RotoTabs } from "types/roto";
 import GameLog from "components/game/GameLog/GameLog";
 import PackViewer from "../PackViewer/PackViewer";
 import RotoViewer from "../RotoBody/RotoViewer";
@@ -39,6 +40,7 @@ export default function WatchBody({
   const {
     pickInfo,
     packViewData,
+    tabs,
     hideTabs,
     watchDisabled,
     authed,
@@ -50,12 +52,16 @@ export default function WatchBody({
     cardOptions,
     setCardOptions,
   } = useWatchController(props, !children);
+  const rotoTab =
+    selectedTab === RotoTabs.pool || selectedTab === RotoTabs.picks
+      ? selectedTab
+      : undefined;
 
   return (
     <WatchBodyWrapper className={cardOptions.width}>
       <WatchBodyHeader hide={!authed}>
         <ContainerTabs
-          tabs={WatcherTabs}
+          tabs={tabs}
           selectedTab={selectedTab}
           selectTab={selectTab}
           hideTabs={hideTabs}
@@ -67,7 +73,7 @@ export default function WatchBody({
           />
         )}
 
-        {selectedTab === WatcherTabs.cards ? (
+        {selectedTab === WatcherTabs.cards || rotoTab ? (
           <CardToolbar
             setCardOptions={setCardOptions}
             clickReload={props.reload}
@@ -98,8 +104,9 @@ export default function WatchBody({
         <WatchGameLogWrapper>
           <GameLog {...props} isRoto={isRoto(props.game)} />
         </WatchGameLogWrapper>
-      ) : selectedTab === WatcherTabs.cards && isRoto(props.game) ? (
+      ) : rotoTab && isRoto(props.game) ? (
         <RotoViewer
+          tab={rotoTab}
           game={props.game}
           players={props.players}
           packs={props.packs}
