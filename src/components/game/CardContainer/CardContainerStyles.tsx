@@ -75,7 +75,7 @@ export const LandContainerStyle = ({
 }: {
   buttons: Partial<ContainerButton>[];
 }) => (
-  <div className="ml-auto col-span-2 flex items-start justify-end gap-2">
+  <div className="ml-auto col-span-2 flex items-center justify-end gap-2">
     {buttons.map(({ title, onClick, icon }) =>
       !title ? null : (
         <button

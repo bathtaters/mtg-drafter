@@ -67,13 +67,6 @@ export default function ContainerHeader({
       {children}
       <LandContainerStyle
         buttons={[
-          !onExportClick
-            ? {}
-            : {
-                title: "Export deck",
-                onClick: onExportClick,
-                icon: <ExportButton />,
-              },
           !lands
             ? {}
             : {
@@ -86,6 +79,13 @@ export default function ContainerHeader({
                     <LandCounter key={c} color={c} count={lands[c]} />
                   ))
                 ),
+              },
+          !onExportClick
+            ? {}
+            : {
+                title: "Export deck",
+                onClick: onExportClick,
+                icon: <ExportButton />,
               },
         ]}
       />
