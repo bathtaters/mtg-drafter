@@ -24,8 +24,7 @@ import {
 } from "./queue.utils";
 import { slotCards } from "../../shared/roto.utils";
 import { usePreviewLatch } from "../dismiss.hook";
-import CopyTableButton from "../CopyTableButton";
-import { buildQueueTable } from "../export.utils";
+import { ExportIcon } from "components/svgs/MenuIcons";
 
 type Props = {
   slots: QueueSlot[];
@@ -47,6 +46,8 @@ type Props = {
   previewClass?: string;
   /** Close button action */
   onClose?: () => void;
+  /** Opens the import/export modal */
+  onOpenText?: () => void;
 };
 
 export default function QueuePanel({
@@ -63,6 +64,7 @@ export default function QueuePanel({
   cardOptions,
   previewClass = "",
   onClose,
+  onOpenText,
 }: Props) {
   const cleaned = cleanQueue(slots, isTaken);
 
@@ -105,11 +107,17 @@ export default function QueuePanel({
                   disabled={!canPickFromQueue}
                   onClick={onPickFromQueue}
                 />
-                <CopyTableButton
-                  label=""
-                  disabled={!slots.length}
-                  getTable={() => buildQueueTable(slots, cards)}
-                />
+                {onOpenText && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline btn-secondary"
+                    title="Import / Export"
+                    aria-label="Import / Export"
+                    onClick={onOpenText}
+                  >
+                    <ExportIcon className="w-4" />
+                  </button>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <QueueButton

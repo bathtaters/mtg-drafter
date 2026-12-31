@@ -1,7 +1,6 @@
 import {
   buildPicksTable,
   buildPoolTable,
-  buildQueueTable,
   toHtmlTable,
   toTsv,
 } from "components/game/RotoBody/export.utils";
@@ -56,22 +55,6 @@ describe("buildPoolTable", () => {
       ["Card", "Colors", "Type", "MV", "Picked by"],
       ["Lightning Bolt", "R", "Instant", "1", "Ann"],
       ["Gruul Charm", "RG", "", "", ""],
-    ]);
-  });
-});
-
-describe("buildQueueTable", () => {
-  it("lists each slot's card then its backups to the right", () => {
-    const slots = [
-      { card: "g1", backups: ["g2", "g3"] },
-      { card: "g3", backups: [] },
-    ];
-    expect(
-      buildQueueTable(slots, cards).map((row) => row.map((c) => c.text)),
-    ).toEqual([
-      ["Queue Number", "Card Name", "Backup(s)"],
-      ["1", "Lightning Bolt", "Sol Ring", "Gruul Charm"],
-      ["2", "Gruul Charm"],
     ]);
   });
 });

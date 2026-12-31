@@ -1,5 +1,5 @@
 import type { ComponentProps, MouseEventHandler } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import GameHeader from "../GameHeader/GameHeader";
 import Footer from "components/base/Footer";
 import Loader from "components/base/Loader";
@@ -9,6 +9,7 @@ import RotoBody from "./RotoBody";
 import PickBar from "./PickBar/PickBar";
 import QueueDrawer from "./Queue/QueueDrawer";
 import QueuePanel from "./Queue/QueuePanel";
+import QueueTextModal from "./Queue/QueueTextModal";
 import useRotoController, { type RotoArgs } from "./roto.controller";
 import { gameIsEnded } from "../shared/game.utils";
 
@@ -43,6 +44,8 @@ export default function RotoLayout({
     if (!window.matchMedia("(min-width: 1280px)").matches) showQueue(false); // (Tailwind's xl)
   }, [showQueue]);
 
+  const [textModal, setTextModal] = useState(false);
+
   const panel = (
     <QueuePanel
       slots={queue}
@@ -56,6 +59,7 @@ export default function RotoLayout({
       onPickFromQueue={roto.pickFromQueue}
       onPeek={roto.setPeekId}
       onClose={() => setQueueOpen(false)}
+      onOpenText={() => setTextModal(true)}
       cardOptions={roto.cardOptions}
       // (The pool's list view has a preview panel beside it on wide
       // screens, unless nothing matches the filters)
@@ -105,15 +109,28 @@ export default function RotoLayout({
   );
 
   return (
-    <QueueDrawer
-      isOpen={queueOpen}
-      setOpen={setQueueOpen}
-      count={queue.length}
-      panel={panel}
-      // (Once the host ends the draft there's nothing left to queue)
-      disabled={ended}
-    >
-      {page}
-    </QueueDrawer>
+    <>
+      <QueueDrawer
+        isOpen={queueOpen}
+        setOpen={setQueueOpen}
+        count={queue.length}
+        panel={panel}
+        // (Once the host ends the draft there's nothing left to queue)
+        disabled={ended}
+      >
+        {page}
+      </QueueDrawer>
+
+      <QueueTextModal
+        isOpen={textModal && !ended}
+        setOpen={setTextModal}
+        slots={queue}
+        cards={roto.poolById}
+        isTaken={roto.isTaken}
+        onImport={args.setQueue}
+        notify={notify}
+        filename={`${player.name || "Player"} - ${game.name || "Draft"} Queue`}
+      />
+    </>
   );
 }

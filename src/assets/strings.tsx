@@ -168,6 +168,22 @@ export const exportFormatHint = {
   arena: "Copy, then paste in Arena: Decks > Import.",
 };
 
+export const copyQueueMessage: Record<string, ToastAlert> = {
+  ...copyDeckMessage,
+  copy: { message: "Queue copied to clipboard", theme: "info" },
+};
+
+export const queueTextHint =
+  "One pick per line, with any backups after it: Pick | Backup | Backup. Importing replaces your queue.";
+
+export const queueSkippedMessage = (unknown: string[], taken: string[]) =>
+  [
+    unknown.length && `Not in this draft: ${unknown.join(", ")}`,
+    taken.length && `Already taken: ${taken.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join(". ");
+
 export const sharingMessage: Record<string, ToastAlert> = {
   copy: { message: "Link copied to clipboard", theme: "info" },
   error: {
