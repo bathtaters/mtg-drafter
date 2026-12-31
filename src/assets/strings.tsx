@@ -80,8 +80,8 @@ export const hostButtonLabel: { [label in GameStatus]?: string } & {
   start: "Start Game",
   active: "Next Round",
   last: "End Game",
-  packShow: "View Cards >",
-  packHide: "< Back",
+  packShow: "View Cards",
+  packHide: "Back",
 };
 
 export const hostPlayerTooltips: {

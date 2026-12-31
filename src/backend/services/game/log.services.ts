@@ -11,6 +11,7 @@ import {
 } from "types/logs";
 import { ALL_WATCHERS, watcherActions } from "assets/constants";
 import { gameIsEnded } from "components/game/shared/game.utils";
+import { isRoto } from "components/game/shared/roto.utils";
 
 const WATCH_SALT = getWatchSalt();
 
@@ -263,6 +264,7 @@ export async function canView(
 
   const isHost = game?.hostId === sessionId;
   if (!isWatcher && !isHost) return "NOAUTH";
+  if (isRoto(game)) return null;
   if (hasJoined && (!game || !gameIsEnded(game))) return "PLAYER";
 
   // Log each view request

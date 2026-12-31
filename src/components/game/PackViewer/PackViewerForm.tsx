@@ -9,14 +9,19 @@ import {
 } from "./PackViewerStyles";
 import { camelToTitle } from "components/base/services/common.services";
 
-type Props = PackViewerHook & { players: BasicPlayer[]; game?: Partial<Game> };
+type Props = PackViewerHook & {
+  players: BasicPlayer[];
+  game?: Partial<Game>;
+  boardsOnly?: boolean;
+};
 
 const allLabels = Object.values(TabLabels);
-const upperLabels = allLabels.map((view) => camelToTitle(view.valueOf()));
+const boardLabels = allLabels.filter((view) => view !== TabLabels.pack);
 
 export default function PackViewerForm({
   players,
   game,
+  boardsOnly,
   selectedPlayer,
   selectPlayer,
   viewType,
@@ -24,6 +29,8 @@ export default function PackViewerForm({
   round,
   setRound,
 }: Props) {
+  const labels = boardsOnly ? boardLabels : allLabels;
+
   return (
     <FormContainer>
       <SelectorContainer>
@@ -38,12 +45,12 @@ export default function PackViewerForm({
         </SelectorStyle>
 
         <SelectorStyle
-          placeholder="Select Pack or Board"
+          placeholder={boardsOnly ? "Select Board" : "Select Pack or Board"}
           selected={viewType}
           setSelected={setViewType}
         >
-          {upperLabels.map((val, idx) => (
-            <Fragment key={allLabels[idx]}>{val}</Fragment>
+          {labels.map((view) => (
+            <Fragment key={view}>{camelToTitle(view)}</Fragment>
           ))}
         </SelectorStyle>
       </SelectorContainer>

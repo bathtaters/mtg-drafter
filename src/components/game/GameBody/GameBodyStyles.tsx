@@ -45,6 +45,9 @@ export const containerIcon: Record<
   cards: (
     <PackIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
   ),
+  decks: (
+    <DeckIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
+  ),
   join: (
     <UserIcon className="h-5 md:h-7 fill-secondary-content stroke-secondary mr-1 md:mr-2 hidden sm:block" />
   ),
@@ -60,6 +63,7 @@ export const containerIcon: Record<
 const primaryTabs = [
   TabLabels.pack,
   WatcherTabs.cards,
+  WatcherTabs.decks,
   WatcherTabs.join,
   "select",
   RotoTabs.pool,

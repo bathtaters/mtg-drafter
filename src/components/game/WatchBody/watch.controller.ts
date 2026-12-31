@@ -73,7 +73,7 @@ export default function useWatchController(
     game,
     sessionId,
     socket.socket,
-    onPackView,
+    isRoto(game) ? undefined : onPackView,
     newError,
   );
 
@@ -203,7 +203,7 @@ export default function useWatchController(
     }
   }, [setAuth, error]);
 
-  const tabs = isRoto(game) ? rotoWatcherTabs : WatcherTabs;
+  const tabs = isRoto(game) ? rotoWatcherTabs : draftWatcherTabs;
   const hideTabs: WatchTab[] =
     !isHost || noChildren || hasViewed ? [WatcherTabs.join] : [];
   if (hasJoined) hideTabs.push(WatcherTabs.cards);
@@ -221,11 +221,18 @@ export default function useWatchController(
   };
 }
 
-/** Rotisserie: Pool & Picks replace Cards (Picks are public, so former players may watch) */
+const draftWatcherTabs = {
+  log: WatcherTabs.log,
+  cards: WatcherTabs.cards,
+  join: WatcherTabs.join,
+} as const;
+
+/** Rotisserie: Pool, Picks & Decks replace Cards (all public, so former players may watch) */
 const rotoWatcherTabs = {
   log: WatcherTabs.log,
   pool: RotoTabs.pool,
   picks: RotoTabs.picks,
+  decks: WatcherTabs.decks,
   join: WatcherTabs.join,
 } as const;
 

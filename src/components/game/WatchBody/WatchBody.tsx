@@ -73,7 +73,9 @@ export default function WatchBody({
           />
         )}
 
-        {selectedTab === WatcherTabs.cards || rotoTab ? (
+        {selectedTab === WatcherTabs.cards ||
+        selectedTab === WatcherTabs.decks ||
+        rotoTab ? (
           <CardToolbar
             setCardOptions={setCardOptions}
             clickReload={props.reload}
@@ -114,9 +116,11 @@ export default function WatchBody({
           clock={props.clock}
           cardOptions={cardOptions}
         />
-      ) : selectedTab === WatcherTabs.cards ? (
+      ) : selectedTab === WatcherTabs.cards ||
+        selectedTab === WatcherTabs.decks ? (
         <PackViewer
           data={packViewData}
+          boardsOnly={selectedTab === WatcherTabs.decks}
           cardOptions={cardOptions}
           pickInfo={pickInfo}
           {...props}

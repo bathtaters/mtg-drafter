@@ -12,6 +12,7 @@ type Props = {
   players?: BasicPlayer[];
   game?: Partial<Game>;
   pickInfo?: PickInfoHook;
+  boardsOnly?: boolean;
 };
 
 export default function PackViewer({
@@ -21,6 +22,7 @@ export default function PackViewer({
   game,
   pickInfo,
   data,
+  boardsOnly,
 }: Props) {
   const { pack, round, packVisible, viewPack, selectedPlayer, viewType } = data;
 
@@ -38,7 +40,14 @@ export default function PackViewer({
       overrideBody={
         !packVisible &&
         players &&
-        packs && <PackViewerForm players={players} game={game} {...data} />
+        packs && (
+          <PackViewerForm
+            players={players}
+            game={game}
+            boardsOnly={boardsOnly}
+            {...data}
+          />
+        )
       }
       pickInfo={pickInfo?.data}
     >

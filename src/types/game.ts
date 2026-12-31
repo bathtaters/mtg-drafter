@@ -35,6 +35,7 @@ export enum TabLabels {
 export enum WatcherTabs {
   log = "log",
   cards = "cards",
+  decks = "decks",
   join = "join",
 }
 export enum GameStatus {

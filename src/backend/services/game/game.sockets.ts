@@ -322,7 +322,7 @@ export default function addGameListeners(
           viewAuthError[authErrorCode] || viewAuthError.DEFAULT,
         );
       callback(true);
-      io.emit("viewedCards", sessionId);
+      if (!socket.data.isRoto) io.emit("viewedCards", sessionId);
     },
   );
 }
