@@ -1,12 +1,11 @@
 import type { MouseEventHandler, ReactNode } from "react";
 import type { PoolView } from "../pool.controller";
 import PoolViewIcon from "components/svgs/PoolViewIcon";
+import AutoIcon from "components/svgs/AutoIcon";
 import { searchHelp } from "assets/strings";
 
 export const PoolControls = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap items-center gap-2 pt-3">
-    {children}
-  </div>
+  <div className="flex flex-wrap items-center gap-2 pt-3">{children}</div>
 );
 
 export const PoolSearch = ({
@@ -173,18 +172,21 @@ export const FilterGroup = ({
 export const AutopickTarget = ({
   name,
   source,
+  active,
   onPeek,
   onSelect,
 }: {
   name: string;
   /** Where the card comes from */
   source: "queue" | "selected" | "guess";
+  /** Autopick is on */
+  active: boolean;
   onPeek: (peek: boolean) => void;
   onSelect: () => void;
 }) => (
   <button
     type="button"
-    title="This card will be picked for you (click to select it)"
+    title={`${active ? "Autopick on:" : "If time runs out"} this is your next pick`}
     className="badge badge-error gap-1 font-normal max-w-64 cursor-pointer"
     onMouseEnter={() => onPeek(true)}
     onMouseLeave={() => onPeek(false)}
@@ -192,6 +194,7 @@ export const AutopickTarget = ({
     onBlur={() => onPeek(false)}
     onClick={onSelect}
   >
+    <AutoIcon className="h-3.5 w-auto shrink-0 stroke-current fill-none" />
     <span className="truncate">{name}</span>
     <span className="opacity-70 whitespace-nowrap">
       {source === "guess" ? "(best guess)" : `(${source})`}

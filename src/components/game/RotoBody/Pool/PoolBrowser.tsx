@@ -18,7 +18,6 @@ import {
 import BackupSplitButton from "./BackupSplitButton";
 import type { PoolBoard } from "../pool.controller";
 import type { RotoController } from "../roto.controller";
-import ToggleSwitch from "components/base/common/FormElements/ToggleSwitch";
 import PoolFilterBar from "./PoolFilterBar";
 import { EmptyStyle } from "components/base/styles/AppStyles";
 import PoolList from "./PoolList";
@@ -116,27 +115,17 @@ export default function PoolBrowser({ roto, cardOptions, seat }: Props) {
                 disabled={!selectedId}
                 onSelect={seat.backupSelected}
               />
-              {!roto.state.ended && (
-                <span className="ml-auto flex flex-col items-end gap-1">
-                  {autopickCard && (
-                    <AutopickTarget
-                      name={autopickCard.card.name}
-                      source={seat?.autopickSource ?? "guess"}
-                      onPeek={(peek) =>
-                        roto.setPeekId(peek ? autopickCard.id : undefined)
-                      }
-                      onSelect={() => roto.setSelectedId(autopickCard.id)}
-                    />
-                  )}
-                  <span title="Pick for you from your queue, else the best card for your colors">
-                    <ToggleSwitch
-                      label="Autopick"
-                      value={roto.autopick}
-                      setValue={seat.toggleAutopick}
-                      wrapperClass="gap-2 p-0"
-                      className="toggle-sm toggle-accent"
-                    />
-                  </span>
+              {!roto.state.ended && autopickCard && (
+                <span className="ml-auto">
+                  <AutopickTarget
+                    name={autopickCard.card.name}
+                    source={seat?.autopickSource ?? "guess"}
+                    active={roto.autopick}
+                    onPeek={(peek) =>
+                      roto.setPeekId(peek ? autopickCard.id : undefined)
+                    }
+                    onSelect={() => roto.setSelectedId(autopickCard.id)}
+                  />
                 </span>
               )}
             </PoolControls>

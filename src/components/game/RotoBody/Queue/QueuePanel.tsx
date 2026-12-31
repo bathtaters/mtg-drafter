@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CardOptions, GameCardFull, PickInfo } from "types/game";
 import type { QueueSlot } from "types/roto";
 import { useEffect } from "react";
@@ -48,6 +49,8 @@ type Props = {
   onClose?: () => void;
   /** Opens the import/export modal */
   onOpenText?: () => void;
+  /** Autopick switch & card preview */
+  autopick?: ReactNode;
 };
 
 export default function QueuePanel({
@@ -65,6 +68,7 @@ export default function QueuePanel({
   previewClass = "",
   onClose,
   onOpenText,
+  autopick,
 }: Props) {
   const cleaned = cleanQueue(slots, isTaken);
 
@@ -130,6 +134,7 @@ export default function QueuePanel({
                   disabled={!slots.length}
                   onClick={() => onChange([])}
                 />
+                {autopick}
               </div>
             </div>
           </div>
